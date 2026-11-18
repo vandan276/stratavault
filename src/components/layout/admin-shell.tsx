@@ -92,6 +92,7 @@ export function AdminShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => setOpen(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
@@ -110,6 +111,7 @@ export function AdminShell({
         <div className="border-t border-hairline pt-3">
           <Link
             href="/dashboard"
+            prefetch={false}
             className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted hover:bg-subtle hover:text-heading"
           >
             <ArrowLeft className="h-4 w-4" />

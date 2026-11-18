@@ -10,8 +10,8 @@ export function getPool(): Pool {
     const env = getEnv();
     globalThis.__stratavaultPgPool = new Pool({
       connectionString: env.DATABASE_URL,
-      max: 20,
-      idleTimeoutMillis: 30000,
+      max: process.env.VERCEL ? 5 : 20,
+      idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 10000,
     });
   }

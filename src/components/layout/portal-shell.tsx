@@ -93,6 +93,7 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
@@ -112,6 +113,7 @@ export function PortalShell({
           <div className="border-t border-hairline pt-4">
             <Link
               href="/admin"
+              prefetch={false}
               className="flex items-center gap-3 rounded-xl border border-indigo-600/25 bg-indigo-50 px-3 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
             >
               <Shield className="h-4 w-4" />
