@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --sv-canvas: #f8fafc;
+  --sv-surface: #ffffff;
+  --sv-subtle: #f1f5f9;
+  --sv-heading: #0f172a;
+  --sv-body: #334155;
+  --sv-muted: #64748b;
+  --sv-border: #e2e8f0;
+  --sv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.08);
+  --sv-hero-glow: radial-gradient(70% 60% at 50% 0%, rgba(37, 99, 235, 0.08) 0%, rgba(79, 70, 229, 0.04) 48%, transparent 100%);
+}
+
+.dark {
+  color-scheme: dark;
+  --sv-canvas: #060b18;
+  --sv-surface: #0d1528;
+  --sv-subtle: #131e38;
+  --sv-heading: #f8fafc;
+  --sv-body: #cbd5e1;
+  --sv-muted: #94a3b8;
+  --sv-border: rgba(148, 163, 184, 0.16);
+  --sv-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px -18px rgba(0, 0, 0, 0.6);
+  --sv-hero-glow: radial-gradient(70% 60% at 50% 0%, rgba(59, 130, 246, 0.14) 0%, rgba(99, 102, 241, 0.06) 48%, transparent 100%);
+}
+
+@theme inline {
+  --color-canvas: var(--sv-canvas);
+  --color-surface: var(--sv-surface);
+  --color-subtle: var(--sv-subtle);
+  --color-heading: var(--sv-heading);
+  --color-body: var(--sv-body);
+  --color-muted: var(--sv-muted);
+  --color-hairline: var(--sv-border);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body {
+  background-color: var(--sv-canvas);
+  color: var(--sv-heading);
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.fintech-card {
+  background-color: var(--sv-surface);
+  border: 1px solid var(--sv-border);
+  box-shadow: var(--sv-card-shadow);
+}
+
+.fintech-hero-glow {
+  background-image: var(--sv-hero-glow);
+}

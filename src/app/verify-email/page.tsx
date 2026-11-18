@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { CheckCircle2, XCircle } from "lucide-react";
+import { PublicShell } from "@/components/layout/public-shell";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+function VerifyEmailInner() {
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
+  const [status, setStatus] = useState<"loading" | "verified" | "error">(() =>
+    token ? "loading" : "error"
+  );
+  const [message, setMessage] = useState(() =>
+    token ? "Verifying email token..." : "Verification token is missing."
+  );
+
+  useEffect(() => {
+    if (!token) return;
+
+    fetch("/api/auth/verify-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          setStatus("error");
+          setMessage(data.error || "Invalid or expired verification token.");
+        } else {
+          setStatus("verified");
+          setMessage("Your email address has been verified successfully.");
+        }
+      })
+      .catch(() => {
+        setStatus("error");
+        setMessage("Network error during verification.");
+      });
+  }, [token]);
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-20">
+      <Card className="text-center">
+        <CardHeader>
+          <CardTitle className="flex flex-col items-center gap-3">
+            {status === "verified" && <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />}
+            {status === "error" && <XCircle className="h-10 w-10 text-red-600 dark:text-red-400" />}
+            Email Verification
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-body">{message}</p>
+          <Button asChild className="w-full">
+            <Link href="/login">Go to Sign In</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <PublicShell>
+      <Suspense fallback={<div className="p-16 text-center text-sm text-muted">Verifying...</div>}>
+        <VerifyEmailInner />
+      </Suspense>
+    </PublicShell>
+  );
+}

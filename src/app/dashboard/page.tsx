@@ -1,0 +1,457 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Award,
+  CheckCircle2,
+  Clock,
+  ShieldAlert,
+  TrendingUp,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { getCurrentSession } from "@/lib/auth/session";
+import { getUserDashboardData } from "@/lib/data/user-dashboard";
+import { getUserReferralDashboard } from "@/lib/referrals/service";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DepositWithdrawalChart,
+  InvestmentDistributionChart,
+} from "@/components/charts/financial-charts";
+import { formatUsdt } from "@/lib/math/decimal";
+import { formatUtcDate } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export default async function DashboardOverviewPage() {
+  const session = await getCurrentSession();
+  if (!session) redirect("/login");
+
+  const [dashboard, referral] = await Promise.all([
+    getUserDashboardData(session.userId, session.primaryRole),
+    getUserReferralDashboard(session.userId),
+  ]);
+
+  const primaryCards = [
+    {
+      label: "Available Wallet Balance",
+      value: `${dashboard.metrics.availableWalletBalance} USDT`,
+      icon: Wallet,
+      accent: "text-blue-600 dark:text-blue-400",
+    },
+    {
+      label: "Total Deposits",
+      value: `${dashboard.metrics.totalDeposits} USDT`,
+      icon: ArrowDownToLine,
+      accent: "text-emerald-600 dark:text-emerald-400",
+    },
+    {
+      label: "Total Withdrawals",
+      value: `${dashboard.metrics.totalWithdrawals} USDT`,
+      icon: ArrowUpFromLine,
+      accent: "text-indigo-600 dark:text-indigo-400",
+    },
+    {
+      label: "Active Investment Value",
+      value: `${dashboard.metrics.activeInvestmentValue} USDT`,
+      icon: TrendingUp,
+      accent: "text-violet-600 dark:text-indigo-300",
+    },
+  ];
+
+  const secondaryCards = [
+    {
+      label: "Approved Distributions",
+      value: `${dashboard.metrics.approvedDistributions} USDT`,
+      icon: Award,
+      accent: "text-emerald-600 dark:text-emerald-400",
+    },
+    {
+      label: "Pending Transactions",
+      value: String(dashboard.metrics.pendingTransactionsCount),
+      icon: Clock,
+      accent: "text-amber-600 dark:text-amber-400",
+    },
+    {
+      label: "Eligible Referral Rewards",
+      value: `${dashboard.metrics.eligibleReferralRewards} USDT`,
+      icon: Users,
+      accent: "text-blue-600 dark:text-blue-300",
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-heading">Account Overview</h1>
+          <p className="text-sm text-muted">
+            All balances and activity metrics are computed from verified double-entry ledger entries.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <Button size="sm" asChild>
+            <Link href="/dashboard/deposit">Deposit USDT</Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/withdraw">Withdraw</Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* G. Account Verification Status Banner */}
+      {(session.kycStatus !== "verified" || !session.mfaEnabled || !session.emailVerified) && (
+        <Alert variant="warning">
+          <AlertTitle className="flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4" /> Complete Account Security &amp; Compliance Checks
+          </AlertTitle>
+          <AlertDescription className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Email: {session.emailVerified ? "Verified" : "Pending"} · KYC:{" "}
+              {session.kycStatus} · 2FA: {session.mfaEnabled ? "Enabled" : "Not Enabled"}.
+              Full KYC &amp; TOTP 2FA are mandatory for withdrawals and approved investments.
+            </span>
+            <Button size="sm" variant="secondary" asChild>
+              <Link href="/dashboard/profile">Complete Verification</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Symmetrical 4 + 3 KPI Card Grid */}
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {primaryCards.map((m) => (
+            <Card key={m.label}>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  {m.label}
+                </span>
+                <m.icon className={`h-4 w-4 ${m.accent}`} />
+              </CardHeader>
+              <CardContent>
+                <p className="font-mono-tabular text-xl font-semibold text-heading">
+                  {m.value}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          {secondaryCards.map((m) => (
+            <Card key={m.label}>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  {m.label}
+                </span>
+                <m.icon className={`h-4 w-4 ${m.accent}`} />
+              </CardHeader>
+              <CardContent>
+                <p className="font-mono-tabular text-xl font-semibold text-heading">
+                  {m.value}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Deposit &amp; Withdrawal History (14 Days)</CardTitle>
+            <CardDescription>Verified settled USDT flows</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DepositWithdrawalChart data={dashboard.chartSeries} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Investment &amp; Distribution Performance</CardTitle>
+            <CardDescription>Active principal vs approved distributions posted</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <InvestmentDistributionChart data={dashboard.chartSeries} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Wallet, Referral & Account Verification Summary */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Wallet Overview</CardTitle>
+            <CardDescription>Segregated USDT ledger sub-accounts</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="flex justify-between border-b border-hairline pb-2.5">
+              <span className="text-muted">Total Ledger Equity</span>
+              <span className="font-mono-tabular font-semibold text-heading">
+                {dashboard.metrics.totalWalletBalance} USDT
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Available</span>
+              <span className="font-mono-tabular font-medium text-emerald-700 dark:text-emerald-400">
+                {dashboard.metrics.availableWalletBalance} USDT
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Pending Confirmation</span>
+              <span className="font-mono-tabular text-amber-700 dark:text-amber-300">
+                {dashboard.metrics.pendingBalance} USDT
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Restricted (Withdrawal Holds)</span>
+              <span className="font-mono-tabular text-body">
+                {dashboard.metrics.restrictedBalance} USDT
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Active Invested Principal</span>
+              <span className="font-mono-tabular text-blue-700 dark:text-blue-300">
+                {dashboard.metrics.activeInvestmentValue} USDT
+              </span>
+            </div>
+            <Button variant="outline" size="sm" className="w-full mt-2" asChild>
+              <Link href="/dashboard/wallet">Inspect Ledger Entries</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Referral Performance</CardTitle>
+            <CardDescription>
+              {referral.programActive ? "Approved Tiers Active" : "Tiers Pending Legal Approval"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="flex justify-between">
+              <span className="text-muted">Referral Code</span>
+              <span className="font-mono-tabular font-semibold text-blue-700 dark:text-blue-300">
+                {referral.referralCode}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Direct Referrals (L1)</span>
+              <span className="font-mono-tabular text-heading">{referral.directReferrals}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">7-Level Network Size</span>
+              <span className="font-mono-tabular text-heading">{referral.totalNetworkMembers}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Approved Rewards</span>
+              <span className="font-mono-tabular font-medium text-emerald-700 dark:text-emerald-400">
+                {referral.approvedRewardsTotal} USDT
+              </span>
+            </div>
+            <Button variant="outline" size="sm" className="w-full mt-2" asChild>
+              <Link href="/dashboard/referrals">Open 7-Level Tree</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Account &amp; Verification Status</CardTitle>
+            <CardDescription>Compliance &amp; session posture</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-muted">User ID</span>
+              <span className="font-mono-tabular text-body">
+                {session.userId.slice(0, 8)}...
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Email Verification</span>
+              <StatusBadge status={session.emailVerified ? "verified" : "pending"} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted">KYC Status</span>
+              <StatusBadge status={session.kycStatus} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Two-Factor Auth</span>
+              <span className="flex items-center gap-1 text-heading">
+                <CheckCircle2
+                  className={`h-3.5 w-3.5 ${session.mfaEnabled ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}
+                />
+                {session.mfaEnabled ? "Active" : "Disabled"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Jurisdiction ({session.countryCode})</span>
+              <StatusBadge status={session.jurisdictionStatus} />
+            </div>
+            <Button variant="outline" size="sm" className="w-full mt-2" asChild>
+              <Link href="/dashboard/profile">Manage KYC &amp; Security</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Investment & Distribution History */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Investment Overview</CardTitle>
+              <CardDescription>Active and matured positions</CardDescription>
+            </div>
+            <Button size="sm" variant="ghost" asChild>
+              <Link href="/dashboard/investments">View All</Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {dashboard.positions.length === 0 ? (
+              <p className="text-sm text-muted">
+                No investment positions recorded yet.
+              </p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Principal</TableHead>
+                    <TableHead>Maturity</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dashboard.positions.map((pos) => (
+                    <TableRow key={pos.id}>
+                      <TableCell className="text-xs font-medium text-heading">{pos.product_name}</TableCell>
+                      <TableCell className="font-mono-tabular text-xs">
+                        {formatUsdt(pos.principal_amount)} USDT
+                      </TableCell>
+                      <TableCell className="text-xs text-muted">
+                        {pos.maturity_at.slice(0, 10)}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={pos.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Distribution History</CardTitle>
+            <CardDescription>Approved distributions from verified funding pools</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {dashboard.distributions.length === 0 ? (
+              <p className="text-sm text-muted">No distributions posted yet.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Funding Ref</TableHead>
+                    <TableHead>Posted</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dashboard.distributions.map((dist) => (
+                    <TableRow key={dist.id}>
+                      <TableCell className="font-mono-tabular text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        +{formatUsdt(dist.amount)} USDT
+                      </TableCell>
+                      <TableCell className="text-xs text-body">
+                        {dist.funding_source_reference}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted">
+                        {formatUtcDate(dist.posted_at)}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={dist.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent Transactions */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Recent Ledger Transactions</CardTitle>
+            <CardDescription>Immutable double-entry accounting activity</CardDescription>
+          </div>
+          <Button size="sm" variant="ghost" asChild>
+            <Link href="/dashboard/transactions">Full History</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {dashboard.recentTransactions.length === 0 ? (
+            <p className="text-sm text-muted">No ledger transactions posted yet.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Reference</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Timestamp</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dashboard.recentTransactions.map((tx) => (
+                  <TableRow key={tx.id}>
+                    <TableCell className="font-mono-tabular text-xs text-muted">
+                      {tx.reference_id}
+                    </TableCell>
+                    <TableCell className="text-xs capitalize">
+                      {tx.transaction_type.replace(/_/g, " ")}
+                    </TableCell>
+                    <TableCell className="font-mono-tabular text-xs font-semibold text-heading">
+                      {formatUsdt(tx.amount)} {tx.currency}
+                    </TableCell>
+                    <TableCell className="text-xs text-body">{tx.description}</TableCell>
+                    <TableCell className="text-xs text-muted">
+                      {formatUtcDate(tx.created_at)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={tx.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

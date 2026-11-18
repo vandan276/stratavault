@@ -1,0 +1,180 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  Activity,
+  ArrowDownToLine,
+  ArrowLeft,
+  ArrowUpFromLine,
+  FileSpreadsheet,
+  GitBranch,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Scale,
+  Settings,
+  Shield,
+  TrendingUp,
+  Users,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+
+export interface AdminUserSummary {
+  userId: string;
+  email: string;
+  fullName: string;
+  primaryRole: string;
+  roles: string[];
+}
+
+const ADMIN_NAV = [
+  { href: "/admin", label: "Admin Overview", icon: LayoutDashboard },
+  { href: "/admin/users", label: "Users & RBAC", icon: Users },
+  { href: "/admin/deposits", label: "Deposits", icon: ArrowDownToLine },
+  { href: "/admin/withdrawals", label: "Withdrawals", icon: ArrowUpFromLine },
+  { href: "/admin/investments", label: "Investments", icon: TrendingUp },
+  { href: "/admin/referrals", label: "Referrals", icon: GitBranch },
+  { href: "/admin/financial", label: "Financial & Ledger", icon: Landmark },
+  { href: "/admin/compliance", label: "KYC & AML Compliance", icon: Scale },
+  { href: "/admin/reports", label: "Reports & Exports", icon: FileSpreadsheet },
+  { href: "/admin/settings", label: "Settings & Audit", icon: Settings },
+];
+
+export function AdminShell({
+  user,
+  children,
+}: {
+  user: AdminUserSummary;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
+  const sidebar = (
+    <div className="flex h-full flex-col justify-between">
+      <div className="space-y-5">
+        <div className="flex items-center gap-3 px-2">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 shadow-sm">
+            <Shield className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <p className="font-display text-sm font-bold tracking-wide text-heading">
+              STRATAVAULT
+            </p>
+            <p className="text-[10px] font-medium uppercase tracking-widest text-indigo-600 dark:text-indigo-300">
+              Admin Console
+            </p>
+          </div>
+        </div>
+
+        <nav className="space-y-1">
+          {ADMIN_NAV.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
+                  active
+                    ? "bg-indigo-600/10 text-indigo-700 border border-indigo-600/20 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-500/30"
+                    : "text-body hover:bg-subtle hover:text-heading"
+                )}
+              >
+                <item.icon className="h-4 w-4 shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-hairline pt-3">
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted hover:bg-subtle hover:text-heading"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Switch to Client Portal
+          </Link>
+        </div>
+      </div>
+
+      <div className="space-y-3 border-t border-hairline pt-4">
+        <div className="rounded-xl border border-hairline bg-subtle/70 p-3">
+          <p className="truncate text-xs font-semibold text-heading">{user.fullName}</p>
+          <p className="truncate text-[11px] text-muted">{user.email}</p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <Badge variant="violet" className="uppercase">
+              <Activity className="h-3 w-3" /> {user.primaryRole.replace(/_/g, " ")}
+            </Badge>
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full justify-start"
+          onClick={handleLogout}
+        >
+          <LogOut className="h-4 w-4" /> Sign Out
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-canvas text-heading">
+      <aside className="hidden w-64 shrink-0 border-r border-hairline bg-surface p-4 lg:block">
+        {sidebar}
+      </aside>
+
+      <div className="flex flex-1 flex-col min-w-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-hairline bg-surface/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className="rounded-lg border border-hairline bg-surface p-1.5 text-body hover:bg-subtle lg:hidden cursor-pointer"
+              aria-label="Toggle Admin Navigation"
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <span className="hidden text-xs font-medium text-muted sm:inline">
+              Governance, Compliance &amp; Treasury Controls
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Badge variant="violet" className="hidden uppercase sm:inline-flex">
+              {user.primaryRole.replace(/_/g, " ")}
+            </Badge>
+            <ThemeToggle />
+          </div>
+        </header>
+
+        {open && (
+          <div className="border-b border-hairline bg-surface p-4 lg:hidden">
+            {sidebar}
+          </div>
+        )}
+
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-10">
+          <div className="mx-auto max-w-7xl">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}

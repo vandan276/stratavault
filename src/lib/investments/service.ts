@@ -1,0 +1,695 @@
+import { z } from "zod";
+import { withSystemContext } from "@/lib/db/pool";
+import {
+  d,
+  div,
+  gt,
+  gte,
+  lt,
+  mul,
+  pctOf,
+  toDbNumeric,
+} from "@/lib/math/decimal";
+import {
+  assertPoolHasSufficientFunds,
+  getUserLedgerAccountId,
+  lockAndAdjustWallet,
+  postLedgerTransaction,
+} from "@/lib/ledger/engine";
+import { recordAdminAction, recordAuditLog } from "@/lib/audit/logger";
+import { dispatchNotification } from "@/lib/notifications/service";
+import { AppError } from "@/lib/security/http";
+
+export const createDraftProductSchema = z.object({
+  code: z.string().trim().min(3).max(40).toUpperCase(),
+  name: z.string().trim().min(3).max(160),
+  description: z.string().trim().min(10).max(2000),
+  minimumInvestment: z.string().regex(/^\d+(\.\d+)?$/),
+  maximumInvestment: z.string().regex(/^\d+(\.\d+)?$/),
+  durationDays: z.number().int().min(1).max(3650),
+  distributionFrequency: z.enum(["daily", "weekly", "monthly", "maturity"]),
+  proposedRatePercent: z.string().regex(/^\d+(\.\d+)?$/),
+  approvedReturnMethodology: z.string().trim().min(5).max(500),
+  riskClassification: z.enum(["low", "moderate", "elevated", "high"]),
+  principalRepaymentPolicy: z.enum(["at_maturity", "amortized", "variable_nav"]),
+  eligibleJurisdictions: z.array(z.string()).default(["ALL_ALLOWED"]),
+  excludedJurisdictions: z.array(z.string()).default(["KP", "IR", "SY", "CU", "RU"]),
+  disclosureDocumentTitle: z.string().trim().min(5).max(200),
+  disclosureDocumentText: z.string().trim().min(20).max(10000),
+});
+
+export async function createDraftInvestmentProduct(
+  adminUserId: string,
+  raw: z.infer<typeof createDraftProductSchema>
+) {
+  const input = createDraftProductSchema.parse(raw);
+  if (gt(input.minimumInvestment, input.maximumInvestment)) {
+    throw new AppError("Minimum investment cannot exceed maximum investment.", 400, "INVALID_RANGE");
+  }
+
+  return withSystemContext(async (client) => {
+    const res = await client.query<{ id: string }>(
+      `INSERT INTO public.investment_products (
+        code, name, description, currency,
+        minimum_investment, maximum_investment, duration_days,
+        distribution_frequency, proposed_rate_percent, approved_return_methodology,
+        risk_classification, principal_repayment_policy, status, is_active,
+        legal_approved, financial_approved, funding_model_approved,
+        eligible_jurisdictions, excluded_jurisdictions,
+        disclosure_document_title, disclosure_document_text, created_by
+      ) VALUES (
+        $1, $2, $3, 'USDT', $4, $5, $6, $7, $8, $9, $10, $11,
+        'draft', FALSE, FALSE, FALSE, FALSE, $12::jsonb, $13::jsonb, $14, $15, $16
+      ) RETURNING id`,
+      [
+        input.code,
+        input.name,
+        input.description,
+        toDbNumeric(input.minimumInvestment, 18),
+        toDbNumeric(input.maximumInvestment, 18),
+        input.durationDays,
+        input.distributionFrequency,
+        toDbNumeric(input.proposedRatePercent, 4),
+        input.approvedReturnMethodology,
+        input.riskClassification,
+        input.principalRepaymentPolicy,
+        JSON.stringify(input.eligibleJurisdictions),
+        JSON.stringify(input.excludedJurisdictions),
+        input.disclosureDocumentTitle,
+        input.disclosureDocumentText,
+        adminUserId,
+      ]
+    );
+
+    const productId = res.rows[0]!.id;
+    await recordAdminAction(client, {
+      adminUserId,
+      actionType: "investment_product_draft_created",
+      targetType: "investment_product",
+      targetId: productId,
+      newState: { code: input.code, status: "draft", isActive: false },
+    });
+    return { productId, code: input.code, status: "draft", isActive: false };
+  });
+}
+
+export async function recordProductGovernanceApproval(input: {
+  productId: string;
+  adminUserId: string;
+  approvalType: "legal" | "financial_and_funding" | "activate" | "pause";
+  approvalRef?: string;
+  fundingSourcePolicy?: string;
+  reason?: string;
+}) {
+  return withSystemContext(async (client) => {
+    const prodRes = await client.query<{
+      id: string;
+      status: string;
+      is_active: boolean;
+      legal_approved: boolean;
+      financial_approved: boolean;
+      funding_model_approved: boolean;
+    }>(
+      `SELECT id, status, is_active, legal_approved, financial_approved, funding_model_approved
+       FROM public.investment_products WHERE id = $1 FOR UPDATE`,
+      [input.productId]
+    );
+    const prod = prodRes.rows[0];
+    if (!prod) {
+      throw new AppError("Investment product not found.", 404, "PRODUCT_NOT_FOUND");
+    }
+
+    if (input.approvalType === "legal") {
+      if (!input.approvalRef || input.approvalRef.trim().length < 3) {
+        throw new AppError("Legal approval reference ID is required.", 400, "MISSING_APPROVAL_REF");
+      }
+      await client.query(
+        `UPDATE public.investment_products
+         SET legal_approved = TRUE,
+             legal_approval_ref = $1,
+             legal_approved_by = $2,
+             legal_approved_at = NOW(),
+             status = CASE WHEN financial_approved AND funding_model_approved THEN 'approved_inactive' ELSE 'pending_review' END
+         WHERE id = $3`,
+        [input.approvalRef.trim(), input.adminUserId, prod.id]
+      );
+    } else if (input.approvalType === "financial_and_funding") {
+      if (!input.approvalRef || !input.fundingSourcePolicy) {
+        throw new AppError(
+          "Financial approval reference and verified funding source policy are required.",
+          400,
+          "MISSING_FINANCIAL_APPROVAL"
+        );
+      }
+      await client.query(
+        `UPDATE public.investment_products
+         SET financial_approved = TRUE,
+             financial_approval_ref = $1,
+             financial_approved_by = $2,
+             financial_approved_at = NOW(),
+             funding_model_approved = TRUE,
+             funding_source_policy = $3,
+             status = CASE WHEN legal_approved THEN 'approved_inactive' ELSE 'pending_review' END
+         WHERE id = $4`,
+        [input.approvalRef.trim(), input.adminUserId, input.fundingSourcePolicy.trim(), prod.id]
+      );
+    } else if (input.approvalType === "activate") {
+      if (!prod.legal_approved || !prod.financial_approved || !prod.funding_model_approved) {
+        throw new AppError(
+          "Product cannot be activated until Legal, Financial, and Funding Model approvals are all recorded.",
+          409,
+          "APPROVAL_GATE_UNMET"
+        );
+      }
+      await client.query(
+        `UPDATE public.investment_products
+         SET status = 'active', is_active = TRUE
+         WHERE id = $1`,
+        [prod.id]
+      );
+    } else if (input.approvalType === "pause") {
+      await client.query(
+        `UPDATE public.investment_products
+         SET status = 'paused', is_active = FALSE
+         WHERE id = $1`,
+        [prod.id]
+      );
+    }
+
+    await recordAdminAction(client, {
+      adminUserId: input.adminUserId,
+      actionType: `investment_product_${input.approvalType}`,
+      targetType: "investment_product",
+      targetId: prod.id,
+      reason: input.reason ?? input.approvalRef ?? null,
+    });
+
+    return { productId: prod.id, action: input.approvalType };
+  });
+}
+
+export async function submitInvestmentApplication(
+  userId: string,
+  input: {
+    productId: string;
+    amount: string;
+    disclosureAccepted: boolean;
+  }
+) {
+  if (!input.disclosureAccepted) {
+    throw new AppError(
+      "You must read and accept the Product Risk Disclosure prior to applying.",
+      400,
+      "DISCLOSURE_REQUIRED"
+    );
+  }
+
+  return withSystemContext(async (client) => {
+    const userRes = await client.query<{
+      status: string;
+      email_verified: boolean;
+      kyc_status: string;
+      country_code: string;
+      jurisdiction_status: string;
+      available_balance: string;
+    }>(
+      `SELECT u.status, u.email_verified, p.kyc_status, p.country_code,
+              p.jurisdiction_status, w.available_balance::text
+       FROM public.users u
+       JOIN public.user_profiles p ON p.user_id = u.id
+       JOIN public.wallets w ON w.user_id = u.id AND w.currency = 'USDT'
+       WHERE u.id = $1`,
+      [userId]
+    );
+    const u = userRes.rows[0];
+    if (!u) throw new AppError("User account not found.", 404, "USER_NOT_FOUND");
+    if (!u.email_verified || u.status !== "active") {
+      throw new AppError("Email verification and active account status are required.", 403, "ACCOUNT_NOT_ACTIVE");
+    }
+    if (u.kyc_status !== "verified") {
+      throw new AppError("Identity verification (KYC) must be approved before investing.", 403, "KYC_REQUIRED");
+    }
+    if (u.jurisdiction_status !== "allowed") {
+      throw new AppError("Your jurisdiction is not eligible for investment products.", 403, "JURISDICTION_INELIGIBLE");
+    }
+
+    const prodRes = await client.query<{
+      id: string;
+      name: string;
+      status: string;
+      is_active: boolean;
+      legal_approved: boolean;
+      financial_approved: boolean;
+      funding_model_approved: boolean;
+      minimum_investment: string;
+      maximum_investment: string;
+      eligible_jurisdictions: string[];
+      excluded_jurisdictions: string[];
+    }>(
+      `SELECT id, name, status, is_active, legal_approved, financial_approved,
+              funding_model_approved, minimum_investment::text, maximum_investment::text,
+              eligible_jurisdictions, excluded_jurisdictions
+       FROM public.investment_products WHERE id = $1`,
+      [input.productId]
+    );
+    const prod = prodRes.rows[0];
+    if (
+      !prod ||
+      prod.status !== "active" ||
+      !prod.is_active ||
+      !prod.legal_approved ||
+      !prod.financial_approved ||
+      !prod.funding_model_approved
+    ) {
+      throw new AppError(
+        "This investment product is not active or has not completed compliance approval.",
+        403,
+        "PRODUCT_NOT_ACTIVE"
+      );
+    }
+
+    if (prod.excluded_jurisdictions.includes(u.country_code)) {
+      throw new AppError(
+        `Country ${u.country_code} is excluded from this product.`,
+        403,
+        "COUNTRY_EXCLUDED"
+      );
+    }
+    if (
+      !prod.eligible_jurisdictions.includes("ALL_ALLOWED") &&
+      !prod.eligible_jurisdictions.includes(u.country_code)
+    ) {
+      throw new AppError(
+        `Country ${u.country_code} is not within eligible product jurisdictions.`,
+        403,
+        "COUNTRY_NOT_ELIGIBLE"
+      );
+    }
+
+    const amount = d(input.amount);
+    if (lt(amount, prod.minimum_investment) || gt(amount, prod.maximum_investment)) {
+      throw new AppError(
+        `Amount must be between ${prod.minimum_investment} and ${prod.maximum_investment} USDT.`,
+        400,
+        "AMOUNT_OUT_OF_RANGE"
+      );
+    }
+
+    if (lt(u.available_balance, amount)) {
+      throw new AppError("Insufficient available USDT wallet balance.", 400, "INSUFFICIENT_BALANCE");
+    }
+
+    const appRes = await client.query<{ id: string }>(
+      `INSERT INTO public.investment_applications (
+        user_id, product_id, amount, currency,
+        disclosure_accepted, disclosure_accepted_at, jurisdiction_code, status
+      ) VALUES ($1, $2, $3, 'USDT', TRUE, NOW(), $4, 'pending_review')
+      RETURNING id`,
+      [userId, prod.id, toDbNumeric(amount, 18), u.country_code]
+    );
+
+    const applicationId = appRes.rows[0]!.id;
+    await dispatchNotification(client, {
+      userId,
+      templateCode: "investment_application_updated",
+      category: "investment",
+      variables: { productName: prod.name, amount: amount.toFixed(2), status: "pending_review" },
+      fallbackTitle: "Investment Application Submitted",
+      fallbackMessage: `Your application for ${prod.name} (${amount.toString()} USDT) is pending compliance review.`,
+    });
+
+    await recordAuditLog(client, {
+      actorUserId: userId,
+      actorRole: "user",
+      eventType: "investment.application_submitted",
+      resourceType: "investment_application",
+      resourceId: applicationId,
+      details: { productId: prod.id, amount: amount.toString() },
+    });
+
+    return { applicationId, status: "pending_review" };
+  });
+}
+
+export async function adminReviewInvestmentApplication(input: {
+  applicationId: string;
+  adminUserId: string;
+  decision: "approve" | "reject";
+  reason?: string;
+}) {
+  return withSystemContext(async (client) => {
+    const appRes = await client.query<{
+      id: string;
+      user_id: string;
+      product_id: string;
+      amount: string;
+      status: string;
+      product_name: string;
+      duration_days: number;
+      distribution_frequency: "daily" | "weekly" | "monthly" | "maturity";
+      proposed_rate_percent: string;
+      is_active: boolean;
+      legal_approved: boolean;
+      financial_approved: boolean;
+      funding_model_approved: boolean;
+    }>(
+      `SELECT a.id, a.user_id, a.product_id, a.amount::text, a.status,
+              p.name AS product_name, p.duration_days, p.distribution_frequency,
+              p.proposed_rate_percent::text, p.is_active,
+              p.legal_approved, p.financial_approved, p.funding_model_approved
+       FROM public.investment_applications a
+       JOIN public.investment_products p ON p.id = a.product_id
+       WHERE a.id = $1
+       FOR UPDATE OF a`,
+      [input.applicationId]
+    );
+
+    const app = appRes.rows[0];
+    if (!app) {
+      throw new AppError("Application not found.", 404, "APPLICATION_NOT_FOUND");
+    }
+    if (app.status !== "pending_review") {
+      throw new AppError("Application has already been reviewed.", 400, "INVALID_STATE");
+    }
+
+    if (input.decision === "reject") {
+      await client.query(
+        `UPDATE public.investment_applications
+         SET status = 'rejected', rejection_reason = $1, reviewed_by = $2, reviewed_at = NOW()
+         WHERE id = $3`,
+        [input.reason ?? "Declined during review", input.adminUserId, app.id]
+      );
+
+      await dispatchNotification(client, {
+        userId: app.user_id,
+        templateCode: "investment_application_updated",
+        category: "investment",
+        variables: { productName: app.product_name, amount: d(app.amount).toFixed(2), status: "rejected" },
+        fallbackTitle: "Investment Application Rejected",
+        fallbackMessage: `Your application for ${app.product_name} was rejected: ${input.reason ?? "See compliance notes"}.`,
+      });
+
+      await recordAdminAction(client, {
+        adminUserId: input.adminUserId,
+        actionType: "investment_application_rejected",
+        targetType: "investment_application",
+        targetId: app.id,
+        reason: input.reason ?? null,
+      });
+
+      return { applicationId: app.id, status: "rejected" };
+    }
+
+    if (!app.is_active || !app.legal_approved || !app.financial_approved || !app.funding_model_approved) {
+      throw new AppError("Cannot approve application for inactive or unapproved product.", 409, "PRODUCT_INACTIVE");
+    }
+
+    const amount = d(app.amount);
+    const userAvailAcc = await getUserLedgerAccountId(client, app.user_id, "user_available");
+    const userPrincipalAcc = await getUserLedgerAccountId(client, app.user_id, "user_invested_principal");
+
+    // Lock wallet and transfer available -> invested principal
+    await lockAndAdjustWallet(client, app.user_id, "USDT", {
+      availableDelta: amount.negated(),
+      investedDelta: amount,
+    });
+
+    const ledgerTx = await postLedgerTransaction(client, {
+      referenceId: `INV_ALLOC:${app.id}`,
+      userId: app.user_id,
+      transactionType: "investment_allocation",
+      amount,
+      description: `Investment allocation for ${app.product_name}`,
+      createdBy: input.adminUserId,
+      legs: [
+        { accountId: userAvailAcc, userId: app.user_id, entryType: "DEBIT", amount },
+        { accountId: userPrincipalAcc, userId: app.user_id, entryType: "CREDIT", amount },
+      ],
+    });
+
+    await client.query(
+      `UPDATE public.investment_applications
+       SET status = 'approved', reviewed_by = $1, reviewed_at = NOW(), ledger_transaction_id = $2
+       WHERE id = $3`,
+      [input.adminUserId, ledgerTx.transactionId, app.id]
+    );
+
+    const startedAt = new Date();
+    const maturityAt = new Date(startedAt.getTime() + app.duration_days * 86400_000);
+
+    const posRes = await client.query<{ id: string }>(
+      `INSERT INTO public.investment_positions (
+        application_id, user_id, product_id, principal_amount, currency,
+        approved_rate_percent, status, started_at, maturity_at
+      ) VALUES ($1, $2, $3, $4, 'USDT', $5, 'active', $6, $7)
+      RETURNING id`,
+      [
+        app.id,
+        app.user_id,
+        app.product_id,
+        toDbNumeric(amount, 18),
+        app.proposed_rate_percent,
+        startedAt,
+        maturityAt,
+      ]
+    );
+    const positionId = posRes.rows[0]!.id;
+
+    // Generate decimal-exact distribution schedule
+    const intervalDays =
+      app.distribution_frequency === "daily"
+        ? 1
+        : app.distribution_frequency === "weekly"
+        ? 7
+        : app.distribution_frequency === "monthly"
+        ? 30
+        : app.duration_days;
+
+    const periods = Math.max(1, Math.floor(app.duration_days / intervalDays));
+    const perPeriodAmount =
+      app.distribution_frequency === "maturity"
+        ? pctOf(amount, mul(app.proposed_rate_percent, app.duration_days))
+        : pctOf(amount, mul(app.proposed_rate_percent, intervalDays));
+
+    for (let p = 1; p <= periods; p++) {
+      const schedDate = new Date(startedAt.getTime() + p * intervalDays * 86400_000);
+      await client.query(
+        `INSERT INTO public.investment_schedules (
+          position_id, period_number, scheduled_date, scheduled_amount, currency, status
+        ) VALUES ($1, $2, $3, $4, 'USDT', 'scheduled')`,
+        [positionId, p, schedDate, toDbNumeric(perPeriodAmount, 18)]
+      );
+    }
+
+    await dispatchNotification(client, {
+      userId: app.user_id,
+      templateCode: "investment_application_updated",
+      category: "investment",
+      variables: { productName: app.product_name, amount: amount.toFixed(2), status: "approved" },
+      fallbackTitle: "Investment Position Activated",
+      fallbackMessage: `Your investment of ${amount.toString()} USDT in ${app.product_name} is now active.`,
+    });
+
+    await recordAdminAction(client, {
+      adminUserId: input.adminUserId,
+      actionType: "investment_application_approved",
+      targetType: "investment_position",
+      targetId: positionId,
+      reason: input.reason ?? null,
+    });
+
+    return { applicationId: app.id, positionId, status: "approved", periodsScheduled: periods };
+  });
+}
+
+/**
+ * Posts an approved distribution strictly from the externally funded
+ * `platform_yield_funding_pool`. Never draws from client deposits or principal.
+ */
+export async function postApprovedDistribution(input: {
+  positionId: string;
+  scheduleId?: string | null;
+  amount: string;
+  fundingSourceReference: string;
+  adminUserId: string;
+}) {
+  return withSystemContext(async (client) => {
+    const posRes = await client.query<{
+      id: string;
+      user_id: string;
+      status: string;
+      total_distributions_paid: string;
+    }>(
+      `SELECT id, user_id, status, total_distributions_paid::text
+       FROM public.investment_positions WHERE id = $1 FOR UPDATE`,
+      [input.positionId]
+    );
+    const pos = posRes.rows[0];
+    if (!pos) throw new AppError("Investment position not found.", 404, "POSITION_NOT_FOUND");
+    if (pos.status !== "active") {
+      throw new AppError("Distributions can only post to active positions.", 400, "POSITION_NOT_ACTIVE");
+    }
+
+    const amount = d(input.amount);
+    if (!gt(amount, 0)) {
+      throw new AppError("Distribution amount must be positive.", 400, "INVALID_AMOUNT");
+    }
+
+    // Strict check: funding pool MUST hold verified independent revenue funds
+    const { accountId: yieldPoolAcc } = await assertPoolHasSufficientFunds(
+      client,
+      "platform_yield_funding_pool",
+      amount
+    );
+    const userAvailAcc = await getUserLedgerAccountId(client, pos.user_id, "user_available");
+
+    const refId = input.scheduleId
+      ? `DIST_SCHED:${input.scheduleId}`
+      : `DIST_ADHOC:${pos.id}:${Date.now()}`;
+
+    const tx = await postLedgerTransaction(client, {
+      referenceId: refId,
+      userId: pos.user_id,
+      transactionType: "distribution_payout",
+      amount,
+      description: `Approved distribution funded by ${input.fundingSourceReference}`,
+      metadata: {
+        positionId: pos.id,
+        scheduleId: input.scheduleId ?? null,
+        fundingSourceReference: input.fundingSourceReference,
+      },
+      createdBy: input.adminUserId,
+      legs: [
+        { accountId: yieldPoolAcc, entryType: "DEBIT", amount },
+        { accountId: userAvailAcc, userId: pos.user_id, entryType: "CREDIT", amount },
+      ],
+    });
+
+    if (!tx.idempotentHit) {
+      await lockAndAdjustWallet(client, pos.user_id, "USDT", {
+        availableDelta: amount,
+        distributionsDelta: amount,
+      });
+    }
+
+    const distRes = await client.query<{ id: string }>(
+      `INSERT INTO public.distributions (
+        position_id, schedule_id, user_id, amount, currency,
+        funding_source_account_id, funding_source_reference, status,
+        ledger_transaction_id, approved_by
+      ) VALUES ($1, $2, $3, $4, 'USDT', $5, $6, 'posted', $7, $8)
+      RETURNING id`,
+      [
+        pos.id,
+        input.scheduleId ?? null,
+        pos.user_id,
+        toDbNumeric(amount, 18),
+        yieldPoolAcc,
+        input.fundingSourceReference,
+        tx.transactionId,
+        input.adminUserId,
+      ]
+    );
+    const distributionId = distRes.rows[0]!.id;
+
+    if (input.scheduleId) {
+      await client.query(
+        `UPDATE public.investment_schedules
+         SET status = 'posted', distribution_id = $1
+         WHERE id = $2`,
+        [distributionId, input.scheduleId]
+      );
+    }
+
+    await client.query(
+      `UPDATE public.investment_positions
+       SET total_distributions_paid = total_distributions_paid + $1
+       WHERE id = $2`,
+      [toDbNumeric(amount, 18), pos.id]
+    );
+
+    await dispatchNotification(client, {
+      userId: pos.user_id,
+      templateCode: "distribution_posted",
+      category: "distribution",
+      variables: { amount: amount.toFixed(2) },
+      fallbackTitle: "Approved Distribution Posted",
+      fallbackMessage: `An approved distribution of ${amount.toString()} USDT has been credited to your wallet.`,
+    });
+
+    await recordAdminAction(client, {
+      adminUserId: input.adminUserId,
+      actionType: "distribution_posted",
+      targetType: "distribution",
+      targetId: distributionId,
+      newState: { amount: amount.toString(), fundingSourceReference: input.fundingSourceReference },
+    });
+
+    return { distributionId, ledgerTransactionId: tx.transactionId };
+  });
+}
+
+export async function matureInvestmentPosition(input: {
+  positionId: string;
+  adminUserId: string;
+}) {
+  return withSystemContext(async (client) => {
+    const posRes = await client.query<{
+      id: string;
+      user_id: string;
+      principal_amount: string;
+      status: string;
+      principal_returned: boolean;
+    }>(
+      `SELECT id, user_id, principal_amount::text, status, principal_returned
+       FROM public.investment_positions WHERE id = $1 FOR UPDATE`,
+      [input.positionId]
+    );
+    const pos = posRes.rows[0];
+    if (!pos) throw new AppError("Position not found.", 404, "POSITION_NOT_FOUND");
+    if (pos.principal_returned || pos.status === "matured") {
+      throw new AppError("Position already matured.", 409, "ALREADY_MATURED");
+    }
+
+    const principal = d(pos.principal_amount);
+    const userPrincipalAcc = await getUserLedgerAccountId(client, pos.user_id, "user_invested_principal");
+    const userAvailAcc = await getUserLedgerAccountId(client, pos.user_id, "user_available");
+
+    await lockAndAdjustWallet(client, pos.user_id, "USDT", {
+      investedDelta: principal.negated(),
+      availableDelta: principal,
+    });
+
+    const tx = await postLedgerTransaction(client, {
+      referenceId: `INV_MATURE:${pos.id}`,
+      userId: pos.user_id,
+      transactionType: "investment_maturity_principal",
+      amount: principal,
+      description: `Principal returned upon position maturity (${pos.id})`,
+      createdBy: input.adminUserId,
+      legs: [
+        { accountId: userPrincipalAcc, userId: pos.user_id, entryType: "DEBIT", amount: principal },
+        { accountId: userAvailAcc, userId: pos.user_id, entryType: "CREDIT", amount: principal },
+      ],
+    });
+
+    await client.query(
+      `UPDATE public.investment_positions
+       SET status = 'matured', principal_returned = TRUE, matured_at = NOW()
+       WHERE id = $1`,
+      [pos.id]
+    );
+
+    await recordAdminAction(client, {
+      adminUserId: input.adminUserId,
+      actionType: "investment_position_matured",
+      targetType: "investment_position",
+      targetId: pos.id,
+    });
+
+    return { positionId: pos.id, status: "matured", ledgerTransactionId: tx.transactionId };
+  });
+}
+
+// Re-export div to keep unused lint clean if needed
+export { div, gte };

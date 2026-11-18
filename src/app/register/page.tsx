@@ -1,0 +1,284 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { PublicShell } from "@/components/layout/public-shell";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+
+const COUNTRIES = [
+  { code: "US", name: "United States" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "CA", name: "Canada" },
+  { code: "DE", name: "Germany" },
+  { code: "SG", name: "Singapore" },
+  { code: "CH", name: "Switzerland" },
+  { code: "AE", name: "United Arab Emirates" },
+  { code: "AU", name: "Australia" },
+  { code: "IN", name: "India" },
+  { code: "JP", name: "Japan" },
+  { code: "FR", name: "France" },
+  { code: "NL", name: "Netherlands" },
+  { code: "KP", name: "North Korea (Restricted)" },
+  { code: "IR", name: "Iran (Restricted)" },
+];
+
+function RegisterFormContent() {
+  const searchParams = useSearchParams();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [country, setCountry] = useState("US");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [referralCode, setReferralCode] = useState(
+    () => searchParams.get("ref")?.toUpperCase() ?? ""
+  );
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<{
+    userId: string;
+    email: string;
+    referralCode: string;
+    referralUrl: string;
+    devVerificationToken?: string;
+  } | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!acceptedPolicies) {
+      setError("You must acknowledge the Risk Disclosure, Terms, and Privacy Policy.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName,
+          email,
+          phoneNumber,
+          country,
+          password,
+          confirmPassword,
+          referralCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Registration failed.");
+        return;
+      }
+      setCreated(data);
+    } catch {
+      setError("Network error while creating account.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+            <ShieldCheck className="h-5 w-5" />
+            <span className="text-xs font-semibold uppercase tracking-widest">
+              Client Onboarding
+            </span>
+          </div>
+          <CardTitle className="text-2xl">Open a StrataVault Account</CardTitle>
+          <CardDescription>
+            Each account receives a unique User ID, referral code, segregated
+            USDT ledger accounts, and mandatory identity verification workflows.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {created ? (
+            <div className="space-y-4">
+              <Alert variant="verified">
+                <AlertTitle className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" /> Account Created — Email Verification Required
+                </AlertTitle>
+                <AlertDescription className="mt-1 space-y-2">
+                  <p>
+                    Registered <span className="font-semibold">{created.email}</span>.
+                  </p>
+                  <div className="rounded-lg border border-hairline bg-surface p-3 font-mono-tabular text-xs text-heading space-y-1">
+                    <p>User ID: {created.userId}</p>
+                    <p>Referral Code: {created.referralCode}</p>
+                    <p className="break-all">Referral URL: {created.referralUrl}</p>
+                  </div>
+                  {created.devVerificationToken && (
+                    <div className="pt-1">
+                      <Button size="sm" variant="success" asChild>
+                        <Link href={`/verify-email?token=${created.devVerificationToken}`}>
+                          Verify Email Now (Local Dev Token)
+                        </Link>
+                      </Button>
+                    </div>
+                  )}
+                </AlertDescription>
+              </Alert>
+              <Button className="w-full" asChild>
+                <Link href="/login">Proceed to Sign In</Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              {error && (
+                <Alert variant="destructive" className="mb-4">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="fullName">Full Legal Name</Label>
+                  <Input
+                    id="fullName"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email">Email Address</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="phoneNumber">Phone Number</Label>
+                    <Input
+                      id="phoneNumber"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="+1 555 010 9999"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="country">Country of Residence</Label>
+                    <Select
+                      id="country"
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="referralCode">Referral Code (Optional)</Label>
+                    <Input
+                      id="referralCode"
+                      value={referralCode}
+                      onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                      placeholder="SVXXXXXXXX"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Min 10 chars, mixed case + digit"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-start gap-2.5 text-xs text-body cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedPolicies}
+                    onChange={(e) => setAcceptedPolicies(e.target.checked)}
+                    className="mt-0.5 rounded border-hairline"
+                  />
+                  <span>
+                    I acknowledge the{" "}
+                    <Link href="/risk-disclosure" className="text-blue-600 hover:underline dark:text-blue-400">
+                      Risk Disclosure
+                    </Link>
+                    ,{" "}
+                    <Link href="/terms" className="text-blue-600 hover:underline dark:text-blue-400">
+                      Terms &amp; Conditions
+                    </Link>
+                    ,{" "}
+                    <Link href="/privacy" className="text-blue-600 hover:underline dark:text-blue-400">
+                      Privacy Policy
+                    </Link>
+                    , and{" "}
+                    <Link href="/aml-kyc-policy" className="text-blue-600 hover:underline dark:text-blue-400">
+                      AML/KYC Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
+
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? "Creating Account..." : "Create Account"}
+                </Button>
+              </form>
+
+              <p className="mt-5 text-center text-xs text-muted">
+                Already registered?{" "}
+                <Link href="/login" className="font-medium text-blue-600 hover:underline dark:text-blue-400">
+                  Sign In
+                </Link>
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <PublicShell>
+      <Suspense fallback={<div className="p-16 text-center text-sm text-muted">Loading registration...</div>}>
+        <RegisterFormContent />
+      </Suspense>
+    </PublicShell>
+  );
+}
