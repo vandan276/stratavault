@@ -9,7 +9,6 @@ import { assertPermission } from "@/lib/auth/rbac";
 import type { AuthenticatedSession } from "@/lib/auth/session";
 import { checkRateLimit, clearRateLimitForTesting } from "@/lib/security/rate-limit";
 import {
-  adminReviewInvestmentApplication,
   createDraftInvestmentProduct,
   matureInvestmentPosition,
   postApprovedDistribution,
@@ -189,18 +188,13 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
       amount: "500",
       disclosureAccepted: true,
     });
-
-    const approvedPos = await adminReviewInvestmentApplication({
-      applicationId: app.applicationId,
-      adminUserId: admin.userId,
-      decision: "approve",
-    });
-    expect(approvedPos.positionId).toBeTruthy();
+    expect(app.status).toBe("approved");
+    expect(app.positionId).toBeTruthy();
 
     // Inject huge distribution attempt exceeding pool balance -> must fail (no principal recycling!)
     await expect(
       postApprovedDistribution({
-        positionId: approvedPos.positionId!,
+        positionId: app.positionId,
         amount: "999999999",
         fundingSourceReference: "UNFUNDED-TEST",
         adminUserId: admin.userId,
@@ -219,7 +213,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
     });
 
     const distRes = await postApprovedDistribution({
-      positionId: approvedPos.positionId!,
+      positionId: app.positionId,
       amount: "1.25",
       fundingSourceReference: "AUDITED-REVENUE-Q4",
       adminUserId: admin.userId,
@@ -227,7 +221,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
     expect(distRes.distributionId).toBeTruthy();
 
     const matRes = await matureInvestmentPosition({
-      positionId: approvedPos.positionId!,
+      positionId: app.positionId,
       adminUserId: admin.userId,
     });
     expect(matRes.status).toBe("matured");

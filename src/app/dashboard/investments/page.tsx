@@ -109,9 +109,11 @@ export default function InvestmentsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Unable to submit investment application.");
+        setError(data.error || "Unable to activate investment.");
       } else {
-        setNotice(`Application ${data.applicationId.slice(0, 8)} submitted for review.`);
+        setNotice(
+          `Investment position ${(data.positionId ?? data.applicationId).slice(0, 8)} activated immediately.`
+        );
         await load();
       }
     } finally {
@@ -213,7 +215,7 @@ export default function InvestmentsPage() {
                     disabled={loading}
                     onClick={() => handleApply(prod.id)}
                   >
-                    <TrendingUp className="h-4 w-4" /> Submit Investment Application
+                    <TrendingUp className="h-4 w-4" /> Invest Now &amp; Activate
                   </Button>
                 </CardContent>
               </Card>
@@ -270,11 +272,11 @@ export default function InvestmentsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Submitted Applications</CardTitle>
+          <CardTitle>Allocation History</CardTitle>
         </CardHeader>
         <CardContent>
           {applications.length === 0 ? (
-            <p className="text-sm text-muted">No applications submitted yet.</p>
+            <p className="text-sm text-muted">No investment allocations yet.</p>
           ) : (
             <Table>
               <TableHeader>

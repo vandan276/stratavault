@@ -360,7 +360,7 @@ export default function AdminInvestmentsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Client Investment Applications</CardTitle>
+          <CardTitle>Client Investment Allocations</CardTitle>
         </CardHeader>
         <CardContent>
           {applications.length === 0 ? (

@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { z } from "zod";
 import { withSystemContext } from "@/lib/db/pool";
 import {
@@ -240,11 +241,15 @@ export async function submitInvestmentApplication(
       funding_model_approved: boolean;
       minimum_investment: string;
       maximum_investment: string;
+      duration_days: number;
+      distribution_frequency: "daily" | "weekly" | "monthly" | "maturity";
+      proposed_rate_percent: string;
       eligible_jurisdictions: string[];
       excluded_jurisdictions: string[];
     }>(
       `SELECT id, name, status, is_active, legal_approved, financial_approved,
               funding_model_approved, minimum_investment::text, maximum_investment::text,
+              duration_days, distribution_frequency, proposed_rate_percent::text,
               eligible_jurisdictions, excluded_jurisdictions
        FROM public.investment_products WHERE id = $1`,
       [input.productId]
@@ -299,32 +304,48 @@ export async function submitInvestmentApplication(
     const appRes = await client.query<{ id: string }>(
       `INSERT INTO public.investment_applications (
         user_id, product_id, amount, currency,
-        disclosure_accepted, disclosure_accepted_at, jurisdiction_code, status
-      ) VALUES ($1, $2, $3, 'USDT', TRUE, NOW(), $4, 'pending_review')
+        disclosure_accepted, disclosure_accepted_at, jurisdiction_code,
+        status, reviewed_at
+      ) VALUES ($1, $2, $3, 'USDT', TRUE, NOW(), $4, 'approved', NOW())
       RETURNING id`,
       [userId, prod.id, toDbNumeric(amount, 18), u.country_code]
     );
 
     const applicationId = appRes.rows[0]!.id;
-    await dispatchNotification(client, {
+
+    // Activate investment position immediately without requiring Super Admin approval
+    const activated = await activateInvestmentAllocation(client, {
+      applicationId,
       userId,
-      templateCode: "investment_application_updated",
-      category: "investment",
-      variables: { productName: prod.name, amount: amount.toFixed(2), status: "pending_review" },
-      fallbackTitle: "Investment Application Submitted",
-      fallbackMessage: `Your application for ${prod.name} (${amount.toString()} USDT) is pending compliance review.`,
+      createdByUserId: userId,
+      productId: prod.id,
+      productName: prod.name,
+      amount,
+      durationDays: prod.duration_days,
+      distributionFrequency: prod.distribution_frequency,
+      proposedRatePercent: prod.proposed_rate_percent,
     });
 
     await recordAuditLog(client, {
       actorUserId: userId,
       actorRole: "user",
-      eventType: "investment.application_submitted",
-      resourceType: "investment_application",
-      resourceId: applicationId,
-      details: { productId: prod.id, amount: amount.toString() },
+      eventType: "investment.position_activated",
+      resourceType: "investment_position",
+      resourceId: activated.positionId,
+      details: {
+        applicationId,
+        productId: prod.id,
+        amount: amount.toString(),
+        periodsScheduled: activated.periods,
+      },
     });
 
-    return { applicationId, status: "pending_review" };
+    return {
+      applicationId,
+      positionId: activated.positionId,
+      status: "approved" as const,
+      periodsScheduled: activated.periods,
+    };
   });
 }
 
@@ -389,6 +410,127 @@ export function generateBusinessDayScheduleDates(
   return dates;
 }
 
+/**
+ * Allocates user available USDT -> invested principal, posts the double-entry ledger
+ * entry, creates the active position, and populates Mon-Fri distribution schedules.
+ */
+async function activateInvestmentAllocation(
+  client: PoolClient,
+  input: {
+    applicationId: string;
+    userId: string;
+    createdByUserId: string;
+    reviewedByAdminId?: string;
+    productId: string;
+    productName: string;
+    amount: ReturnType<typeof d>;
+    durationDays: number;
+    distributionFrequency: "daily" | "weekly" | "monthly" | "maturity";
+    proposedRatePercent: string;
+  }
+) {
+  const userAvailAcc = await getUserLedgerAccountId(client, input.userId, "user_available");
+  const userPrincipalAcc = await getUserLedgerAccountId(
+    client,
+    input.userId,
+    "user_invested_principal"
+  );
+
+  await lockAndAdjustWallet(client, input.userId, "USDT", {
+    availableDelta: input.amount.negated(),
+    investedDelta: input.amount,
+  });
+
+  const ledgerTx = await postLedgerTransaction(client, {
+    referenceId: `INV_ALLOC:${input.applicationId}`,
+    userId: input.userId,
+    transactionType: "investment_allocation",
+    amount: input.amount,
+    description: `Investment allocation for ${input.productName}`,
+    createdBy: input.createdByUserId,
+    legs: [
+      { accountId: userAvailAcc, userId: input.userId, entryType: "DEBIT", amount: input.amount },
+      { accountId: userPrincipalAcc, userId: input.userId, entryType: "CREDIT", amount: input.amount },
+    ],
+  });
+
+  await client.query(
+    `UPDATE public.investment_applications
+     SET status = 'approved',
+         reviewed_by = COALESCE($1, reviewed_by),
+         reviewed_at = COALESCE(reviewed_at, NOW()),
+         ledger_transaction_id = $2
+     WHERE id = $3`,
+    [input.reviewedByAdminId ?? null, ledgerTx.transactionId, input.applicationId]
+  );
+
+  const startedAt = new Date();
+  const schedDates = generateBusinessDayScheduleDates(
+    startedAt,
+    input.distributionFrequency,
+    input.durationDays
+  );
+  const periods = schedDates.length;
+  const intervalDays =
+    input.distributionFrequency === "daily"
+      ? 1
+      : input.distributionFrequency === "weekly"
+      ? 7
+      : input.distributionFrequency === "monthly"
+      ? 30
+      : input.durationDays;
+  const maturityAt =
+    schedDates[schedDates.length - 1] ??
+    new Date(startedAt.getTime() + input.durationDays * 86400_000);
+
+  const posRes = await client.query<{ id: string }>(
+    `INSERT INTO public.investment_positions (
+      application_id, user_id, product_id, principal_amount, currency,
+      approved_rate_percent, status, started_at, maturity_at
+    ) VALUES ($1, $2, $3, $4, 'USDT', $5, 'active', $6, $7)
+    RETURNING id`,
+    [
+      input.applicationId,
+      input.userId,
+      input.productId,
+      toDbNumeric(input.amount, 18),
+      input.proposedRatePercent,
+      startedAt,
+      maturityAt,
+    ]
+  );
+  const positionId = posRes.rows[0]!.id;
+
+  const perPeriodAmount =
+    input.distributionFrequency === "maturity"
+      ? pctOf(input.amount, mul(input.proposedRatePercent, input.durationDays))
+      : pctOf(input.amount, mul(input.proposedRatePercent, intervalDays));
+
+  for (let i = 0; i < schedDates.length; i++) {
+    await client.query(
+      `INSERT INTO public.investment_schedules (
+        position_id, period_number, scheduled_date, scheduled_amount, currency, status
+      ) VALUES ($1, $2, $3, $4, 'USDT', 'scheduled')`,
+      [positionId, i + 1, schedDates[i], toDbNumeric(perPeriodAmount, 18)]
+    );
+  }
+
+  await dispatchNotification(client, {
+    userId: input.userId,
+    templateCode: "investment_application_updated",
+    category: "investment",
+    variables: {
+      productName: input.productName,
+      amount: input.amount.toFixed(2),
+      status: "approved",
+    },
+    fallbackTitle: "Investment Position Activated",
+    fallbackMessage: `Your investment of ${input.amount.toString()} USDT in ${input.productName} is now active.`,
+  });
+
+  return { positionId, periods };
+}
+
 export async function adminReviewInvestmentApplication(input: {
   applicationId: string;
   adminUserId: string;
@@ -426,6 +568,26 @@ export async function adminReviewInvestmentApplication(input: {
     if (!app) {
       throw new AppError("Application not found.", 404, "APPLICATION_NOT_FOUND");
     }
+
+    if (app.status === "approved" && input.decision === "approve") {
+      const existingPos = await client.query<{ id: string }>(
+        `SELECT id FROM public.investment_positions WHERE application_id = $1 LIMIT 1`,
+        [app.id]
+      );
+      const schedCount = existingPos.rows[0]
+        ? await client.query<{ cnt: string }>(
+            `SELECT COUNT(*)::text AS cnt FROM public.investment_schedules WHERE position_id = $1`,
+            [existingPos.rows[0].id]
+          )
+        : null;
+      return {
+        applicationId: app.id,
+        positionId: existingPos.rows[0]?.id ?? "",
+        status: "approved",
+        periodsScheduled: Number(schedCount?.rows[0]?.cnt ?? 0),
+      };
+    }
+
     if (app.status !== "pending_review") {
       throw new AppError("Application has already been reviewed.", 400, "INVALID_STATE");
     }
@@ -462,106 +624,33 @@ export async function adminReviewInvestmentApplication(input: {
       throw new AppError("Cannot approve application for inactive or unapproved product.", 409, "PRODUCT_INACTIVE");
     }
 
-    const amount = d(app.amount);
-    const userAvailAcc = await getUserLedgerAccountId(client, app.user_id, "user_available");
-    const userPrincipalAcc = await getUserLedgerAccountId(client, app.user_id, "user_invested_principal");
-
-    // Lock wallet and transfer available -> invested principal
-    await lockAndAdjustWallet(client, app.user_id, "USDT", {
-      availableDelta: amount.negated(),
-      investedDelta: amount,
-    });
-
-    const ledgerTx = await postLedgerTransaction(client, {
-      referenceId: `INV_ALLOC:${app.id}`,
+    const activated = await activateInvestmentAllocation(client, {
+      applicationId: app.id,
       userId: app.user_id,
-      transactionType: "investment_allocation",
-      amount,
-      description: `Investment allocation for ${app.product_name}`,
-      createdBy: input.adminUserId,
-      legs: [
-        { accountId: userAvailAcc, userId: app.user_id, entryType: "DEBIT", amount },
-        { accountId: userPrincipalAcc, userId: app.user_id, entryType: "CREDIT", amount },
-      ],
-    });
-
-    await client.query(
-      `UPDATE public.investment_applications
-       SET status = 'approved', reviewed_by = $1, reviewed_at = NOW(), ledger_transaction_id = $2
-       WHERE id = $3`,
-      [input.adminUserId, ledgerTx.transactionId, app.id]
-    );
-
-    const startedAt = new Date();
-    const schedDates = generateBusinessDayScheduleDates(
-      startedAt,
-      app.distribution_frequency,
-      app.duration_days
-    );
-    const periods = schedDates.length;
-    const intervalDays =
-      app.distribution_frequency === "daily"
-        ? 1
-        : app.distribution_frequency === "weekly"
-        ? 7
-        : app.distribution_frequency === "monthly"
-        ? 30
-        : app.duration_days;
-    const maturityAt =
-      schedDates[schedDates.length - 1] ??
-      new Date(startedAt.getTime() + app.duration_days * 86400_000);
-
-    const posRes = await client.query<{ id: string }>(
-      `INSERT INTO public.investment_positions (
-        application_id, user_id, product_id, principal_amount, currency,
-        approved_rate_percent, status, started_at, maturity_at
-      ) VALUES ($1, $2, $3, $4, 'USDT', $5, 'active', $6, $7)
-      RETURNING id`,
-      [
-        app.id,
-        app.user_id,
-        app.product_id,
-        toDbNumeric(amount, 18),
-        app.proposed_rate_percent,
-        startedAt,
-        maturityAt,
-      ]
-    );
-    const positionId = posRes.rows[0]!.id;
-
-    // Generate Mon-Fri decimal-exact distribution schedule (Saturdays & Sundays excluded)
-    const perPeriodAmount =
-      app.distribution_frequency === "maturity"
-        ? pctOf(amount, mul(app.proposed_rate_percent, app.duration_days))
-        : pctOf(amount, mul(app.proposed_rate_percent, intervalDays));
-
-    for (let i = 0; i < schedDates.length; i++) {
-      await client.query(
-        `INSERT INTO public.investment_schedules (
-          position_id, period_number, scheduled_date, scheduled_amount, currency, status
-        ) VALUES ($1, $2, $3, $4, 'USDT', 'scheduled')`,
-        [positionId, i + 1, schedDates[i], toDbNumeric(perPeriodAmount, 18)]
-      );
-    }
-
-    await dispatchNotification(client, {
-      userId: app.user_id,
-      templateCode: "investment_application_updated",
-      category: "investment",
-      variables: { productName: app.product_name, amount: amount.toFixed(2), status: "approved" },
-      fallbackTitle: "Investment Position Activated",
-      fallbackMessage: `Your investment of ${amount.toString()} USDT in ${app.product_name} is now active.`,
+      createdByUserId: input.adminUserId,
+      reviewedByAdminId: input.adminUserId,
+      productId: app.product_id,
+      productName: app.product_name,
+      amount: d(app.amount),
+      durationDays: app.duration_days,
+      distributionFrequency: app.distribution_frequency,
+      proposedRatePercent: app.proposed_rate_percent,
     });
 
     await recordAdminAction(client, {
       adminUserId: input.adminUserId,
       actionType: "investment_application_approved",
       targetType: "investment_position",
-      targetId: positionId,
+      targetId: activated.positionId,
       reason: input.reason ?? null,
     });
 
-    return { applicationId: app.id, positionId, status: "approved", periodsScheduled: periods };
+    return {
+      applicationId: app.id,
+      positionId: activated.positionId,
+      status: "approved",
+      periodsScheduled: activated.periods,
+    };
   });
 }
 
