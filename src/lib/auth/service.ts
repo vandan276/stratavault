@@ -200,9 +200,9 @@ export async function registerUser(
       userId,
       templateCode: "account_registered",
       category: "auth",
-      fallbackTitle: "Welcome to StrataVault — Verify Your Email",
+      fallbackTitle: "Welcome to Royalty 7 — Verify Your Email",
       fallbackMessage:
-        "Your account has been created. Complete email verification and identity checks before requesting withdrawals or applying to approved products.",
+        "Your Royalty 7 account has been created. Complete email verification before requesting withdrawals or applying to approved products.",
       metadata: {
         verificationUrl: `${env.NEXT_PUBLIC_APP_URL}/api/auth/verify-email?token=${verificationToken}`,
       },

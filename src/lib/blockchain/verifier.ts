@@ -100,7 +100,7 @@ export async function dispatchExternalPayout(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-StrataVault-Signature": signature,
+      "X-Royalty7-Signature": signature,
       "Idempotency-Key": req.withdrawalId,
     },
     body: payload,

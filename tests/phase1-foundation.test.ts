@@ -88,7 +88,7 @@ describe("Phase 1 — Precision Math, Cryptography, Auth & RLS Foundation", () =
     expect(enrollment.backupCodes.length).toBe(8);
 
     const totp = new OTPAuth.TOTP({
-      issuer: process.env.MFA_ISSUER || "StrataVault",
+      issuer: process.env.MFA_ISSUER || "Royalty 7",
       algorithm: "SHA1",
       digits: 6,
       period: 30,

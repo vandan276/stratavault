@@ -37,10 +37,10 @@ export default function HowItWorksPage() {
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
             End-to-End Architecture
           </p>
-          <h1 className="font-display text-4xl font-bold text-heading">How StrataVault Works</h1>
+          <h1 className="font-display text-4xl font-bold text-heading">How Royalty 7 Works</h1>
           <p className="text-base leading-relaxed text-body">
             Every operation follows a deterministic, auditable workflow from
             client onboarding through blockchain settlement and ledger reconciliation.

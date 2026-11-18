@@ -36,7 +36,7 @@ export default async function ProductsPage() {
             Non-Guarantee &amp; Principal Risk Notice
           </AlertTitle>
           <AlertDescription className="mt-1">
-            StrataVault does not offer guaranteed or risk-free returns. Draft or
+            Royalty 7 does not offer guaranteed or risk-free returns. Draft or
             proposed product concepts are withheld from active distribution until
             approved by licensed legal and compliance officers.
           </AlertDescription>
@@ -60,7 +60,7 @@ export default async function ProductsPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-body">
               <p>
-                Before any product appears in this registry, StrataVault enforces a
+                Before any product appears in this registry, Royalty 7 enforces a
                 database-level activation gate requiring:
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted">

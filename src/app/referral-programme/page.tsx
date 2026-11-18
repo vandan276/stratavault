@@ -28,7 +28,7 @@ export default async function ReferralProgrammePage() {
             Referral Programme Framework
           </h1>
           <p className="text-base leading-relaxed text-body">
-            StrataVault maintains a strict, compliance-governed referral
+            Royalty 7 maintains a strict, compliance-governed referral
             attribution system designed to prohibit recruitment-only payouts
             and prevent principal dilution.
           </p>

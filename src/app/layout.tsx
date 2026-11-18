@@ -26,8 +26,8 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "StrataVault — Institutional Digital Asset & Custody Platform",
-    template: "%s | StrataVault",
+    default: "Royalty 7 — Institutional Digital Asset & Custody Platform",
+    template: "%s | Royalty 7",
   },
   description:
     "Compliant cryptocurrency custody, double-entry ledger accounting, structured product governance, and multi-network USDT operations.",

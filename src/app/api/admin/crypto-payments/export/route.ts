@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
         headers: {
           "Content-Type":
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "Content-Disposition": 'attachment; filename="stratavault-crypto-payments.xlsx"',
+          "Content-Disposition": 'attachment; filename="royalty7-crypto-payments.xlsx"',
         },
       });
     }
@@ -137,7 +137,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="stratavault-crypto-payments.csv"',
+        "Content-Disposition": 'attachment; filename="royalty7-crypto-payments.csv"',
       },
     });
   } catch (err) {

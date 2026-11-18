@@ -17,7 +17,7 @@ export default function TermsPage() {
     },
     {
       title: "4. Investment Products & Non-Guarantee",
-      body: "Access to investment products requires formal acceptance of each product's disclosure document. Nothing on StrataVault constitutes financial, legal, or tax advice, nor a guarantee of return.",
+      body: "Access to investment products requires formal acceptance of each product's disclosure document. Nothing on Royalty 7 constitutes financial, legal, or tax advice, nor a guarantee of return.",
     },
     {
       title: "5. Withdrawals, Limits & Compliance Holds",

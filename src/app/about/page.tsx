@@ -9,14 +9,14 @@ export default function AboutPage() {
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
         <div className="space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-            About StrataVault
+          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+            About Royalty 7
           </p>
           <h1 className="font-display text-4xl font-bold text-heading">
             Institutional Infrastructure for Transparent Digital Asset Custody
           </h1>
           <p className="text-base leading-relaxed text-body">
-            StrataVault was architected from first principles to resolve the core
+            Royalty 7 was architected from first principles to resolve the core
             operational failures of legacy digital asset platforms: opaque off-chain
             balances, principal co-mingling, unverified yield claims, and weak
             withdrawal controls.

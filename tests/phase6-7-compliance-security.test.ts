@@ -346,7 +346,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
     // Withdrawal 2FA + allowlist + cooling-off + hold + reject release + approve & settle
     const totpEnrollment = await beginTotpSetup(downline.userId, downline.email);
     const totp = new OTPAuth.TOTP({
-      issuer: process.env.MFA_ISSUER || "StrataVault",
+      issuer: process.env.MFA_ISSUER || "Royalty 7",
       algorithm: "SHA1",
       digits: 6,
       period: 30,

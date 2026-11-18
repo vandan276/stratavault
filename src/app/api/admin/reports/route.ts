@@ -132,14 +132,14 @@ export async function GET(req: NextRequest) {
         status: 200,
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": `attachment; filename="stratavault-${kind}-report.csv"`,
+          "Content-Disposition": `attachment; filename="royalty7-${kind}-report.csv"`,
         },
       });
     }
 
     // Excel (.xlsx) via ExcelJS
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "StrataVault Reporting Engine";
+    workbook.creator = "Royalty 7 Reporting Engine";
     const sheet = workbook.addWorksheet(kind.toUpperCase());
     sheet.addRow(headers);
     for (const row of rows) {
@@ -151,7 +151,7 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="stratavault-${kind}-report.xlsx"`,
+        "Content-Disposition": `attachment; filename="royalty7-${kind}-report.xlsx"`,
       },
     });
   } catch (err) {

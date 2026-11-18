@@ -225,9 +225,9 @@ async function main() {
         isPublic: true,
         description: "Core platform identity and compliance disclosures",
         value: {
-          platformName: "StrataVault",
-          legalEntity: "StrataVault Digital Custody & Treasury Ltd. (Governance Prototype)",
-          supportEmail: "compliance@stratavault.local",
+          platformName: "Royalty 7",
+          legalEntity: "Royalty 7 Digital Custody & Treasury Ltd. (Governance Prototype)",
+          supportEmail: "compliance@royalty7.local",
           riskNotice: "Digital asset allocations carry substantial market, counterparty, and protocol risk. No returns are guaranteed.",
         },
       },
@@ -317,7 +317,7 @@ async function main() {
 
     // 9. Seed Notification Templates
     const templates = [
-      ["account_registered", "both", "Welcome to StrataVault — Verify Your Email", "Your StrataVault account has been created. Please verify your email address to complete onboarding."],
+      ["account_registered", "both", "Welcome to Royalty 7 — Verify Your Email", "Your Royalty 7 account has been created. Please verify your email address to complete onboarding."],
       ["email_verified", "in_app", "Email Verified", "Your email address has been verified. Complete identity verification (KYC) to unlock full withdrawal capabilities."],
       ["kyc_status_updated", "both", "Identity Verification (KYC) Status Update", "Your identity verification submission status has been updated to {{status}}."],
       ["deposit_detected", "both", "USDT Deposit Detected on {{network}}", "An inbound {{amount}} USDT transfer on {{network}} ({{txHash}}) has been detected and is awaiting confirmations."],

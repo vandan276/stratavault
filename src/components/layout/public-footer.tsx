@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
+import { BrandMark } from "@/components/layout/brand-mark";
 
 export function PublicFooter() {
   return (
@@ -23,12 +24,7 @@ export function PublicFooter() {
 
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-heading">
-              <ShieldCheck className="h-5 w-5 text-blue-600 dark:text-blue-500" />
-              <span className="font-display text-sm font-bold tracking-wide">
-                STRATAVAULT
-              </span>
-            </div>
+            <BrandMark subtitle="Wealth & Custody" />
             <p className="text-xs leading-relaxed text-muted">
               Institutional cryptocurrency custody accounting, verified BEP20 &amp;
               TRC20 USDT settlement, and compliance-first investment governance.
@@ -74,7 +70,7 @@ export function PublicFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-hairline pt-6 text-xs sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} StrataVault Platform. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Royalty 7 Platform. All rights reserved.</p>
           <p className="font-mono-tabular text-muted">
             Settlement: USDT (BEP20 · TRC20) · Double-Entry Ledger
           </p>

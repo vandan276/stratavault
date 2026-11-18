@@ -62,17 +62,17 @@ export default function LoginPage() {
   return (
     <PublicShell>
       <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-16 sm:px-6">
-        <Card>
+        <Card className="border-t-2 border-t-indigo-600 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/30">
           <CardHeader className="space-y-1.5">
-            <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
               <ShieldCheck className="h-5 w-5" />
               <span className="text-xs font-semibold uppercase tracking-widest">
-                Secure Portal Access
+                Royalty 7 Portal Access
               </span>
             </div>
-            <CardTitle className="text-2xl">Sign In to StrataVault</CardTitle>
+            <CardTitle className="text-2xl">Sign In to Royalty 7</CardTitle>
             <CardDescription>
-              Protected by brute-force locking, device logging, and TOTP 2FA.
+              Protected by brute-force locking, encrypted sessions, and device audit logging.
             </CardDescription>
           </CardHeader>
           <CardContent>

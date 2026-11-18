@@ -24,7 +24,7 @@ export default function RiskDisclosurePage() {
           </AlertTitle>
           <AlertDescription className="mt-1 text-sm">
             Digital assets and structured cryptocurrency products involve substantial
-            risk, including total loss of capital. StrataVault makes no guarantee
+            risk, including total loss of capital. Royalty 7 makes no guarantee
             of principal preservation or yield performance.
           </AlertDescription>
         </Alert>
@@ -32,7 +32,7 @@ export default function RiskDisclosurePage() {
         {[
           {
             title: "1. No Guaranteed or Risk-Free Returns",
-            body: "No product, service, or distribution on StrataVault is guaranteed or risk-free. Illustrative methodologies or draft concepts are not binding offers and cannot be activated without licensed financial, legal, and compliance sign-off.",
+            body: "No product, service, or distribution on Royalty 7 is guaranteed or risk-free. Illustrative methodologies or draft concepts are not binding offers and cannot be activated without licensed financial, legal, and compliance sign-off.",
           },
           {
             title: "2. Blockchain & Smart Contract Risk",

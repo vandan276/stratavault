@@ -13,7 +13,6 @@ import {
   Menu,
   ReceiptText,
   Shield,
-  ShieldCheck,
   TrendingUp,
   UserCog,
   Users,
@@ -21,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
@@ -71,18 +71,8 @@ export function PortalShell({
   const navContent = (
     <div className="flex h-full flex-col justify-between">
       <div className="space-y-6">
-        <Link href="/" className="flex items-center gap-3 px-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-sm">
-            <ShieldCheck className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <p className="font-display text-sm font-bold tracking-wide text-heading">
-              STRATAVAULT
-            </p>
-            <p className="text-[10px] font-medium uppercase tracking-widest text-muted">
-              Client Portal
-            </p>
-          </div>
+        <Link href="/" className="block px-2">
+          <BrandMark subtitle="Client Portal" />
         </Link>
 
         <nav className="space-y-1">
@@ -97,7 +87,7 @@ export function PortalShell({
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-blue-600/10 text-blue-700 border border-blue-600/20 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30"
+                    ? "bg-gradient-to-r from-indigo-600/12 via-blue-600/8 to-transparent text-indigo-700 border border-indigo-600/25 shadow-xs dark:from-indigo-500/20 dark:to-transparent dark:text-indigo-200 dark:border-amber-400/25"
                     : "text-body hover:bg-subtle hover:text-heading"
                 )}
               >
@@ -158,7 +148,7 @@ export function PortalShell({
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
             <span className="hidden text-xs font-medium text-muted sm:inline">
-              Verified USDT Double-Entry Ledger
+              Royalty 7 · Dual-Wallet &amp; Verified USDT Double-Entry Ledger
             </span>
           </div>
 

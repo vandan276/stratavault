@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  NEXT_PUBLIC_APP_NAME: z.string().default("StrataVault"),
+  NEXT_PUBLIC_APP_NAME: z.string().default("Royalty 7"),
   NEXT_PUBLIC_APP_URL: z.string().default("http://localhost:3000"),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   DATABASE_ADMIN_URL: z.string().optional(),
@@ -13,7 +13,7 @@ const envSchema = z.object({
   ENCRYPTION_MASTER_KEY: z
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, "ENCRYPTION_MASTER_KEY must be a 64-char hex string (32 bytes)"),
-  MFA_ISSUER: z.string().default("StrataVault"),
+  MFA_ISSUER: z.string().default("Royalty 7"),
   CSRF_ALLOWED_ORIGINS: z.string().default("http://localhost:3000"),
   STORAGE_PROVIDER: z.enum(["local_encrypted", "supabase"]).default("local_encrypted"),
   LOCAL_STORAGE_DIR: z.string().default("./storage"),
@@ -42,7 +42,7 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional().default(""),
   SMTP_PASS: z.string().optional().default(""),
-  SMTP_FROM: z.string().default("noreply@stratavault.local"),
+  SMTP_FROM: z.string().default("noreply@royalty7.local"),
   BLOCKCHAIN_WEBHOOK_SECRET: z.string().optional().default(""),
   WORKER_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(15000),
 });

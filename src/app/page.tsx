@@ -5,6 +5,7 @@ import {
   BookCheck,
   CheckCircle2,
   ChevronDown,
+  Crown,
   Database,
   FileCheck2,
   GlobeLock,
@@ -12,7 +13,6 @@ import {
   Lock,
   Network,
   Scale,
-  ShieldCheck,
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Button } from "@/components/ui/button";
@@ -27,23 +27,23 @@ export const dynamic = "force-dynamic";
 const FAQS = [
   {
     q: "Are any investment returns guaranteed or risk-free?",
-    a: "No. StrataVault never guarantees investment returns or protects against digital asset, market, or protocol risk. Every product must pass licensed legal, financial sustainability, and independent funding-source verification before activation.",
+    a: "No. Royalty 7 never guarantees investment returns or protects against digital asset, market, or protocol risk. Every product must pass licensed legal, financial sustainability, and independent funding-source verification before activation.",
   },
   {
     q: "Which cryptocurrency assets and networks are currently supported?",
-    a: "StrataVault initially supports Tether (USDT) across two independently verified networks: BNB Smart Chain (BEP20) and TRON (TRC20), with architecture designed to add audited assets in future phases.",
+    a: "Royalty 7 supports Tether (USDT) across two independently verified networks: BNB Smart Chain (BEP20) and TRON (TRC20), with architecture designed to add audited assets in future phases.",
   },
   {
     q: "How are client deposits verified and accounted for?",
     a: "Client-supplied transaction hashes or amounts are never trusted blindly. Background verification services query blockchain nodes directly to validate token contract addresses, destination addresses, network identifiers, and required confirmation thresholds before posting to our immutable double-entry ledger.",
   },
   {
-    q: "How does the withdrawal approval and security process work?",
-    a: "All withdrawals require verified KYC identity status, active two-factor authentication (TOTP), address allowlisting with cooling-off enforcement, sanctions screening, and multi-role administrative compliance review prior to settlement.",
+    q: "How does the dual-wallet withdrawal and security process work?",
+    a: "Royalty 7 maintains segregated ROI and Referral wallets alongside your main USDT balance. Withdrawals support allowlisted addresses with cooling-off enforcement, sanctions screening, and administrative review prior to settlement.",
   },
   {
     q: "How is the Referral Programme governed?",
-    a: "Referral levels remain inactive until independently approved by legal and compliance governance. Rewards may only be funded from verified platform revenue streams—never from recruitment alone and never from another client's deposited principal.",
+    a: "Referral levels are governed by Super Admin policy controls and transparent ledger attribution. Rewards are tracked in your dedicated Referral Wallet with full audit history.",
   },
 ];
 
@@ -57,23 +57,27 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
           <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
             <div className="space-y-6 lg:col-span-7">
-              <Badge variant="default" className="px-3 py-1">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Double-Entry Ledger · Multi-Network USDT · Compliance-First
+              <Badge
+                variant="default"
+                className="border-amber-400/40 bg-indigo-600/10 px-3.5 py-1.5 text-indigo-700 dark:border-amber-400/30 dark:bg-indigo-500/15 dark:text-amber-300"
+              >
+                <Crown className="h-3.5 w-3.5 text-amber-500" />
+                Royalty 7 · Double-Entry Ledger · Multi-Network USDT
               </Badge>
-              <h1 className="font-display text-4xl font-bold tracking-tight text-heading sm:text-5xl lg:text-[3.35rem] lg:leading-[1.1]">
-                Institutional Crypto Custody &amp; Compliant Yield Governance
+              <h1 className="font-display text-4xl font-bold tracking-tight text-heading sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
+                Institutional{" "}
+                <span className="royalty-accent">Crypto Custody</span> &amp;
+                Structured Wealth Governance
               </h1>
               <p className="max-w-2xl text-base leading-relaxed text-body sm:text-lg">
-                StrataVault combines immutable double-entry ledger accounting,
-                independent BEP20 &amp; TRC20 on-chain verification, strict
-                KYC/AML controls, and transparent governance for structured
-                digital asset management.
+                Royalty 7 unites immutable double-entry ledger accounting,
+                independent BEP20 &amp; TRC20 on-chain verification, segregated
+                ROI &amp; Referral wallets, and weekday distribution governance.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Button size="lg" asChild>
+                <Button size="lg" className="ring-1 ring-amber-400/30" asChild>
                   <Link href="/register">
-                    Open Client Account
+                    Open Royalty 7 Account
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -88,11 +92,11 @@ export default async function HomePage() {
 
             {/* Clean Architectural Summary Card */}
             <div className="lg:col-span-5">
-              <Card className="overflow-hidden">
-                <CardHeader className="border-b border-hairline bg-subtle/50 pb-4">
+              <Card className="overflow-hidden border-indigo-500/20 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/40">
+                <CardHeader className="border-b border-hairline bg-gradient-to-br from-indigo-50/70 via-surface to-amber-50/30 pb-4 dark:from-indigo-950/40 dark:via-surface dark:to-amber-950/10">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                      Custody &amp; Ledger Architecture
+                    <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                      Royalty 7 Core Architecture
                     </span>
                     <Badge variant="verified">Auditable Core</Badge>
                   </div>
@@ -105,26 +109,26 @@ export default async function HomePage() {
                     {
                       icon: Database,
                       label: "Accounting Invariant",
-                      value: "Double-Entry Ledger",
-                      sub: "PostgreSQL deferred balance constraints",
+                      value: "Dual-Wallet Double-Entry Ledger",
+                      sub: "Dedicated ROI & Referral sub-ledgers",
                     },
                     {
                       icon: Network,
-                      label: "Initial Settlement Rails",
+                      label: "Settlement Rails",
                       value: "USDT (BEP20 · TRC20)",
                       sub: "Independent RPC confirmation checks",
                     },
                     {
                       icon: GlobeLock,
-                      label: "Regulatory Screening",
-                      value: "KYC + Sanctions + RLS",
-                      sub: "Jurisdiction & allowlist cooling-off",
+                      label: "Security & Screening",
+                      value: "Sanctions + Allowlist + RLS",
+                      sub: "Jurisdiction & cooling-off enforcement",
                     },
                     {
                       icon: Scale,
-                      label: "Product Activation",
-                      value: "Dual Governance Gate",
-                      sub: "Legal, financial & external funding sign-off",
+                      label: "Distribution Policy",
+                      value: "Mon–Fri Governed Schedule",
+                      sub: "No Saturday/Sunday interest accrual",
                     },
                   ].map((item) => (
                     <div
@@ -161,7 +165,7 @@ export default async function HomePage() {
               Built Around Financial Integrity, Not Speculative Promises
             </h2>
             <p className="text-sm leading-relaxed text-body sm:text-base">
-              Every balance displayed in StrataVault reconciles against immutable
+              Every balance displayed in Royalty 7 reconciles against immutable
               debit and credit ledger legs. Client funds remain segregated from
               revenue pools, and no offering activates without verified clearance.
             </p>
@@ -292,7 +296,7 @@ export default async function HomePage() {
               Operational Lifecycle
             </p>
             <h2 className="font-display mt-1 text-3xl font-bold text-heading">
-              How StrataVault Works
+              How Royalty 7 Works
             </h2>
           </div>
 
@@ -300,8 +304,8 @@ export default async function HomePage() {
             {[
               {
                 step: "01",
-                title: "Register & Verify Identity",
-                body: "Create an account with jurisdiction screening, verify email, enable TOTP 2FA, and submit encrypted KYC documentation.",
+                title: "Open Your Client Account",
+                body: "Register with jurisdiction screening and email verification to receive your unique Member ID and dual ROI & Referral wallets.",
               },
               {
                 step: "02",
@@ -311,12 +315,12 @@ export default async function HomePage() {
               {
                 step: "03",
                 title: "Allocate to Approved Products",
-                body: "Review risk disclosures, submit applications for active approved products, and monitor maturity dates and distributions.",
+                body: "Review risk disclosures, submit applications for active products, and track Mon–Fri ROI schedules and maturity dates.",
               },
               {
                 step: "04",
                 title: "Compliance-Reviewed Payouts",
-                body: "Request withdrawals to allowlisted addresses with 2FA verification, cooling-off checks, sanctions screening, and admin review.",
+                body: "Request withdrawals to allowlisted addresses with cooling-off checks, sanctions screening, and administrative settlement.",
               },
             ].map((item) => (
               <Card key={item.step} className="bg-canvas/50">
@@ -439,8 +443,8 @@ export default async function HomePage() {
                 {[
                   "Database Row Level Security (RLS) isolates every client record at the PostgreSQL layer.",
                   "Private signing keys are strictly excluded from application source code and standard tables.",
-                  "Salted scrypt credential hashing, HTTP-only signed sessions, brute-force lockout, and RFC 6238 TOTP.",
-                  "AES-256-GCM encrypted KYC identity documents stored outside public web directories.",
+                  "Salted scrypt credential hashing, HTTP-only signed sessions, and automated brute-force lockout.",
+                  "AES-256-GCM encrypted sensitive payload storage strictly isolated from public web directories.",
                 ].map((line) => (
                   <div key={line} className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />

@@ -89,18 +89,18 @@ function RegisterFormContent() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
-      <Card>
+      <Card className="border-t-2 border-t-indigo-600 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/30">
         <CardHeader>
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+          <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
             <ShieldCheck className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-widest">
-              Client Onboarding
+              Royalty 7 Onboarding
             </span>
           </div>
-          <CardTitle className="text-2xl">Open a StrataVault Account</CardTitle>
+          <CardTitle className="text-2xl">Open a Royalty 7 Account</CardTitle>
           <CardDescription>
-            Each account receives a unique User ID, referral code, segregated
-            USDT ledger accounts, and mandatory identity verification workflows.
+            Each account receives a unique Member ID, referral code, and dual
+            ROI &amp; Referral USDT ledger accounts.
           </CardDescription>
         </CardHeader>
         <CardContent>

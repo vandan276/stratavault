@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, ShieldCheck, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -24,18 +25,8 @@ export function PublicNavbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-surface/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-sm">
-            <ShieldCheck className="h-5 w-5 text-white" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-display text-sm font-bold tracking-wide text-heading">
-              STRATAVAULT
-            </span>
-            <span className="text-[10px] font-medium uppercase tracking-widest text-muted">
-              Custody &amp; Ledger
-            </span>
-          </div>
+        <Link href="/">
+          <BrandMark subtitle="Wealth & Custody" />
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex">

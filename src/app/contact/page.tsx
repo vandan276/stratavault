@@ -67,8 +67,8 @@ export default function ContactPage() {
                 <CardTitle className="text-sm">Compliance &amp; Support</CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-body space-y-1.5">
-                <p>compliance@stratavault.local</p>
-                <p>support@stratavault.local</p>
+                <p>compliance@royalty7.local</p>
+                <p>support@royalty7.local</p>
               </CardContent>
             </Card>
             <Card>
@@ -77,8 +77,8 @@ export default function ContactPage() {
                 <CardTitle className="text-sm">Security Notice</CardTitle>
               </CardHeader>
               <CardContent className="text-xs leading-relaxed text-muted">
-                StrataVault personnel will never ask for your password, email
-                verification links, or 6-digit TOTP codes.
+                Royalty 7 personnel will never ask for your password or email
+                verification links.
               </CardContent>
             </Card>
           </div>

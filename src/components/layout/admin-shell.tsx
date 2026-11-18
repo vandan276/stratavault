@@ -18,12 +18,12 @@ import {
   QrCode,
   Scale,
   Settings,
-  Shield,
   TrendingUp,
   Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -71,18 +71,8 @@ export function AdminShell({
   const sidebar = (
     <div className="flex h-full flex-col justify-between">
       <div className="space-y-5">
-        <div className="flex items-center gap-3 px-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 shadow-sm">
-            <Shield className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <p className="font-display text-sm font-bold tracking-wide text-heading">
-              STRATAVAULT
-            </p>
-            <p className="text-[10px] font-medium uppercase tracking-widest text-indigo-600 dark:text-indigo-300">
-              Admin Console
-            </p>
-          </div>
+        <div className="px-2">
+          <BrandMark subtitle="Admin Console" />
         </div>
 
         <nav className="space-y-1">
@@ -97,7 +87,7 @@ export function AdminShell({
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
                   active
-                    ? "bg-indigo-600/10 text-indigo-700 border border-indigo-600/20 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-500/30"
+                    ? "bg-gradient-to-r from-indigo-600/12 via-blue-600/8 to-transparent text-indigo-700 border border-indigo-600/25 shadow-xs dark:from-indigo-500/20 dark:to-transparent dark:text-indigo-200 dark:border-amber-400/25"
                     : "text-body hover:bg-subtle hover:text-heading"
                 )}
               >
@@ -160,7 +150,7 @@ export function AdminShell({
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
             <span className="hidden text-xs font-medium text-muted sm:inline">
-              Governance, Compliance &amp; Treasury Controls
+              Royalty 7 Governance &amp; Treasury Controls
             </span>
           </div>
           <div className="flex items-center gap-2.5">

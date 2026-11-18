@@ -9,7 +9,7 @@ export default function AmlKycPolicyPage() {
     },
     {
       title: "2. Jurisdictional Restrictions & Sanctions Screening",
-      body: "StrataVault enforces automated jurisdiction gating during registration, product application, and withdrawal processing. Wallet addresses and client profiles are screened against configured sanctions lists and elevated-risk watchlists.",
+      body: "Royalty 7 enforces automated jurisdiction gating during registration, product application, and withdrawal processing. Wallet addresses and client profiles are screened against configured sanctions lists and elevated-risk watchlists.",
     },
     {
       title: "3. Transaction Risk Monitoring",

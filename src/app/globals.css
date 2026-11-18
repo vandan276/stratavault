@@ -7,25 +7,25 @@
   --sv-canvas: #f8fafc;
   --sv-surface: #ffffff;
   --sv-subtle: #f1f5f9;
-  --sv-heading: #0f172a;
+  --sv-heading: #0b1224;
   --sv-body: #334155;
   --sv-muted: #64748b;
   --sv-border: #e2e8f0;
-  --sv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.08);
-  --sv-hero-glow: radial-gradient(70% 60% at 50% 0%, rgba(37, 99, 235, 0.08) 0%, rgba(79, 70, 229, 0.04) 48%, transparent 100%);
+  --sv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -16px rgba(30, 41, 59, 0.12);
+  --sv-hero-glow: radial-gradient(68% 58% at 50% 0%, rgba(79, 70, 229, 0.1) 0%, rgba(245, 158, 11, 0.06) 45%, transparent 100%);
 }
 
 .dark {
   color-scheme: dark;
-  --sv-canvas: #060b18;
-  --sv-surface: #0d1528;
-  --sv-subtle: #131e38;
+  --sv-canvas: #050914;
+  --sv-surface: #0b1326;
+  --sv-subtle: #111c36;
   --sv-heading: #f8fafc;
   --sv-body: #cbd5e1;
   --sv-muted: #94a3b8;
   --sv-border: rgba(148, 163, 184, 0.16);
-  --sv-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px -18px rgba(0, 0, 0, 0.6);
-  --sv-hero-glow: radial-gradient(70% 60% at 50% 0%, rgba(59, 130, 246, 0.14) 0%, rgba(99, 102, 241, 0.06) 48%, transparent 100%);
+  --sv-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -20px rgba(0, 0, 0, 0.72);
+  --sv-hero-glow: radial-gradient(68% 58% at 50% 0%, rgba(99, 102, 241, 0.18) 0%, rgba(245, 158, 11, 0.07) 48%, transparent 100%);
 }
 
 @theme inline {
@@ -72,8 +72,20 @@ h3,
   background-color: var(--sv-surface);
   border: 1px solid var(--sv-border);
   box-shadow: var(--sv-card-shadow);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .fintech-hero-glow {
   background-image: var(--sv-hero-glow);
+}
+
+.royalty-accent {
+  background-image: linear-gradient(120deg, #4f46e5 0%, #2563eb 52%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .royalty-accent {
+  background-image: linear-gradient(120deg, #818cf8 0%, #60a5fa 52%, #fbbf24 100%);
 }

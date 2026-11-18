@@ -11,7 +11,7 @@ export async function GET() {
 
     return NextResponse.json({
       status: "ok",
-      service: "stratavault",
+      service: "royalty7",
       database: "connected",
       supabaseConfigured: isSupabaseConfigured(),
       timestamp: dbResult,
