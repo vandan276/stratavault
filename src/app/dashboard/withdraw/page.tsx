@@ -47,6 +47,7 @@ export default function WithdrawPage() {
   const [limits, setLimits] = useState<Record<string, unknown>>({});
 
   const [network, setNetwork] = useState<"BEP20" | "TRC20">("BEP20");
+  const [sourceWallet, setSourceWallet] = useState<"available" | "roi" | "referral">("available");
   const [amount, setAmount] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
   const [totpCode, setTotpCode] = useState("");
@@ -125,7 +126,7 @@ export default function WithdrawPage() {
       const res = await fetch("/api/withdrawals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ network, amount, destinationAddress, totpCode }),
+        body: JSON.stringify({ network, amount, destinationAddress, totpCode, sourceWallet }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -175,6 +176,19 @@ export default function WithdrawPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleWithdraw} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label>Source Wallet</Label>
+                <Select
+                  value={sourceWallet}
+                  onChange={(e) =>
+                    setSourceWallet(e.target.value as "available" | "roi" | "referral")
+                  }
+                >
+                  <option value="available">Main Available Wallet</option>
+                  <option value="roi">ROI Wallet (Yield Distributions)</option>
+                  <option value="referral">Referral Wallet (Referral Rewards)</option>
+                </Select>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Network</Label>

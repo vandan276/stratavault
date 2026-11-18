@@ -34,6 +34,7 @@ export type LedgerAccountCategory =
   | "user_pending"
   | "user_restricted"
   | "user_invested_principal"
+  | "user_roi_wallet"
   | "user_referral_pending"
   | "user_referral_available"
   | "platform_treasury_bep20"
@@ -247,6 +248,8 @@ export async function lockAndAdjustWallet(
     restrictedDelta?: string | Decimal;
     investedDelta?: string | Decimal;
     distributionsDelta?: string | Decimal;
+    roiDelta?: string | Decimal;
+    referralDelta?: string | Decimal;
   }
 ) {
   const walletRes = await client.query<{
@@ -256,10 +259,13 @@ export async function lockAndAdjustWallet(
     restricted_balance: string;
     invested_balance: string;
     approved_distributions_total: string;
+    roi_balance: string;
+    referral_balance: string;
   }>(
     `SELECT id, available_balance::text, pending_balance::text,
             restricted_balance::text, invested_balance::text,
-            approved_distributions_total::text
+            approved_distributions_total::text,
+            roi_balance::text, referral_balance::text
      FROM public.wallets
      WHERE user_id = $1 AND currency = $2
      FOR UPDATE`,
@@ -276,15 +282,19 @@ export async function lockAndAdjustWallet(
   const nextRestricted = add(w.restricted_balance, deltas.restrictedDelta ?? 0);
   const nextInvested = add(w.invested_balance, deltas.investedDelta ?? 0);
   const nextDist = add(w.approved_distributions_total, deltas.distributionsDelta ?? 0);
+  const nextRoi = add(w.roi_balance, deltas.roiDelta ?? 0);
+  const nextReferral = add(w.referral_balance, deltas.referralDelta ?? 0);
 
   if (
     lt(nextAvailable, 0) ||
     lt(nextPending, 0) ||
     lt(nextRestricted, 0) ||
-    lt(nextInvested, 0)
+    lt(nextInvested, 0) ||
+    lt(nextRoi, 0) ||
+    lt(nextReferral, 0)
   ) {
     throw new AppError(
-      "Insufficient available or unlocked balance for requested operation.",
+      "Insufficient available or unlocked wallet balance for requested operation.",
       400,
       "INSUFFICIENT_BALANCE"
     );
@@ -296,17 +306,92 @@ export async function lockAndAdjustWallet(
          pending_balance = $2,
          restricted_balance = $3,
          invested_balance = $4,
-         approved_distributions_total = $5
-     WHERE id = $6`,
+         approved_distributions_total = $5,
+         roi_balance = $6,
+         referral_balance = $7
+     WHERE id = $8`,
     [
       toDbNumeric(nextAvailable, 18),
       toDbNumeric(nextPending, 18),
       toDbNumeric(nextRestricted, 18),
       toDbNumeric(nextInvested, 18),
       toDbNumeric(nextDist, 18),
+      toDbNumeric(nextRoi, 18),
+      toDbNumeric(nextReferral, 18),
       w.id,
     ]
   );
+}
+
+/**
+ * Super Admin manual credit/debit into a user's Main Available, ROI, or Referral wallet,
+ * recorded strictly as a balanced double-entry ledger adjustment transaction.
+ */
+export async function adminAdjustUserWallet(
+  client: PoolClient,
+  input: {
+    referenceId: string;
+    userId: string;
+    adminUserId: string;
+    walletType: "available" | "roi" | "referral";
+    operation: "add" | "remove";
+    amount: string | Decimal;
+    reason: string;
+  }
+) {
+  const amt = d(input.amount);
+  if (!gt(amt, 0)) {
+    throw new AppError("Adjustment amount must be greater than zero.", 400, "INVALID_AMOUNT");
+  }
+
+  const category: LedgerAccountCategory =
+    input.walletType === "roi"
+      ? "user_roi_wallet"
+      : input.walletType === "referral"
+      ? "user_referral_available"
+      : "user_available";
+
+  const userAccountId = await getUserLedgerAccountId(client, input.userId, category, "USDT");
+  const suspenseAccountId = await getSystemLedgerAccountId(client, "platform_suspense", "USDT");
+
+  const legs: LedgerLegInput[] =
+    input.operation === "add"
+      ? [
+          { accountId: suspenseAccountId, entryType: "DEBIT", amount: amt },
+          { accountId: userAccountId, userId: input.userId, entryType: "CREDIT", amount: amt },
+        ]
+      : [
+          { accountId: userAccountId, userId: input.userId, entryType: "DEBIT", amount: amt },
+          { accountId: suspenseAccountId, entryType: "CREDIT", amount: amt },
+        ];
+
+  const tx = await postLedgerTransaction(client, {
+    referenceId: input.referenceId,
+    userId: input.userId,
+    transactionType: "adjustment",
+    currency: "USDT",
+    amount: amt,
+    description: `Admin ${input.operation} (${input.walletType.toUpperCase()} wallet): ${input.reason}`,
+    metadata: {
+      walletType: input.walletType,
+      operation: input.operation,
+      reason: input.reason,
+      adminUserId: input.adminUserId,
+    },
+    createdBy: input.adminUserId,
+    legs,
+  });
+
+  if (!tx.idempotentHit) {
+    const signedDelta = input.operation === "add" ? amt : amt.negated();
+    await lockAndAdjustWallet(client, input.userId, "USDT", {
+      availableDelta: input.walletType === "available" ? signedDelta : undefined,
+      roiDelta: input.walletType === "roi" ? signedDelta : undefined,
+      referralDelta: input.walletType === "referral" ? signedDelta : undefined,
+    });
+  }
+
+  return tx;
 }
 
 /**
@@ -412,6 +497,10 @@ export async function reverseLedgerTransaction(
       await lockAndAdjustWallet(client, leg.user_id, orig.currency, { restrictedDelta: delta });
     } else if (leg.account_category === "user_invested_principal") {
       await lockAndAdjustWallet(client, leg.user_id, orig.currency, { investedDelta: delta });
+    } else if (leg.account_category === "user_roi_wallet") {
+      await lockAndAdjustWallet(client, leg.user_id, orig.currency, { roiDelta: delta });
+    } else if (leg.account_category === "user_referral_available") {
+      await lockAndAdjustWallet(client, leg.user_id, orig.currency, { referralDelta: delta });
     }
   }
 
@@ -481,7 +570,7 @@ export async function runLedgerReconciliation(
   }>(
     `WITH wallet_sums AS (
       SELECT user_id,
-             (available_balance + pending_balance + restricted_balance + invested_balance) AS wallet_total
+             (available_balance + pending_balance + restricted_balance + invested_balance + roi_balance + referral_balance) AS wallet_total
       FROM public.wallets WHERE currency = 'USDT'
     ),
     ledger_sums AS (
@@ -490,7 +579,7 @@ export async function runLedgerReconciliation(
       FROM public.ledger_accounts la
       LEFT JOIN public.ledger_entries le ON le.account_id = la.id
       WHERE la.user_id IS NOT NULL
-        AND la.account_category IN ('user_available', 'user_pending', 'user_restricted', 'user_invested_principal')
+        AND la.account_category IN ('user_available', 'user_pending', 'user_restricted', 'user_invested_principal', 'user_roi_wallet', 'user_referral_available')
         AND la.currency = 'USDT'
       GROUP BY la.user_id
     )
@@ -505,13 +594,13 @@ export async function runLedgerReconciliation(
     ledger_sum: string;
   }>(
     `SELECT
-      COALESCE((SELECT SUM(available_balance + pending_balance + restricted_balance + invested_balance) FROM public.wallets WHERE currency = 'USDT'), 0)::text AS wallet_sum,
+      COALESCE((SELECT SUM(available_balance + pending_balance + restricted_balance + invested_balance + roi_balance + referral_balance) FROM public.wallets WHERE currency = 'USDT'), 0)::text AS wallet_sum,
       COALESCE((
         SELECT SUM(CASE WHEN le.entry_type = 'CREDIT' THEN le.amount ELSE -le.amount END)
         FROM public.ledger_entries le
         JOIN public.ledger_accounts la ON la.id = le.account_id
         WHERE la.user_id IS NOT NULL
-          AND la.account_category IN ('user_available', 'user_pending', 'user_restricted', 'user_invested_principal')
+          AND la.account_category IN ('user_available', 'user_pending', 'user_restricted', 'user_invested_principal', 'user_roi_wallet', 'user_referral_available')
           AND la.currency = 'USDT'
       ), 0)::text AS ledger_sum`
   );

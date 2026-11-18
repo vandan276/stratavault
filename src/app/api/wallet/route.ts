@@ -15,10 +15,13 @@ export async function GET() {
         restricted_balance: string;
         invested_balance: string;
         approved_distributions_total: string;
+        roi_balance: string;
+        referral_balance: string;
       }>(
         `SELECT currency, available_balance::text, pending_balance::text,
                 restricted_balance::text, invested_balance::text,
-                approved_distributions_total::text
+                approved_distributions_total::text,
+                roi_balance::text, referral_balance::text
          FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
         [session.userId]
       );
@@ -29,11 +32,16 @@ export async function GET() {
         restricted_balance: "0",
         invested_balance: "0",
         approved_distributions_total: "0",
+        roi_balance: "0",
+        referral_balance: "0",
       };
 
       const total = add(
-        add(w.available_balance, w.pending_balance),
-        add(w.restricted_balance, w.invested_balance)
+        add(
+          add(w.available_balance, w.pending_balance),
+          add(w.restricted_balance, w.invested_balance)
+        ),
+        add(w.roi_balance, w.referral_balance)
       );
 
       const entriesRes = await client.query<{
@@ -77,6 +85,8 @@ export async function GET() {
           restrictedBalance: formatUsdt(w.restricted_balance, 4),
           investedBalance: formatUsdt(w.invested_balance, 4),
           approvedDistributions: formatUsdt(w.approved_distributions_total, 4),
+          roiBalance: formatUsdt(w.roi_balance, 4),
+          referralBalance: formatUsdt(w.referral_balance, 4),
           rawAvailable: d(w.available_balance).toFixed(8),
         },
         ledgerEntries: entriesRes.rows,

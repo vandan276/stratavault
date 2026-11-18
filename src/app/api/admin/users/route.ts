@@ -1,10 +1,13 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
 import { withSystemContext } from "@/lib/db/pool";
 import { requestPasswordReset } from "@/lib/auth/service";
 import { adminToggleUserStatus } from "@/lib/compliance/service";
+import { adminAdjustUserWallet } from "@/lib/ledger/engine";
 import { recordAdminAction } from "@/lib/audit/logger";
+import { dispatchNotification } from "@/lib/notifications/service";
 import { enforceApiSecurity, handleApiError, AppError } from "@/lib/security/http";
 
 /**
@@ -19,6 +22,7 @@ export async function GET(req: NextRequest) {
       const pattern = `%${q}%`;
       const res = await client.query<{
         id: string;
+        member_id: string;
         email: string;
         status: string;
         email_verified: boolean;
@@ -29,14 +33,18 @@ export async function GET(req: NextRequest) {
         kyc_status: string;
         available_balance: string;
         invested_balance: string;
+        roi_balance: string;
+        referral_balance: string;
         roles: string[];
         created_at: string;
       }>(
         `SELECT
-          u.id, u.email, u.status, u.email_verified, u.mfa_enabled,
+          u.id, u.member_id, u.email, u.status, u.email_verified, u.mfa_enabled,
           p.full_name, p.phone_number, p.country_code, p.kyc_status,
           COALESCE(w.available_balance, 0)::text AS available_balance,
           COALESCE(w.invested_balance, 0)::text AS invested_balance,
+          COALESCE(w.roi_balance, 0)::text AS roi_balance,
+          COALESCE(w.referral_balance, 0)::text AS referral_balance,
           COALESCE(
             ARRAY_AGG(r.code) FILTER (WHERE r.code IS NOT NULL),
             ARRAY['user']::text[]
@@ -47,8 +55,8 @@ export async function GET(req: NextRequest) {
          LEFT JOIN public.wallets w ON w.user_id = u.id AND w.currency = 'USDT'
          LEFT JOIN public.user_roles ur ON ur.user_id = u.id
          LEFT JOIN public.roles r ON r.id = ur.role_id
-         WHERE ($1 = '' OR u.id::text ILIKE $2 OR u.email ILIKE $2 OR p.full_name ILIKE $2)
-         GROUP BY u.id, p.full_name, p.phone_number, p.country_code, p.kyc_status, w.available_balance, w.invested_balance
+         WHERE ($1 = '' OR u.id::text ILIKE $2 OR u.member_id ILIKE $2 OR u.email ILIKE $2 OR p.full_name ILIKE $2)
+         GROUP BY u.id, p.full_name, p.phone_number, p.country_code, p.kyc_status, w.available_balance, w.invested_balance, w.roi_balance, w.referral_balance
          ORDER BY u.created_at DESC
          LIMIT 100`,
         [q, pattern]
@@ -90,6 +98,28 @@ const userActionSchema = z.discriminatedUnion("action", [
       "support_admin",
       "auditor",
     ]),
+    reason: z.string().trim().min(3),
+  }),
+  z.object({
+    action: z.literal("edit_user"),
+    userId: z.string().uuid(),
+    memberId: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_-]{3,40}$/, "User ID must be 3-40 alphanumeric characters, dashes, or underscores."),
+    fullName: z.string().trim().min(2).max(120),
+    email: z.string().trim().email(),
+    phoneNumber: z.string().trim().min(5).max(30),
+    countryCode: z.string().trim().length(2).toUpperCase(),
+    emailVerified: z.boolean(),
+    reason: z.string().trim().min(3),
+  }),
+  z.object({
+    action: z.literal("adjust_funds"),
+    userId: z.string().uuid(),
+    walletType: z.enum(["available", "roi", "referral"]),
+    operation: z.enum(["add", "remove"]),
+    amount: z.string().trim().regex(/^\d+(\.\d+)?$/, "Enter a valid positive USDT amount."),
     reason: z.string().trim().min(3),
   }),
 ]);
@@ -156,6 +186,140 @@ export async function PATCH(req: NextRequest) {
         });
       });
       return NextResponse.json({ assigned: true, roleCode: parsed.roleCode });
+    }
+
+    if (parsed.action === "edit_user") {
+      const session = await requirePermission("users.suspend");
+      const cleanEmail = parsed.email.toLowerCase();
+
+      await withSystemContext(async (client) => {
+        const existing = await client.query<{ id: string; member_id: string; email: string }>(
+          `SELECT id, member_id, email FROM public.users WHERE id = $1 FOR UPDATE`,
+          [parsed.userId]
+        );
+        if (!existing.rows[0]) {
+          throw new AppError("User not found.", 404, "USER_NOT_FOUND");
+        }
+
+        const dupMember = await client.query(
+          `SELECT 1 FROM public.users WHERE LOWER(member_id) = LOWER($1) AND id <> $2`,
+          [parsed.memberId, parsed.userId]
+        );
+        if (dupMember.rowCount && dupMember.rowCount > 0) {
+          throw new AppError("That User ID is already assigned to another account.", 409, "DUPLICATE_MEMBER_ID");
+        }
+
+        const dupEmail = await client.query(
+          `SELECT 1 FROM public.users WHERE LOWER(email) = LOWER($1) AND id <> $2`,
+          [cleanEmail, parsed.userId]
+        );
+        if (dupEmail.rowCount && dupEmail.rowCount > 0) {
+          throw new AppError("That email is already used by another account.", 409, "DUPLICATE_EMAIL");
+        }
+
+        await client.query(
+          `UPDATE public.users
+           SET member_id = $1,
+               email = $2,
+               email_verified = $3,
+               email_verified_at = CASE WHEN $3 THEN COALESCE(email_verified_at, NOW()) ELSE NULL END,
+               status = CASE WHEN $3 AND status = 'pending_verification' THEN 'active' ELSE status END
+           WHERE id = $4`,
+          [parsed.memberId, cleanEmail, parsed.emailVerified, parsed.userId]
+        );
+
+        await client.query(
+          `UPDATE public.user_profiles
+           SET full_name = $1,
+               phone_number = $2,
+               country_code = $3
+           WHERE user_id = $4`,
+          [parsed.fullName, parsed.phoneNumber, parsed.countryCode, parsed.userId]
+        );
+
+        await recordAdminAction(client, {
+          adminUserId: session.userId,
+          actionType: "user_profile_edited",
+          targetType: "user",
+          targetId: parsed.userId,
+          reason: parsed.reason,
+          previousState: existing.rows[0],
+          newState: {
+            memberId: parsed.memberId,
+            email: cleanEmail,
+            fullName: parsed.fullName,
+            countryCode: parsed.countryCode,
+            emailVerified: parsed.emailVerified,
+          },
+        });
+      });
+
+      return NextResponse.json({
+        updated: true,
+        message: `Updated user ${parsed.memberId} (${parsed.email}).`,
+      });
+    }
+
+    if (parsed.action === "adjust_funds") {
+      const session = await requirePermission("ledger.adjust");
+      const refId = `ADMIN_ADJ:${parsed.walletType.toUpperCase()}:${crypto.randomBytes(6).toString("hex")}`;
+
+      await withSystemContext(async (client) => {
+        await adminAdjustUserWallet(client, {
+          referenceId: refId,
+          userId: parsed.userId,
+          adminUserId: session.userId,
+          walletType: parsed.walletType,
+          operation: parsed.operation,
+          amount: parsed.amount,
+          reason: parsed.reason,
+        });
+
+        await recordAdminAction(client, {
+          adminUserId: session.userId,
+          actionType: `wallet_manual_${parsed.operation}`,
+          targetType: "wallet",
+          targetId: parsed.userId,
+          reason: parsed.reason,
+          newState: {
+            walletType: parsed.walletType,
+            operation: parsed.operation,
+            amount: parsed.amount,
+            referenceId: refId,
+          },
+        });
+
+        const walletLabel =
+          parsed.walletType === "roi"
+            ? "ROI Wallet"
+            : parsed.walletType === "referral"
+            ? "Referral Wallet"
+            : "Main Available Wallet";
+
+        await dispatchNotification(client, {
+          userId: parsed.userId,
+          templateCode: "admin_wallet_adjustment",
+          category:
+            parsed.walletType === "roi"
+              ? "distribution"
+              : parsed.walletType === "referral"
+              ? "referral"
+              : "deposit",
+          fallbackTitle: `Wallet Adjustment (${walletLabel})`,
+          fallbackMessage: `${
+            parsed.operation === "add" ? "Added" : "Removed"
+          } ${parsed.amount} USDT ${parsed.operation === "add" ? "to" : "from"} your ${walletLabel}. Reason: ${parsed.reason}`,
+        });
+      });
+
+      return NextResponse.json({
+        adjusted: true,
+        message: `${
+          parsed.operation === "add" ? "Added" : "Removed"
+        } ${parsed.amount} USDT ${
+          parsed.operation === "add" ? "to" : "from"
+        } ${parsed.walletType.toUpperCase()} wallet.`,
+      });
     }
 
     return NextResponse.json({ error: "Unsupported action" }, { status: 400 });

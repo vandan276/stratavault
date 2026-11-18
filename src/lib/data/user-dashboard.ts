@@ -9,10 +9,13 @@ export async function getUserDashboardData(userId: string, role: string) {
       restricted_balance: string;
       invested_balance: string;
       approved_distributions_total: string;
+      roi_balance: string;
+      referral_balance: string;
     }>(
       `SELECT available_balance::text, pending_balance::text,
               restricted_balance::text, invested_balance::text,
-              approved_distributions_total::text
+              approved_distributions_total::text,
+              roi_balance::text, referral_balance::text
        FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
       [userId]
     );
@@ -22,6 +25,8 @@ export async function getUserDashboardData(userId: string, role: string) {
       restricted_balance: "0",
       invested_balance: "0",
       approved_distributions_total: "0",
+      roi_balance: "0",
+      referral_balance: "0",
     };
 
     const totalDepositsRes = await client.query<{ total: string }>(
@@ -154,8 +159,11 @@ export async function getUserDashboardData(userId: string, role: string) {
     );
 
     const totalWalletBalance = add(
-      add(w.available_balance, w.pending_balance),
-      add(w.restricted_balance, w.invested_balance)
+      add(
+        add(w.available_balance, w.pending_balance),
+        add(w.restricted_balance, w.invested_balance)
+      ),
+      add(w.roi_balance, w.referral_balance)
     );
 
     return {
@@ -165,6 +173,8 @@ export async function getUserDashboardData(userId: string, role: string) {
         activeInvestmentValue: formatUsdt(activeInvestmentsRes.rows[0]?.total ?? "0"),
         activePositionsCount: Number(activeInvestmentsRes.rows[0]?.cnt ?? "0"),
         approvedDistributions: formatUsdt(w.approved_distributions_total),
+        roiWalletBalance: formatUsdt(w.roi_balance),
+        referralWalletBalance: formatUsdt(w.referral_balance),
         availableWalletBalance: formatUsdt(w.available_balance),
         pendingBalance: formatUsdt(w.pending_balance),
         restrictedBalance: formatUsdt(w.restricted_balance),

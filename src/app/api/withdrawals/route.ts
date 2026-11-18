@@ -66,6 +66,7 @@ const withdrawSchema = z.object({
   amount: z.string().trim().regex(/^\d+(\.\d+)?$/),
   destinationAddress: z.string().trim().min(20).max(128),
   totpCode: z.string().trim().length(6),
+  sourceWallet: z.enum(["available", "roi", "referral"]).optional(),
 });
 
 export async function POST(req: NextRequest) {

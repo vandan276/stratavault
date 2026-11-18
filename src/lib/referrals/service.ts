@@ -224,10 +224,10 @@ export async function approveAndCreditReferralReward(input: {
       "platform_referral_funding_pool",
       amount
     );
-    const userAvailAcc = await getUserLedgerAccountId(
+    const userRefWalletAcc = await getUserLedgerAccountId(
       client,
       rw.beneficiary_user_id,
-      "user_available"
+      "user_referral_available"
     );
 
     const tx = await postLedgerTransaction(client, {
@@ -235,17 +235,17 @@ export async function approveAndCreditReferralReward(input: {
       userId: rw.beneficiary_user_id,
       transactionType: "referral_payout",
       amount,
-      description: `Verified referral reward payout (${rw.funding_source_reference})`,
+      description: `Verified referral reward payout to Referral Wallet (${rw.funding_source_reference})`,
       createdBy: input.adminUserId,
       legs: [
         { accountId: poolAccId, entryType: "DEBIT", amount },
-        { accountId: userAvailAcc, userId: rw.beneficiary_user_id, entryType: "CREDIT", amount },
+        { accountId: userRefWalletAcc, userId: rw.beneficiary_user_id, entryType: "CREDIT", amount },
       ],
     });
 
     if (!tx.idempotentHit) {
       await lockAndAdjustWallet(client, rw.beneficiary_user_id, "USDT", {
-        availableDelta: amount,
+        referralDelta: amount,
       });
     }
 

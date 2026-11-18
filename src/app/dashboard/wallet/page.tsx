@@ -26,6 +26,8 @@ interface WalletResponse {
     restrictedBalance: string;
     investedBalance: string;
     approvedDistributions: string;
+    roiBalance: string;
+    referralBalance: string;
   };
   ledgerEntries: Array<{
     id: string;
@@ -99,14 +101,55 @@ export default function WalletPage() {
         </div>
       </div>
 
+      {/* Dedicated ROI & Referral Wallets */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="border-emerald-600/30 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                ROI Wallet (Yield Distributions)
+              </span>
+              <CardDescription className="text-[11px]">
+                Approved investment returns &amp; admin ROI credits
+              </CardDescription>
+            </div>
+            <Wallet className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono-tabular text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+              {w?.roiBalance ?? "0.0000"} USDT
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-blue-600/30 bg-blue-50/40 dark:border-blue-500/30 dark:bg-blue-500/5">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                Referral Wallet (Referral Rewards)
+              </span>
+              <CardDescription className="text-[11px]">
+                Approved multi-level referral earnings &amp; admin referral credits
+              </CardDescription>
+            </div>
+            <Wallet className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono-tabular text-2xl font-bold text-blue-700 dark:text-blue-300">
+              {w?.referralBalance ?? "0.0000"} USDT
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { label: "Total Balance", val: w?.totalBalance ?? "0.0000" },
-          { label: "Available Balance", val: w?.availableBalance ?? "0.0000", cls: "text-emerald-700 dark:text-emerald-400" },
+          { label: "Main Available Balance", val: w?.availableBalance ?? "0.0000", cls: "text-emerald-700 dark:text-emerald-400" },
           { label: "Pending Balance", val: w?.pendingBalance ?? "0.0000", cls: "text-amber-700 dark:text-amber-300" },
           { label: "Restricted Balance", val: w?.restrictedBalance ?? "0.0000", cls: "text-body" },
           { label: "Invested Principal", val: w?.investedBalance ?? "0.0000", cls: "text-blue-700 dark:text-blue-300" },
-          { label: "Approved Distributions", val: w?.approvedDistributions ?? "0.0000", cls: "text-emerald-700 dark:text-emerald-400" },
+          { label: "Cumulative Approved ROI", val: w?.approvedDistributions ?? "0.0000", cls: "text-emerald-700 dark:text-emerald-400" },
         ].map((item) => (
           <Card key={item.label}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">

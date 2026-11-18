@@ -23,7 +23,7 @@ import {
   syncNetworkBlockListener,
   verifyAndProgressGatewayDeposit,
 } from "@/lib/gateway/listener";
-import { runLedgerReconciliation } from "@/lib/ledger/engine";
+import { adminAdjustUserWallet, runLedgerReconciliation } from "@/lib/ledger/engine";
 import { registerUser, verifyEmailToken } from "@/lib/auth/service";
 import { d } from "@/lib/math/decimal";
 
@@ -451,5 +451,82 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
         });
       }
     }
+  });
+
+  it("supports Super Admin manual ROI/Referral/Available fund add & remove and editable unique member_id with ledger parity", async () => {
+    const tester = await registerUser(
+      {
+        fullName: "Two Wallet User",
+        email: `tw-${crypto.randomUUID()}@example.com`,
+        phoneNumber: "+12025550155",
+        country: "US",
+        password: "WalletPassword123!",
+        confirmPassword: "WalletPassword123!",
+        referralCode: "",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    );
+    await verifyEmailToken(tester.devVerificationToken!);
+
+    const customMemberId = `CUSTOM-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+
+    await withSystemContext(async (client) => {
+      // Edit member_id cleanly
+      await client.query(`UPDATE public.users SET member_id = $1 WHERE id = $2`, [
+        customMemberId,
+        tester.userId,
+      ]);
+
+      // Add & remove funds manually on ROI & Referral wallets
+      await adminAdjustUserWallet(client, {
+        referenceId: `TEST_ROI_ADD:${crypto.randomUUID()}`,
+        userId: tester.userId,
+        adminUserId: tester.userId,
+        walletType: "roi",
+        operation: "add",
+        amount: "75.50",
+        reason: "Unit test ROI credit",
+      });
+
+      await adminAdjustUserWallet(client, {
+        referenceId: `TEST_REF_ADD:${crypto.randomUUID()}`,
+        userId: tester.userId,
+        adminUserId: tester.userId,
+        walletType: "referral",
+        operation: "add",
+        amount: "30.00",
+        reason: "Unit test Referral credit",
+      });
+
+      await adminAdjustUserWallet(client, {
+        referenceId: `TEST_ROI_REM:${crypto.randomUUID()}`,
+        userId: tester.userId,
+        adminUserId: tester.userId,
+        walletType: "roi",
+        operation: "remove",
+        amount: "15.50",
+        reason: "Unit test ROI debit",
+      });
+
+      const w = await client.query<{
+        roi_balance: string;
+        referral_balance: string;
+      }>(`SELECT roi_balance::text, referral_balance::text FROM public.wallet_accounts WHERE user_id = $1`, [
+        tester.userId,
+      ]);
+
+      expect(d(w.rows[0]!.roi_balance).toNumber()).toBe(60);
+      expect(d(w.rows[0]!.referral_balance).toNumber()).toBe(30);
+
+      const uRow = await client.query<{ member_id: string }>(
+        `SELECT member_id FROM public.users WHERE id = $1`,
+        [tester.userId]
+      );
+      expect(uRow.rows[0]!.member_id).toBe(customMemberId);
+
+      const recon = await runLedgerReconciliation(client, tester.userId);
+      expect(recon.ledgerInvariantMatched).toBe(true);
+      expect(recon.walletParityMatched).toBe(true);
+    });
   });
 });

@@ -54,6 +54,7 @@ async function provisionUserLedgerAccounts(client: PoolClient, userId: string): 
     { category: "user_pending", type: "liability" },
     { category: "user_restricted", type: "liability" },
     { category: "user_invested_principal", type: "liability" },
+    { category: "user_roi_wallet", type: "liability" },
     { category: "user_referral_pending", type: "liability" },
     { category: "user_referral_available", type: "liability" },
   ] as const;

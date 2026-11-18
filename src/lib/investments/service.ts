@@ -541,7 +541,7 @@ export async function postApprovedDistribution(input: {
       "platform_yield_funding_pool",
       amount
     );
-    const userAvailAcc = await getUserLedgerAccountId(client, pos.user_id, "user_available");
+    const userRoiAcc = await getUserLedgerAccountId(client, pos.user_id, "user_roi_wallet");
 
     const refId = input.scheduleId
       ? `DIST_SCHED:${input.scheduleId}`
@@ -552,7 +552,7 @@ export async function postApprovedDistribution(input: {
       userId: pos.user_id,
       transactionType: "distribution_payout",
       amount,
-      description: `Approved distribution funded by ${input.fundingSourceReference}`,
+      description: `Approved ROI distribution funded by ${input.fundingSourceReference}`,
       metadata: {
         positionId: pos.id,
         scheduleId: input.scheduleId ?? null,
@@ -561,13 +561,13 @@ export async function postApprovedDistribution(input: {
       createdBy: input.adminUserId,
       legs: [
         { accountId: yieldPoolAcc, entryType: "DEBIT", amount },
-        { accountId: userAvailAcc, userId: pos.user_id, entryType: "CREDIT", amount },
+        { accountId: userRoiAcc, userId: pos.user_id, entryType: "CREDIT", amount },
       ],
     });
 
     if (!tx.idempotentHit) {
       await lockAndAdjustWallet(client, pos.user_id, "USDT", {
-        availableDelta: amount,
+        roiDelta: amount,
         distributionsDelta: amount,
       });
     }

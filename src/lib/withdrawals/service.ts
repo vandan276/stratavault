@@ -109,6 +109,7 @@ export async function submitWithdrawalRequest(input: {
   amount: string;
   destinationAddress: string;
   totpCode: string;
+  sourceWallet?: "available" | "roi" | "referral";
 }) {
   const destAddr = input.destinationAddress.trim();
   if (!isValidNetworkAddress(input.network, destAddr)) {
@@ -272,12 +273,21 @@ export async function submitWithdrawalRequest(input: {
     const riskScore = highValue ? 65 : 15;
     const initialStatus = highValue ? "Under Review" : "Pending";
 
-    // 5. Lock available balance -> restricted balance via double-entry ledger!
-    const userAvailAcc = await getUserLedgerAccountId(client, input.userId, "user_available");
+    // 5. Lock source wallet balance (available, ROI, or referral) -> restricted balance via double-entry ledger!
+    const sourceWallet = input.sourceWallet ?? "available";
+    const sourceCategory =
+      sourceWallet === "roi"
+        ? "user_roi_wallet"
+        : sourceWallet === "referral"
+        ? "user_referral_available"
+        : "user_available";
+    const sourceAcc = await getUserLedgerAccountId(client, input.userId, sourceCategory);
     const userRestrictedAcc = await getUserLedgerAccountId(client, input.userId, "user_restricted");
 
     await lockAndAdjustWallet(client, input.userId, "USDT", {
-      availableDelta: amount.negated(),
+      availableDelta: sourceWallet === "available" ? amount.negated() : undefined,
+      roiDelta: sourceWallet === "roi" ? amount.negated() : undefined,
+      referralDelta: sourceWallet === "referral" ? amount.negated() : undefined,
       restrictedDelta: amount,
     });
 
@@ -307,10 +317,10 @@ export async function submitWithdrawalRequest(input: {
       userId: input.userId,
       transactionType: "withdrawal_hold",
       amount,
-      description: `Funds reserved for ${input.network} withdrawal request (${withdrawalId})`,
+      description: `Funds reserved from ${sourceWallet.toUpperCase()} wallet for ${input.network} withdrawal (${withdrawalId})`,
       createdBy: input.userId,
       legs: [
-        { accountId: userAvailAcc, userId: input.userId, entryType: "DEBIT", amount },
+        { accountId: sourceAcc, userId: input.userId, entryType: "DEBIT", amount },
         { accountId: userRestrictedAcc, userId: input.userId, entryType: "CREDIT", amount },
       ],
     });

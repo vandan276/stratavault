@@ -73,6 +73,18 @@ export default async function DashboardOverviewPage() {
 
   const secondaryCards = [
     {
+      label: "ROI Wallet Balance",
+      value: `${dashboard.metrics.roiWalletBalance} USDT`,
+      icon: Award,
+      accent: "text-emerald-600 dark:text-emerald-400",
+    },
+    {
+      label: "Referral Wallet Balance",
+      value: `${dashboard.metrics.referralWalletBalance} USDT`,
+      icon: Users,
+      accent: "text-blue-600 dark:text-blue-300",
+    },
+    {
       label: "Approved Distributions",
       value: `${dashboard.metrics.approvedDistributions} USDT`,
       icon: Award,
@@ -83,12 +95,6 @@ export default async function DashboardOverviewPage() {
       value: String(dashboard.metrics.pendingTransactionsCount),
       icon: Clock,
       accent: "text-amber-600 dark:text-amber-400",
-    },
-    {
-      label: "Eligible Referral Rewards",
-      value: `${dashboard.metrics.eligibleReferralRewards} USDT`,
-      icon: Users,
-      accent: "text-blue-600 dark:text-blue-300",
     },
   ];
 
@@ -111,17 +117,16 @@ export default async function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* G. Account Verification Status Banner */}
-      {(session.kycStatus !== "verified" || !session.mfaEnabled || !session.emailVerified) && (
+      {/* G. Account Security Status Banner */}
+      {(!session.mfaEnabled || !session.emailVerified) && (
         <Alert variant="warning">
           <AlertTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4" /> Complete Account Security &amp; Compliance Checks
           </AlertTitle>
           <AlertDescription className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
             <span>
-              Email: {session.emailVerified ? "Verified" : "Pending"} · KYC:{" "}
-              {session.kycStatus} · 2FA: {session.mfaEnabled ? "Enabled" : "Not Enabled"}.
-              Full KYC &amp; TOTP 2FA are mandatory for withdrawals and approved investments.
+              Email: {session.emailVerified ? "Verified" : "Pending"} · 2FA:{" "}
+              {session.mfaEnabled ? "Enabled" : "Not Enabled"}. Enable TOTP 2FA to unlock withdrawals and security settings.
             </span>
             <Button size="sm" variant="secondary" asChild>
               <Link href="/dashboard/profile">Complete Verification</Link>
@@ -150,7 +155,7 @@ export default async function DashboardOverviewPage() {
           ))}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {secondaryCards.map((m) => (
             <Card key={m.label}>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
