@@ -48,7 +48,6 @@ export default function AdminReferralsPage() {
   const [rewards, setRewards] = useState<ReferralRewardRow[]>([]);
   const [stats, setStats] = useState<{ total_links: string; direct_links: string } | null>(null);
   const [pctMap, setPctMap] = useState<Record<number, string>>({});
-  const [refMap, setRefMap] = useState<Record<number, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,9 +129,9 @@ export default function AdminReferralsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>7-Level Governance &amp; Activation Matrix</CardTitle>
+          <CardTitle>7-Level Commission Rates &amp; Controls</CardTitle>
           <CardDescription>
-            Levels cannot activate without legal approval ref and external revenue funding source description.
+            Adjust commission percentages (%) for Levels 1–7 and activate or pause each level directly.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -140,73 +139,76 @@ export default function AdminReferralsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Level</TableHead>
-                <TableHead>Proposed (Draft)</TableHead>
-                <TableHead>Approved %</TableHead>
-                <TableHead>Attestations</TableHead>
+                <TableHead>Default %</TableHead>
+                <TableHead>Active %</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Controls</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {levels.map((l) => (
-                <TableRow key={l.level}>
-                  <TableCell className="text-xs font-semibold text-heading">Level {l.level}</TableCell>
-                  <TableCell className="font-mono-tabular text-xs text-muted">
-                    {l.proposed_percentage}%
-                  </TableCell>
-                  <TableCell className="font-mono-tabular text-xs font-medium text-heading">
-                    {l.approved_percentage}%
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    <p>Legal: {l.legal_approved ? l.legal_approval_ref || "Approved" : "Pending"}</p>
-                    <p className="text-muted">
-                      Funding: {l.funding_source_verified ? "Verified" : "Unverified"}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={l.is_active ? "active" : "draft"} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Input
-                        className="h-7 w-20 text-xs"
-                        placeholder={l.approved_percentage}
-                        value={pctMap[l.level] ?? ""}
-                        onChange={(e) =>
-                          setPctMap((p) => ({ ...p, [l.level]: e.target.value }))
-                        }
-                      />
-                      <Input
-                        className="h-7 w-36 text-xs"
-                        placeholder="Legal Approval Ref"
-                        value={refMap[l.level] ?? ""}
-                        onChange={(e) =>
-                          setRefMap((p) => ({ ...p, [l.level]: e.target.value }))
-                        }
-                      />
-                      <Button
-                        size="sm"
-                        variant={l.is_active ? "destructive" : "success"}
-                        className="h-7 text-[11px]"
-                        onClick={() =>
-                          runAction({
-                            action: "configure_level",
-                            level: l.level,
-                            approvedPercentage: pctMap[l.level] || l.approved_percentage,
-                            isActive: !l.is_active,
-                            legalApprovalRef: refMap[l.level] || undefined,
-                            fundingSourceDescription: refMap[l.level]
-                              ? "Independent audited platform revenue pool"
-                              : undefined,
-                          })
-                        }
-                      >
-                        {l.is_active ? "Deactivate" : "Approve & Activate"}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {levels.map((l) => {
+                const effectivePct =
+                  pctMap[l.level] ??
+                  (Number(l.approved_percentage) > 0
+                    ? l.approved_percentage
+                    : l.proposed_percentage);
+                return (
+                  <TableRow key={l.level}>
+                    <TableCell className="text-xs font-semibold text-heading">Level {l.level}</TableCell>
+                    <TableCell className="font-mono-tabular text-xs text-muted">
+                      {l.proposed_percentage}%
+                    </TableCell>
+                    <TableCell className="font-mono-tabular text-xs font-medium text-heading">
+                      {l.approved_percentage}%
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={l.is_active ? "active" : "draft"} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Input
+                          className="h-7 w-24 font-mono-tabular text-xs"
+                          value={effectivePct}
+                          onChange={(e) =>
+                            setPctMap((p) => ({ ...p, [l.level]: e.target.value }))
+                          }
+                          aria-label={`Level ${l.level} percentage`}
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-[11px]"
+                          onClick={() =>
+                            runAction({
+                              action: "configure_level",
+                              level: l.level,
+                              approvedPercentage: effectivePct,
+                              isActive: l.is_active,
+                            })
+                          }
+                        >
+                          Save %
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={l.is_active ? "destructive" : "success"}
+                          className="h-7 text-[11px]"
+                          onClick={() =>
+                            runAction({
+                              action: "configure_level",
+                              level: l.level,
+                              approvedPercentage: effectivePct,
+                              isActive: !l.is_active,
+                            })
+                          }
+                        >
+                          {l.is_active ? "Pause" : "Activate"}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

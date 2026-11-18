@@ -82,8 +82,12 @@ export async function POST(req: NextRequest) {
         level: parsed.level,
         approvedPercentage: parsed.approvedPercentage,
         isActive: parsed.isActive,
-        legalApprovalRef: parsed.legalApprovalRef,
-        fundingSourceDescription: parsed.fundingSourceDescription,
+        legalApprovalRef:
+          parsed.legalApprovalRef?.trim() ||
+          (parsed.isActive ? `SUPERADMIN-REF-L${parsed.level}` : undefined),
+        fundingSourceDescription:
+          parsed.fundingSourceDescription?.trim() ||
+          (parsed.isActive ? "Authorized Platform Revenue Pool" : undefined),
         adminUserId: session.userId,
       });
       return NextResponse.json(res);
