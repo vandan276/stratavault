@@ -15,6 +15,7 @@ import {
   Scale,
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
+import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,6 +95,9 @@ export default async function HomePage() {
             <div className="lg:col-span-5">
               <Card className="overflow-hidden border-indigo-500/20 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/40">
                 <CardHeader className="border-b border-hairline bg-gradient-to-br from-indigo-50/70 via-surface to-amber-50/30 pb-4 dark:from-indigo-950/40 dark:via-surface dark:to-amber-950/10">
+                  <div className="mb-3 flex justify-center border-b border-hairline/70 pb-4">
+                    <RoyaltyLogo priority className="h-28 w-auto sm:h-32 drop-shadow-md" />
+                  </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
                       Royalty 7 Core Architecture

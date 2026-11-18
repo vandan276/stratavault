@@ -89,3 +89,31 @@ h3,
 .dark .royalty-accent {
   background-image: linear-gradient(120deg, #818cf8 0%, #60a5fa 52%, #fbbf24 100%);
 }
+
+@keyframes r7-splash-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes r7-splash-bar {
+  0% {
+    width: 8%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.r7-splash-pop {
+  animation: r7-splash-pop 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.r7-splash-bar {
+  animation: r7-splash-bar 1.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, CheckCircle2, Lock, Scale } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
+import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -8,19 +9,24 @@ export default function AboutPage() {
   return (
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
-        <div className="space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-            About Royalty 7
-          </p>
-          <h1 className="font-display text-4xl font-bold text-heading">
-            Institutional Infrastructure for Transparent Digital Asset Custody
-          </h1>
-          <p className="text-base leading-relaxed text-body">
-            Royalty 7 was architected from first principles to resolve the core
-            operational failures of legacy digital asset platforms: opaque off-chain
-            balances, principal co-mingling, unverified yield claims, and weak
-            withdrawal controls.
-          </p>
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-4 md:max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+              About Royalty 7
+            </p>
+            <h1 className="font-display text-4xl font-bold text-heading">
+              Institutional Infrastructure for Transparent Digital Asset Custody
+            </h1>
+            <p className="text-base leading-relaxed text-body">
+              Royalty 7 was architected from first principles to resolve the core
+              operational failures of legacy digital asset platforms: opaque off-chain
+              balances, principal co-mingling, unverified yield claims, and weak
+              withdrawal controls.
+            </p>
+          </div>
+          <div className="flex shrink-0 justify-center rounded-2xl border border-indigo-500/20 bg-surface p-6 shadow-md">
+            <RoyaltyLogo className="h-32 w-auto" />
+          </div>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">

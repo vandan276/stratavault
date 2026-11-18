@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -147,6 +148,15 @@ export function PortalShell({
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
+            <Link href="/dashboard" className="lg:hidden">
+              <Image
+                src="/royalty7-mark.png"
+                alt="Royalty 7"
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-lg border border-indigo-500/20 bg-white/95 p-0.5 object-contain dark:bg-slate-900/95"
+              />
+            </Link>
             <span className="hidden text-xs font-medium text-muted sm:inline">
               Royalty 7 · Dual-Wallet &amp; Verified USDT Double-Entry Ledger
             </span>

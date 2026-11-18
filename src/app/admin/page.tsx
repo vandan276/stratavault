@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -49,11 +50,22 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-heading">Super Admin Governance Overview</h1>
-          <p className="text-sm text-muted">
-            Real-time platform obligations, compliance queues, and immutable administrative audit log.
-          </p>
+        <div className="flex items-center gap-3.5">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-white/95 p-1.5 shadow-sm ring-1 ring-amber-400/30 dark:bg-slate-900/95 sm:flex">
+            <Image
+              src="/royalty7-mark.png"
+              alt="Royalty 7"
+              width={44}
+              height={44}
+              className="h-9 w-9 object-contain"
+            />
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-bold text-heading">Super Admin Governance Overview</h1>
+            <p className="text-sm text-muted">
+              Real-time platform obligations, compliance queues, and immutable administrative audit log.
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Button size="sm" asChild>

@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
+import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -44,8 +45,11 @@ function VerifyEmailInner() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-20">
-      <Card className="text-center">
+      <Card className="border-t-2 border-t-indigo-600 text-center shadow-lg">
         <CardHeader>
+          <div className="flex justify-center pb-2">
+            <RoyaltyLogo className="h-20 w-auto" />
+          </div>
           <CardTitle className="flex flex-col items-center gap-3">
             {status === "verified" && <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />}
             {status === "error" && <XCircle className="h-10 w-10 text-red-600 dark:text-red-400" />}

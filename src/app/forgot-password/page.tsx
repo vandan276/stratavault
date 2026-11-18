@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, KeyRound } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
+import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,8 +73,11 @@ function ForgotPasswordInner() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-16 sm:px-6">
-      <Card>
+      <Card className="border-t-2 border-t-indigo-600 shadow-lg">
         <CardHeader>
+          <div className="flex justify-center pb-2">
+            <RoyaltyLogo className="h-20 w-auto" />
+          </div>
           <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
             <KeyRound className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-widest">
