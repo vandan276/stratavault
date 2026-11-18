@@ -21,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
@@ -127,11 +126,6 @@ export function PortalShell({
         <div className="rounded-xl border border-hairline bg-subtle/70 p-3">
           <p className="truncate text-xs font-semibold text-heading">{user.fullName}</p>
           <p className="truncate text-[11px] text-muted">{user.email}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge variant={user.mfaEnabled ? "verified" : "secondary"}>
-              2FA: {user.mfaEnabled ? "On" : "Off"}
-            </Badge>
-          </div>
         </div>
         <Button
           variant="outline"

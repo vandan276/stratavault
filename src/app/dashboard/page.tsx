@@ -117,19 +117,18 @@ export default async function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* G. Account Security Status Banner */}
-      {(!session.mfaEnabled || !session.emailVerified) && (
+      {/* G. Account Verification Status Banner */}
+      {!session.emailVerified && (
         <Alert variant="warning">
           <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4" /> Complete Account Security &amp; Compliance Checks
+            <ShieldAlert className="h-4 w-4" /> Verify Your Email Address
           </AlertTitle>
           <AlertDescription className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
             <span>
-              Email: {session.emailVerified ? "Verified" : "Pending"} · 2FA:{" "}
-              {session.mfaEnabled ? "Enabled" : "Not Enabled"}. Enable TOTP 2FA to unlock withdrawals and security settings.
+              Confirm your registered email address to keep account notifications and withdrawals active.
             </span>
             <Button size="sm" variant="secondary" asChild>
-              <Link href="/dashboard/profile">Complete Verification</Link>
+              <Link href="/dashboard/profile">Account Settings</Link>
             </Button>
           </AlertDescription>
         </Alert>

@@ -265,7 +265,7 @@ export default function AdminUsersPage() {
                   <TableCell className="space-y-1">
                     <StatusBadge status={u.status} />
                     <p className="text-[11px] text-muted">
-                      Email: {u.email_verified ? "Verified" : "Unverified"} · 2FA: {u.mfa_enabled ? "On" : "Off"}
+                      Email: {u.email_verified ? "Verified" : "Unverified"}
                     </p>
                   </TableCell>
                   <TableCell>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, ShieldCheck, Smartphone, Upload } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { KeyRound, Upload } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -62,15 +62,6 @@ export default function ProfileSettingsPage() {
   const [backFile, setBackFile] = useState<File | null>(null);
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
   const [poaFile, setPoaFile] = useState<File | null>(null);
-
-  const [mfaEnrollment, setMfaEnrollment] = useState<{
-    qrCodeDataUrl: string;
-    secretBase32: string;
-    backupCodes: string[];
-  } | null>(null);
-  const [mfaVerifyCode, setMfaVerifyCode] = useState("");
-  const [disablePw, setDisablePw] = useState("");
-  const [disableCode, setDisableCode] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -218,50 +209,6 @@ export default function ProfileSettingsPage() {
     }
   }
 
-  async function handleStartMfa() {
-    setError(null);
-    const res = await fetch("/api/auth/mfa/setup", { method: "POST" });
-    const data = await res.json();
-    if (!res.ok) setError(data.error || "Failed to initialize 2FA.");
-    else setMfaEnrollment(data);
-  }
-
-  async function handleVerifyMfa(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    const res = await fetch("/api/auth/mfa/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: mfaVerifyCode }),
-    });
-    const data = await res.json();
-    if (!res.ok) setError(data.error || "Verification failed.");
-    else {
-      setNotice("Two-factor authentication enabled.");
-      setMfaEnrollment(null);
-      setMfaVerifyCode("");
-      await loadAll();
-    }
-  }
-
-  async function handleDisableMfa(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    const res = await fetch("/api/auth/mfa/disable", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ currentPassword: disablePw, code: disableCode }),
-    });
-    const data = await res.json();
-    if (!res.ok) setError(data.error || "Unable to disable 2FA.");
-    else {
-      setNotice("Two-factor authentication disabled.");
-      setDisablePw("");
-      setDisableCode("");
-      await loadAll();
-    }
-  }
-
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -314,7 +261,7 @@ export default function ProfileSettingsPage() {
       <Tabs defaultValue="profile">
         <TabsList className="flex-wrap">
           <TabsTrigger value="profile">Personal &amp; Preferences</TabsTrigger>
-          <TabsTrigger value="security">2FA &amp; Password</TabsTrigger>
+          <TabsTrigger value="security">Password</TabsTrigger>
           <TabsTrigger value="sessions">Sessions &amp; Logins</TabsTrigger>
         </TabsList>
 
@@ -533,85 +480,7 @@ export default function ProfileSettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="security" className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Smartphone className="h-5 w-5 text-blue-600 dark:text-blue-400" /> Two-Factor Authentication (TOTP)
-              </CardTitle>
-              <CardDescription>
-                Required for allowlisting withdrawal addresses and submitting withdrawals.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {user?.mfaEnabled ? (
-                <form onSubmit={handleDisableMfa} className="space-y-3">
-                  <Alert variant="verified">
-                    <AlertTitle className="flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4" /> 2FA is Active
-                    </AlertTitle>
-                  </Alert>
-                  <div className="space-y-1.5">
-                    <Label>Current Password</Label>
-                    <Input
-                      type="password"
-                      value={disablePw}
-                      onChange={(e) => setDisablePw(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>6-Digit TOTP Code</Label>
-                    <Input
-                      value={disableCode}
-                      onChange={(e) => setDisableCode(e.target.value)}
-                      maxLength={6}
-                      required
-                    />
-                  </div>
-                  <Button type="submit" variant="destructive" size="sm">
-                    Disable Two-Factor Auth
-                  </Button>
-                </form>
-              ) : mfaEnrollment ? (
-                <form onSubmit={handleVerifyMfa} className="space-y-4">
-                  <div className="flex flex-col items-center gap-3 rounded-xl border border-hairline bg-subtle/60 p-4">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={mfaEnrollment.qrCodeDataUrl}
-                      alt="TOTP QR Code"
-                      className="h-44 w-44 rounded-lg border border-hairline bg-white p-2"
-                    />
-                    <p className="font-mono-tabular text-xs text-heading">
-                      Secret: {mfaEnrollment.secretBase32}
-                    </p>
-                  </div>
-                  <Alert variant="warning">
-                    <AlertTitle>Save Recovery Backup Codes (Shown Once)</AlertTitle>
-                    <AlertDescription className="font-mono-tabular">
-                      {mfaEnrollment.backupCodes.join(" · ")}
-                    </AlertDescription>
-                  </Alert>
-                  <div className="space-y-1.5">
-                    <Label>Enter 6-Digit Verification Code</Label>
-                    <Input
-                      value={mfaVerifyCode}
-                      onChange={(e) => setMfaVerifyCode(e.target.value)}
-                      placeholder="123456"
-                      maxLength={6}
-                      required
-                    />
-                  </div>
-                  <Button type="submit" className="w-full">
-                    Confirm &amp; Activate 2FA
-                  </Button>
-                </form>
-              ) : (
-                <Button onClick={handleStartMfa}>Begin 2FA Setup</Button>
-              )}
-            </CardContent>
-          </Card>
-
+        <TabsContent value="security" className="max-w-xl">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

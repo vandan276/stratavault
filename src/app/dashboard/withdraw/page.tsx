@@ -50,12 +50,10 @@ export default function WithdrawPage() {
   const [sourceWallet, setSourceWallet] = useState<"available" | "roi" | "referral">("available");
   const [amount, setAmount] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
-  const [totpCode, setTotpCode] = useState("");
 
   const [newAllowNet, setNewAllowNet] = useState<"BEP20" | "TRC20">("BEP20");
   const [newAllowAddr, setNewAllowAddr] = useState("");
   const [newAllowLabel, setNewAllowLabel] = useState("");
-  const [newAllowTotp, setNewAllowTotp] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +97,6 @@ export default function WithdrawPage() {
           network: newAllowNet,
           address: newAllowAddr,
           label: newAllowLabel,
-          totpCode: newAllowTotp,
         }),
       });
       const data = await res.json();
@@ -109,7 +106,6 @@ export default function WithdrawPage() {
         setNotice(`Address ${truncateMiddle(data.address)} allowlisted. Cooling-off period active until ${data.coolingOffUntil}.`);
         setNewAllowAddr("");
         setNewAllowLabel("");
-        setNewAllowTotp("");
         await load();
       }
     } finally {
@@ -126,7 +122,7 @@ export default function WithdrawPage() {
       const res = await fetch("/api/withdrawals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ network, amount, destinationAddress, totpCode, sourceWallet }),
+        body: JSON.stringify({ network, amount, destinationAddress, sourceWallet }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -134,7 +130,6 @@ export default function WithdrawPage() {
       } else {
         setNotice(`Withdrawal ${data.withdrawalId.slice(0, 8)} submitted (${data.status}). Funds reserved in ledger.`);
         setAmount("");
-        setTotpCode("");
         await load();
       }
     } finally {
@@ -147,7 +142,7 @@ export default function WithdrawPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Withdraw USDT</h1>
         <p className="text-sm text-muted">
-          Protected by KYC verification, TOTP 2FA, allowlist cooling-off windows, sanctions screening, and admin review.
+          Protected by allowlist cooling-off windows, sanctions screening, and treasury approval.
         </p>
       </div>
 
@@ -238,17 +233,6 @@ export default function WithdrawPage() {
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label>6-Digit TOTP Authenticator Code</Label>
-                <Input
-                  value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value)}
-                  placeholder="123456"
-                  maxLength={6}
-                  required
-                />
-              </div>
-
               <Button type="submit" className="w-full" disabled={loading}>
                 Submit Withdrawal for Review
               </Button>
@@ -263,7 +247,7 @@ export default function WithdrawPage() {
               Allowlist Withdrawal Address
             </CardTitle>
             <CardDescription>
-              New addresses require TOTP verification and enter a{" "}
+              New addresses enter a{" "}
               {String(limits.newAllowlistCoolingOffHours ?? 24)}-hour cooling-off lock.
             </CardDescription>
           </CardHeader>
@@ -296,16 +280,6 @@ export default function WithdrawPage() {
                   value={newAllowAddr}
                   onChange={(e) => setNewAllowAddr(e.target.value)}
                   placeholder={newAllowNet === "BEP20" ? "0x..." : "T..."}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>6-Digit TOTP Code</Label>
-                <Input
-                  value={newAllowTotp}
-                  onChange={(e) => setNewAllowTotp(e.target.value)}
-                  placeholder="123456"
-                  maxLength={6}
                   required
                 />
               </div>

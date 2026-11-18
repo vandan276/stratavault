@@ -30,7 +30,7 @@ export async function addAllowlistedWithdrawalAddress(input: {
   network: "BEP20" | "TRC20";
   address: string;
   label: string;
-  totpCode: string;
+  totpCode?: string;
 }) {
   const addr = input.address.trim();
   if (!isValidNetworkAddress(input.network, addr)) {
@@ -42,29 +42,33 @@ export async function addAllowlistedWithdrawalAddress(input: {
   }
 
   return withSystemContext(async (client) => {
-    const userRes = await client.query<{
-      mfa_enabled: boolean;
-      mfa_secret_encrypted: string | null;
-    }>(`SELECT mfa_enabled, mfa_secret_encrypted FROM public.users WHERE id = $1`, [
-      input.userId,
-    ]);
-    const u = userRes.rows[0];
-    if (!u || !u.mfa_enabled || !u.mfa_secret_encrypted) {
-      throw new AppError(
-        "Two-factor authentication (TOTP) must be enabled before allowlisting withdrawal addresses.",
-        403,
-        "MFA_REQUIRED"
-      );
-    }
-
-    const secret = decryptSensitive(u.mfa_secret_encrypted);
-    if (!verifyTotpCode(secret, input.totpCode)) {
-      throw new AppError("Invalid 2FA code.", 401, "INVALID_TOTP_CODE");
-    }
-
     const limitsRes = await client.query<{
-      setting_value: { newAllowlistCoolingOffHours?: number };
+      setting_value: { newAllowlistCoolingOffHours?: number; requireMfa?: boolean };
     }>(`SELECT setting_value FROM public.platform_settings WHERE setting_key = 'withdrawals.limits'`);
+    const requireMfa = limitsRes.rows[0]?.setting_value?.requireMfa ?? true;
+
+    if (requireMfa) {
+      const userRes = await client.query<{
+        mfa_enabled: boolean;
+        mfa_secret_encrypted: string | null;
+      }>(`SELECT mfa_enabled, mfa_secret_encrypted FROM public.users WHERE id = $1`, [
+        input.userId,
+      ]);
+      const u = userRes.rows[0];
+      if (!u || !u.mfa_enabled || !u.mfa_secret_encrypted) {
+        throw new AppError(
+          "Two-factor authentication (TOTP) must be enabled before allowlisting withdrawal addresses.",
+          403,
+          "MFA_REQUIRED"
+        );
+      }
+
+      const secret = decryptSensitive(u.mfa_secret_encrypted);
+      if (!verifyTotpCode(secret, input.totpCode ?? "")) {
+        throw new AppError("Invalid 2FA code.", 401, "INVALID_TOTP_CODE");
+      }
+    }
+
     const coolingHours =
       limitsRes.rows[0]?.setting_value?.newAllowlistCoolingOffHours ?? 24;
 
@@ -108,7 +112,7 @@ export async function submitWithdrawalRequest(input: {
   network: "BEP20" | "TRC20";
   amount: string;
   destinationAddress: string;
-  totpCode: string;
+  totpCode?: string;
   sourceWallet?: "available" | "roi" | "referral";
 }) {
   const destAddr = input.destinationAddress.trim();
@@ -149,25 +153,28 @@ export async function submitWithdrawalRequest(input: {
     const limitsRes = await client.query<{
       setting_value: {
         requireKycVerified?: boolean;
+        requireMfa?: boolean;
       };
     }>(`SELECT setting_value FROM public.platform_settings WHERE setting_key = 'withdrawals.limits'`);
     const requireKyc = limitsRes.rows[0]?.setting_value?.requireKycVerified ?? true;
+    const requireMfa = limitsRes.rows[0]?.setting_value?.requireMfa ?? true;
     if (requireKyc && u.kyc_status !== "verified") {
       throw new AppError("KYC identity verification must be approved before withdrawing.", 403, "KYC_REQUIRED");
     }
-    if (!u.mfa_enabled || !u.mfa_secret_encrypted) {
-      throw new AppError("Two-factor authentication must be enabled to withdraw.", 403, "MFA_REQUIRED");
+    if (requireMfa) {
+      if (!u.mfa_enabled || !u.mfa_secret_encrypted) {
+        throw new AppError("Two-factor authentication must be enabled to withdraw.", 403, "MFA_REQUIRED");
+      }
+      const secret = decryptSensitive(u.mfa_secret_encrypted);
+      if (!verifyTotpCode(secret, input.totpCode ?? "")) {
+        throw new AppError("Invalid two-factor authentication code.", 401, "INVALID_TOTP_CODE");
+      }
     }
     if (
       u.withdrawal_cooling_off_until &&
       new Date(u.withdrawal_cooling_off_until) > new Date()
     ) {
       throw new AppError("Account is in a mandatory security cooling-off period.", 403, "COOLING_OFF_ACTIVE");
-    }
-
-    const secret = decryptSensitive(u.mfa_secret_encrypted);
-    if (!verifyTotpCode(secret, input.totpCode)) {
-      throw new AppError("Invalid two-factor authentication code.", 401, "INVALID_TOTP_CODE");
     }
 
     // 2. Allowlist & address cooling-off verification

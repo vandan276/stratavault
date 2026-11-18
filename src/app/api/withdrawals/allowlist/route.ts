@@ -8,7 +8,7 @@ const allowlistSchema = z.object({
   network: z.enum(["BEP20", "TRC20"]),
   address: z.string().trim().min(20).max(128),
   label: z.string().trim().min(2).max(60),
-  totpCode: z.string().trim().length(6),
+  totpCode: z.string().trim().optional(),
 });
 
 export async function POST(req: NextRequest) {

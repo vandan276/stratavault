@@ -46,7 +46,7 @@ const ADMIN_NAV = [
   { href: "/admin/investments", label: "Investments", icon: TrendingUp },
   { href: "/admin/referrals", label: "Referrals", icon: GitBranch },
   { href: "/admin/financial", label: "Financial & Ledger", icon: Landmark },
-  { href: "/admin/compliance", label: "KYC & AML Compliance", icon: Scale },
+  { href: "/admin/compliance", label: "AML & Sanctions", icon: Scale },
   { href: "/admin/reports", label: "Reports & Exports", icon: FileSpreadsheet },
   { href: "/admin/settings", label: "Settings & Audit", icon: Settings },
 ];

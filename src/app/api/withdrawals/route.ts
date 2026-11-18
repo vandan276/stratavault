@@ -65,7 +65,7 @@ const withdrawSchema = z.object({
   network: z.enum(["BEP20", "TRC20"]),
   amount: z.string().trim().regex(/^\d+(\.\d+)?$/),
   destinationAddress: z.string().trim().min(20).max(128),
-  totpCode: z.string().trim().length(6),
+  totpCode: z.string().trim().optional(),
   sourceWallet: z.enum(["available", "roi", "referral"]).optional(),
 });
 
