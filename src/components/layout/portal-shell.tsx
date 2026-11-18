@@ -126,9 +126,6 @@ export function PortalShell({
           <p className="truncate text-xs font-semibold text-heading">{user.fullName}</p>
           <p className="truncate text-[11px] text-muted">{user.email}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge variant={user.kycStatus === "verified" ? "verified" : "warning"}>
-              KYC: {user.kycStatus}
-            </Badge>
             <Badge variant={user.mfaEnabled ? "verified" : "secondary"}>
               2FA: {user.mfaEnabled ? "On" : "Off"}
             </Badge>
@@ -170,9 +167,6 @@ export function PortalShell({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Badge variant={user.kycStatus === "verified" ? "verified" : "warning"} className="hidden sm:inline-flex">
-              KYC: {user.kycStatus}
-            </Badge>
             <ThemeToggle />
           </div>
         </header>

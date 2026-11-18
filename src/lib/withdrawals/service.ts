@@ -145,7 +145,13 @@ export async function submitWithdrawalRequest(input: {
     if (u.jurisdiction_status !== "allowed") {
       throw new AppError("Withdrawals blocked under jurisdictional policy.", 403, "JURISDICTION_RESTRICTED");
     }
-    if (u.kyc_status !== "verified") {
+    const limitsRes = await client.query<{
+      setting_value: {
+        requireKycVerified?: boolean;
+      };
+    }>(`SELECT setting_value FROM public.platform_settings WHERE setting_key = 'withdrawals.limits'`);
+    const requireKyc = limitsRes.rows[0]?.setting_value?.requireKycVerified ?? true;
+    if (requireKyc && u.kyc_status !== "verified") {
       throw new AppError("KYC identity verification must be approved before withdrawing.", 403, "KYC_REQUIRED");
     }
     if (!u.mfa_enabled || !u.mfa_secret_encrypted) {

@@ -294,7 +294,7 @@ export default function ProfileSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-heading">Profile, KYC &amp; Account Security</h1>
+        <h1 className="font-display text-2xl font-bold text-heading">Profile &amp; Account Security</h1>
         <p className="text-sm text-muted">
           Manage identity verification, TOTP two-factor authentication, active sessions, and notification preferences.
         </p>
@@ -314,7 +314,6 @@ export default function ProfileSettingsPage() {
       <Tabs defaultValue="profile">
         <TabsList className="flex-wrap">
           <TabsTrigger value="profile">Personal &amp; Preferences</TabsTrigger>
-          <TabsTrigger value="kyc">KYC Verification</TabsTrigger>
           <TabsTrigger value="security">2FA &amp; Password</TabsTrigger>
           <TabsTrigger value="sessions">Sessions &amp; Logins</TabsTrigger>
         </TabsList>
