@@ -124,7 +124,7 @@ export default function InvestmentsPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Investment Management</h1>
         <p className="text-sm text-muted">
-          Browse legally approved products, review risk disclosures, and track active or matured positions.
+          Browse legally approved products, review risk disclosures, and track active or matured positions. Distributions accrue Mon–Fri (no Saturday or Sunday interest).
         </p>
       </div>
 

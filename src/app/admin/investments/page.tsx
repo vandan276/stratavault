@@ -201,7 +201,7 @@ export default function AdminInvestmentsPage() {
                       Min {formatUsdt(p.minimum_investment)} / Max {formatUsdt(p.maximum_investment)} USDT
                     </p>
                     <p className="text-muted">
-                      {p.duration_days}d · {p.distribution_frequency} · Draft Rate: {p.proposed_rate_percent}%
+                      {p.duration_days}d · {p.distribution_frequency} (Mon–Fri Only) · Draft Rate: {p.proposed_rate_percent}%
                     </p>
                   </TableCell>
                   <TableCell className="text-xs space-y-1">

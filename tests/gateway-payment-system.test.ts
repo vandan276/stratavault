@@ -24,6 +24,10 @@ import {
   verifyAndProgressGatewayDeposit,
 } from "@/lib/gateway/listener";
 import { adminAdjustUserWallet, runLedgerReconciliation } from "@/lib/ledger/engine";
+import {
+  generateBusinessDayScheduleDates,
+  isWeekendUtc,
+} from "@/lib/investments/service";
 import { registerUser, verifyEmailToken } from "@/lib/auth/service";
 import { d } from "@/lib/math/decimal";
 
@@ -528,5 +532,23 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
       expect(recon.ledgerInvariantMatched).toBe(true);
       expect(recon.walletParityMatched).toBe(true);
     });
+  });
+
+  it("excludes Saturday and Sunday from investment interest distribution schedules (Mon-Fri only)", () => {
+    // Start on Friday 2026-11-20T12:00:00Z -> next 10 daily periods must skip Sat/Sun!
+    const fridayStart = new Date("2026-11-20T12:00:00Z");
+    const dailyDates = generateBusinessDayScheduleDates(fridayStart, "daily", 10);
+    expect(dailyDates).toHaveLength(10);
+    for (const dt of dailyDates) {
+      expect(isWeekendUtc(dt)).toBe(false);
+    }
+    // First payout after Friday must be Monday 2026-11-23
+    expect(dailyDates[0]!.toISOString().slice(0, 10)).toBe("2026-11-23");
+
+    // Weekly schedule landing on Saturday shifts forward to Monday
+    const satWeekly = generateBusinessDayScheduleDates(new Date("2026-11-14T12:00:00Z"), "weekly", 14);
+    for (const dt of satWeekly) {
+      expect(isWeekendUtc(dt)).toBe(false);
+    }
   });
 });

@@ -331,6 +331,67 @@ export async function submitInvestmentApplication(
   });
 }
 
+export function isWeekendUtc(date: Date): boolean {
+  const day = date.getUTCDay();
+  return day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
+}
+
+export function nextBusinessDayUtc(date: Date): Date {
+  const next = new Date(date.getTime());
+  while (isWeekendUtc(next)) {
+    next.setUTCDate(next.getUTCDate() + 1);
+  }
+  return next;
+}
+
+export function addBusinessDaysUtc(startDate: Date, businessDays: number): Date {
+  const dOut = new Date(startDate.getTime());
+  let remaining = businessDays;
+  while (remaining > 0) {
+    dOut.setUTCDate(dOut.getUTCDate() + 1);
+    if (!isWeekendUtc(dOut)) {
+      remaining--;
+    }
+  }
+  return dOut;
+}
+
+/**
+ * Generates Mon-Fri distribution schedule dates (never schedules interest on Saturday or Sunday).
+ */
+export function generateBusinessDayScheduleDates(
+  startedAt: Date,
+  frequency: string,
+  durationDays: number
+): Date[] {
+  const intervalDays =
+    frequency === "daily"
+      ? 1
+      : frequency === "weekly"
+      ? 7
+      : frequency === "monthly"
+      ? 30
+      : durationDays;
+
+  const periods = Math.max(1, Math.floor(durationDays / intervalDays));
+  const dates: Date[] = [];
+
+  if (frequency === "daily") {
+    let cursor = new Date(startedAt.getTime());
+    for (let p = 1; p <= periods; p++) {
+      cursor = addBusinessDaysUtc(cursor, 1);
+      dates.push(new Date(cursor.getTime()));
+    }
+    return dates;
+  }
+
+  for (let p = 1; p <= periods; p++) {
+    const raw = new Date(startedAt.getTime() + p * intervalDays * 86400_000);
+    dates.push(nextBusinessDayUtc(raw));
+  }
+  return dates;
+}
+
 export async function adminReviewInvestmentApplication(input: {
   applicationId: string;
   adminUserId: string;
@@ -435,7 +496,23 @@ export async function adminReviewInvestmentApplication(input: {
     );
 
     const startedAt = new Date();
-    const maturityAt = new Date(startedAt.getTime() + app.duration_days * 86400_000);
+    const schedDates = generateBusinessDayScheduleDates(
+      startedAt,
+      app.distribution_frequency,
+      app.duration_days
+    );
+    const periods = schedDates.length;
+    const intervalDays =
+      app.distribution_frequency === "daily"
+        ? 1
+        : app.distribution_frequency === "weekly"
+        ? 7
+        : app.distribution_frequency === "monthly"
+        ? 30
+        : app.duration_days;
+    const maturityAt =
+      schedDates[schedDates.length - 1] ??
+      new Date(startedAt.getTime() + app.duration_days * 86400_000);
 
     const posRes = await client.query<{ id: string }>(
       `INSERT INTO public.investment_positions (
@@ -455,29 +532,18 @@ export async function adminReviewInvestmentApplication(input: {
     );
     const positionId = posRes.rows[0]!.id;
 
-    // Generate decimal-exact distribution schedule
-    const intervalDays =
-      app.distribution_frequency === "daily"
-        ? 1
-        : app.distribution_frequency === "weekly"
-        ? 7
-        : app.distribution_frequency === "monthly"
-        ? 30
-        : app.duration_days;
-
-    const periods = Math.max(1, Math.floor(app.duration_days / intervalDays));
+    // Generate Mon-Fri decimal-exact distribution schedule (Saturdays & Sundays excluded)
     const perPeriodAmount =
       app.distribution_frequency === "maturity"
         ? pctOf(amount, mul(app.proposed_rate_percent, app.duration_days))
         : pctOf(amount, mul(app.proposed_rate_percent, intervalDays));
 
-    for (let p = 1; p <= periods; p++) {
-      const schedDate = new Date(startedAt.getTime() + p * intervalDays * 86400_000);
+    for (let i = 0; i < schedDates.length; i++) {
       await client.query(
         `INSERT INTO public.investment_schedules (
           position_id, period_number, scheduled_date, scheduled_amount, currency, status
         ) VALUES ($1, $2, $3, $4, 'USDT', 'scheduled')`,
-        [positionId, p, schedDate, toDbNumeric(perPeriodAmount, 18)]
+        [positionId, i + 1, schedDates[i], toDbNumeric(perPeriodAmount, 18)]
       );
     }
 
@@ -528,6 +594,20 @@ export async function postApprovedDistribution(input: {
     if (!pos) throw new AppError("Investment position not found.", 404, "POSITION_NOT_FOUND");
     if (pos.status !== "active") {
       throw new AppError("Distributions can only post to active positions.", 400, "POSITION_NOT_ACTIVE");
+    }
+
+    if (input.scheduleId) {
+      const sRes = await client.query<{ scheduled_date: Date }>(
+        `SELECT scheduled_date FROM public.investment_schedules WHERE id = $1`,
+        [input.scheduleId]
+      );
+      if (sRes.rows[0] && isWeekendUtc(new Date(sRes.rows[0].scheduled_date))) {
+        throw new AppError(
+          "Interest distributions are disabled on Saturdays and Sundays (Mon-Fri business days only).",
+          400,
+          "WEEKEND_INTEREST_DISABLED"
+        );
+      }
     }
 
     const amount = d(input.amount);
