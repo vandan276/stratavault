@@ -67,7 +67,7 @@ export default function NotificationsPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-heading">Notifications</h1>
           <p className="text-sm text-muted">
-            Security alerts, KYC updates, deposits, withdrawals, and distribution postings.
+            Security alerts, deposits, withdrawals, and distribution postings.
           </p>
         </div>
         {unreadCount > 0 && (

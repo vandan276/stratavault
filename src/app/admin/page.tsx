@@ -4,7 +4,6 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Award,
-  CheckCircle2,
   Clock,
   Landmark,
   Scale,
@@ -31,8 +30,6 @@ export default async function AdminOverviewPage() {
 
   const kpis = [
     { label: "Total Registered Users", val: String(cards.totalRegisteredUsers), icon: Users },
-    { label: "Verified Users (KYC)", val: String(cards.verifiedUsers), icon: CheckCircle2, cls: "text-emerald-700 dark:text-emerald-400" },
-    { label: "Pending KYC", val: String(cards.pendingKyc), icon: Clock, cls: "text-amber-700 dark:text-amber-300" },
     { label: "Total Deposits", val: `${cards.totalDeposits} USDT`, icon: ArrowDownToLine, cls: "text-emerald-700 dark:text-emerald-400" },
     { label: "Total Withdrawals", val: `${cards.totalWithdrawals} USDT`, icon: ArrowUpFromLine, cls: "text-blue-700 dark:text-blue-400" },
     { label: "Pending Withdrawals", val: String(cards.pendingWithdrawals), icon: Clock, cls: "text-amber-700 dark:text-amber-300" },

@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, Upload } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -41,28 +40,6 @@ export default function ProfileSettingsPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [prefs, setPrefs] = useState<Record<string, boolean>>({});
 
-  const [kycSubmissions, setKycSubmissions] = useState<
-    Array<{
-      id: string;
-      submission_number: number;
-      document_type: string;
-      document_country: string;
-      document_number_last4: string;
-      status: string;
-      rejection_reason: string | null;
-      created_at: string;
-    }>
-  >([]);
-  const [docType, setDocType] = useState("passport");
-  const [docCountry, setDocCountry] = useState("US");
-  const [docNumber, setDocNumber] = useState("");
-  const [dob, setDob] = useState("");
-  const [address, setAddress] = useState("");
-  const [frontFile, setFrontFile] = useState<File | null>(null);
-  const [backFile, setBackFile] = useState<File | null>(null);
-  const [selfieFile, setSelfieFile] = useState<File | null>(null);
-  const [poaFile, setPoaFile] = useState<File | null>(null);
-
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -73,7 +50,6 @@ export default function ProfileSettingsPage() {
       id: string;
       device_label: string;
       ip_address: string | null;
-      mfa_verified: boolean;
       is_active: boolean;
       last_active_at: string;
     }>;
@@ -91,9 +67,8 @@ export default function ProfileSettingsPage() {
   const [loading, setLoading] = useState(false);
 
   async function loadAll() {
-    const [meRes, kycRes, sessRes] = await Promise.all([
+    const [meRes, sessRes] = await Promise.all([
       fetch("/api/auth/me"),
-      fetch("/api/kyc"),
       fetch("/api/auth/sessions"),
     ]);
     if (meRes.ok) {
@@ -102,10 +77,6 @@ export default function ProfileSettingsPage() {
       setFullName(me.user.fullName);
       setPhoneNumber(me.user.phoneNumber ?? "");
       setPrefs(me.user.notificationPreferences ?? {});
-    }
-    if (kycRes.ok) {
-      const kyc = await kycRes.json();
-      setKycSubmissions(kyc.submissions);
     }
     if (sessRes.ok) {
       setSessionsData(await sessRes.json());
@@ -116,9 +87,8 @@ export default function ProfileSettingsPage() {
     let active = true;
     Promise.all([
       fetch("/api/auth/me"),
-      fetch("/api/kyc"),
       fetch("/api/auth/sessions"),
-    ]).then(async ([meRes, kycRes, sessRes]) => {
+    ]).then(async ([meRes, sessRes]) => {
       if (!active) return;
       if (meRes.ok) {
         const me = await meRes.json();
@@ -126,10 +96,6 @@ export default function ProfileSettingsPage() {
         setFullName(me.user.fullName);
         setPhoneNumber(me.user.phoneNumber ?? "");
         setPrefs(me.user.notificationPreferences ?? {});
-      }
-      if (kycRes.ok) {
-        const kyc = await kycRes.json();
-        setKycSubmissions(kyc.submissions);
       }
       if (sessRes.ok) {
         setSessionsData(await sessRes.json());
@@ -173,42 +139,6 @@ export default function ProfileSettingsPage() {
     }
   }
 
-  async function handleKycSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!frontFile || !selfieFile) {
-      setError("Front ID and selfie verification files are required.");
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const fd = new FormData();
-      fd.set("documentType", docType);
-      fd.set("documentCountry", docCountry);
-      fd.set("documentNumber", docNumber);
-      fd.set("dateOfBirth", dob);
-      fd.set("residentialAddress", address);
-      fd.set("frontDocument", frontFile);
-      fd.set("selfieDocument", selfieFile);
-      if (backFile) fd.set("backDocument", backFile);
-      if (poaFile) fd.set("proofOfAddress", poaFile);
-
-      const res = await fetch("/api/kyc", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "KYC upload failed.");
-      } else {
-        setNotice("Encrypted KYC package submitted for Compliance Officer review.");
-        setDocNumber("");
-        setAddress("");
-        await loadAll();
-      }
-    } finally {
-      setLoading(false);
-    }
-  }
-
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -243,7 +173,7 @@ export default function ProfileSettingsPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Profile &amp; Account Security</h1>
         <p className="text-sm text-muted">
-          Manage identity verification, TOTP two-factor authentication, active sessions, and notification preferences.
+          Manage personal details, password, active sessions, and notification preferences.
         </p>
       </div>
 
@@ -322,164 +252,6 @@ export default function ProfileSettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="kyc" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Submit KYC Identity Verification</CardTitle>
-                  <CardDescription>
-                    Documents are encrypted with AES-256-GCM before storage.
-                  </CardDescription>
-                </div>
-                {user && <StatusBadge status={user.kycStatus} />}
-              </div>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleKycSubmit} className="space-y-4 max-w-2xl">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label>Document Type</Label>
-                    <Select value={docType} onChange={(e) => setDocType(e.target.value)}>
-                      <option value="passport">Passport</option>
-                      <option value="national_id">National ID</option>
-                      <option value="drivers_license">Driver&apos;s License</option>
-                      <option value="residence_permit">Residence Permit</option>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Issuing Country (2-Letter ISO)</Label>
-                    <Input
-                      value={docCountry}
-                      onChange={(e) => setDocCountry(e.target.value.toUpperCase())}
-                      maxLength={2}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label>Document Number</Label>
-                    <Input
-                      value={docNumber}
-                      onChange={(e) => setDocNumber(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Date of Birth</Label>
-                    <Input
-                      type="date"
-                      value={dob}
-                      onChange={(e) => setDob(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label>Residential Address</Label>
-                  <Input
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label>Front Document (JPEG/PNG/PDF, max 8MB)</Label>
-                    <Input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.webp,.pdf"
-                      onChange={(e) => setFrontFile(e.target.files?.[0] ?? null)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Back Document (Optional)</Label>
-                    <Input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.webp,.pdf"
-                      onChange={(e) => setBackFile(e.target.files?.[0] ?? null)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Selfie with ID</Label>
-                    <Input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.webp"
-                      onChange={(e) => setSelfieFile(e.target.files?.[0] ?? null)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Proof of Address (Optional)</Label>
-                    <Input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.webp,.pdf"
-                      onChange={(e) => setPoaFile(e.target.files?.[0] ?? null)}
-                    />
-                  </div>
-                </div>
-
-                <Button type="submit" disabled={loading}>
-                  <Upload className="h-4 w-4" /> Submit Encrypted KYC Package
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>KYC Submission History</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {kycSubmissions.length === 0 ? (
-                <p className="text-sm text-muted">No KYC submissions yet.</p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>#</TableHead>
-                      <TableHead>Document</TableHead>
-                      <TableHead>Country</TableHead>
-                      <TableHead>Last 4</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Notes</TableHead>
-                      <TableHead>Submitted</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {kycSubmissions.map((k) => (
-                      <TableRow key={k.id}>
-                        <TableCell className="text-xs">{k.submission_number}</TableCell>
-                        <TableCell className="text-xs capitalize">
-                          {k.document_type.replace(/_/g, " ")}
-                        </TableCell>
-                        <TableCell className="text-xs">{k.document_country}</TableCell>
-                        <TableCell className="font-mono-tabular text-xs">
-                          ••••{k.document_number_last4}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={k.status} />
-                        </TableCell>
-                        <TableCell className="text-xs text-muted">
-                          {k.rejection_reason ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted">
-                          {formatUtcDate(k.created_at)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         <TabsContent value="security" className="max-w-xl">
           <Card>
             <CardHeader>
@@ -536,7 +308,6 @@ export default function ProfileSettingsPage() {
                   <TableRow>
                     <TableHead>Device</TableHead>
                     <TableHead>IP Address</TableHead>
-                    <TableHead>MFA Verified</TableHead>
                     <TableHead>Last Active</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Action</TableHead>
@@ -554,7 +325,6 @@ export default function ProfileSettingsPage() {
                       <TableCell className="font-mono-tabular text-xs">
                         {s.ip_address ?? "—"}
                       </TableCell>
-                      <TableCell className="text-xs">{s.mfa_verified ? "Yes" : "No"}</TableCell>
                       <TableCell className="text-xs text-muted">
                         {formatUtcDate(s.last_active_at)}
                       </TableCell>

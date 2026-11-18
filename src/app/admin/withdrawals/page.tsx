@@ -135,7 +135,7 @@ export default function AdminWithdrawalsPage() {
                   <TableCell className="text-xs">
                     <p className="font-medium text-heading">{w.user_email}</p>
                     <p className="text-[11px] text-muted">
-                      KYC: {w.kyc_status} · {formatUtcDate(w.created_at)}
+                      {formatUtcDate(w.created_at)}
                     </p>
                   </TableCell>
                   <TableCell className="font-mono-tabular text-xs">

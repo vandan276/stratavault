@@ -411,56 +411,8 @@ export async function loginUser(
       };
     }
 
-    // Check 2FA if enabled
-    let mfaVerified = false;
-    if (user.mfa_enabled) {
-      if (!input.totpCode) {
-        return {
-          ok: true as const,
-          data: {
-            requiresMfa: true as const,
-            userId: user.id,
-            email: user.email,
-          },
-        };
-      }
-      if (!user.mfa_secret_encrypted) {
-        return {
-          ok: false as const,
-          error: new AppError("MFA configuration incomplete.", 500, "MFA_CONFIG_ERROR"),
-        };
-      }
-      const secret = decryptSensitive(user.mfa_secret_encrypted);
-      const totpOk = verifyTotpCode(secret, input.totpCode);
-      let backupOk = false;
-
-      if (!totpOk && Array.isArray(user.mfa_backup_codes_hash)) {
-        const candidateHash = sha256Hex(input.totpCode.trim().toUpperCase());
-        const idx = user.mfa_backup_codes_hash.indexOf(candidateHash);
-        if (idx !== -1) {
-          backupOk = true;
-          const remaining = [...user.mfa_backup_codes_hash];
-          remaining.splice(idx, 1);
-          await client.query(
-            `UPDATE public.users SET mfa_backup_codes_hash = $1::jsonb WHERE id = $2`,
-            [JSON.stringify(remaining), user.id]
-          );
-        }
-      }
-
-      if (!totpOk && !backupOk) {
-        await client.query(
-          `INSERT INTO public.login_history (user_id, email_attempted, success, failure_reason, ip_address, user_agent, device_fingerprint)
-           VALUES ($1, $2, FALSE, 'invalid_mfa_code', $3::inet, $4, $5)`,
-          [user.id, email, meta.ipAddress ?? null, meta.userAgent ?? null, input.deviceFingerprint ?? null]
-        );
-        return {
-          ok: false as const,
-          error: new AppError("Invalid two-factor authentication code.", 401, "INVALID_MFA_CODE"),
-        };
-      }
-      mfaVerified = true;
-    }
+    // 2FA enforcement disabled across Royalty 7
+    const mfaVerified = false;
 
     await client.query(
       `UPDATE public.users

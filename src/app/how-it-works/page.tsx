@@ -12,8 +12,8 @@ const STEPS = [
   },
   {
     num: "02",
-    title: "Email Verification, TOTP 2FA & KYC Review",
-    desc: "Clients verify email ownership, enroll RFC 6238 two-factor authentication, and upload government ID and proof-of-address documents encrypted via AES-256-GCM for Compliance Officer review.",
+    title: "Email Verification & Dual-Wallet Setup",
+    desc: "Clients verify email ownership and immediately receive dedicated ROI and Referral USDT ledger accounts alongside their main wallet.",
   },
   {
     num: "03",
@@ -23,12 +23,12 @@ const STEPS = [
   {
     num: "04",
     title: "Approved Product Allocation & Ledger Segregation",
-    desc: "For legally active products, clients review the Product Disclosure Document, submit an allocation application, and track schedules, maturity dates, and distributions funded exclusively from verified external revenue pools.",
+    desc: "For legally active products, clients review the Product Disclosure Document, submit an allocation application, and track Mon–Fri payout schedules, maturity dates, and distributions.",
   },
   {
     num: "05",
-    title: "Allowlisted Withdrawals & Compliance Settlement",
-    desc: "Clients register withdrawal addresses with 2FA and cooling-off periods. Each withdrawal request locks funds in a restricted ledger hold, clears sanctions screening, and undergoes dual Finance/Compliance approval before settlement.",
+    title: "Allowlisted Withdrawals & Treasury Settlement",
+    desc: "Clients register withdrawal addresses with cooling-off protection. Each withdrawal request locks funds in a restricted ledger hold, clears sanctions screening, and undergoes treasury approval before settlement.",
   },
 ];
 

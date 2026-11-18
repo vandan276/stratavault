@@ -814,13 +814,9 @@ export async function processVerifiedInboundTransfer(
   const complianceRes = await client.query<{
     user_status: string;
     jurisdiction_status: string;
-    kyc_status: string;
-    deposit_limits: { requireKycForCredit?: boolean } | null;
   }>(
     `SELECT u.status AS user_status,
-            p.jurisdiction_status,
-            p.kyc_status,
-            (SELECT setting_value FROM public.platform_settings WHERE setting_key = 'deposits.limits') AS deposit_limits
+            p.jurisdiction_status
      FROM public.users u
      JOIN public.user_profiles p ON p.user_id = u.id
      WHERE u.id = $1`,
@@ -828,17 +824,14 @@ export async function processVerifiedInboundTransfer(
   );
 
   const comp = complianceRes.rows[0];
-  const kycBlocked = Boolean(comp?.deposit_limits?.requireKycForCredit) && comp?.kyc_status !== "verified";
   const accountBlocked =
-    !comp || comp.user_status !== "active" || comp.jurisdiction_status !== "allowed" || kycBlocked;
+    !comp || comp.user_status !== "active" || comp.jurisdiction_status !== "allowed";
 
   if (accountBlocked) {
     const reason =
       comp?.user_status !== "active"
         ? `Account status is '${comp?.user_status ?? "unknown"}'`
-        : comp?.jurisdiction_status !== "allowed"
-        ? `Jurisdiction policy is '${comp?.jurisdiction_status}'`
-        : "KYC verification is required prior to deposit crediting by platform policy.";
+        : `Jurisdiction policy is '${comp?.jurisdiction_status}'`;
 
     await client.query(
       `UPDATE public.crypto_deposit_requests

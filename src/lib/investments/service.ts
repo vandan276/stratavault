@@ -226,9 +226,6 @@ export async function submitInvestmentApplication(
     if (!u.email_verified || u.status !== "active") {
       throw new AppError("Email verification and active account status are required.", 403, "ACCOUNT_NOT_ACTIVE");
     }
-    if (u.kyc_status !== "verified") {
-      throw new AppError("Identity verification (KYC) must be approved before investing.", 403, "KYC_REQUIRED");
-    }
     if (u.jurisdiction_status !== "allowed") {
       throw new AppError("Your jurisdiction is not eligible for investment products.", 403, "JURISDICTION_INELIGIBLE");
     }

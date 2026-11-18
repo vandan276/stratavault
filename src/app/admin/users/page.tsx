@@ -232,7 +232,7 @@ export default function AdminUsersPage() {
                 <TableHead>User &amp; Editable ID</TableHead>
                 <TableHead>Main &amp; Invested</TableHead>
                 <TableHead>ROI &amp; Referral Wallets</TableHead>
-                <TableHead>Status / 2FA</TableHead>
+                <TableHead>Account Status</TableHead>
                 <TableHead>Roles</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>

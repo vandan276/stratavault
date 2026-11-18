@@ -4,7 +4,6 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Award,
-  CheckCircle2,
   Clock,
   ShieldAlert,
   TrendingUp,
@@ -291,24 +290,11 @@ export default async function DashboardOverviewPage() {
               <StatusBadge status={session.emailVerified ? "verified" : "pending"} />
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted">KYC Status</span>
-              <StatusBadge status={session.kycStatus} />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted">Two-Factor Auth</span>
-              <span className="flex items-center gap-1 text-heading">
-                <CheckCircle2
-                  className={`h-3.5 w-3.5 ${session.mfaEnabled ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}
-                />
-                {session.mfaEnabled ? "Active" : "Disabled"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
               <span className="text-muted">Jurisdiction ({session.countryCode})</span>
               <StatusBadge status={session.jurisdictionStatus} />
             </div>
             <Button variant="outline" size="sm" className="w-full mt-2" asChild>
-              <Link href="/dashboard/profile">Manage KYC &amp; Security</Link>
+              <Link href="/dashboard/profile">Manage Profile &amp; Security</Link>
             </Button>
           </CardContent>
         </Card>

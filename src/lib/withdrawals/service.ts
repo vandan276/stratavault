@@ -1,6 +1,4 @@
 import { withSystemContext } from "@/lib/db/pool";
-import { decryptSensitive } from "@/lib/auth/crypto";
-import { verifyTotpCode } from "@/lib/auth/totp";
 import {
   add,
   d,
@@ -43,31 +41,8 @@ export async function addAllowlistedWithdrawalAddress(input: {
 
   return withSystemContext(async (client) => {
     const limitsRes = await client.query<{
-      setting_value: { newAllowlistCoolingOffHours?: number; requireMfa?: boolean };
+      setting_value: { newAllowlistCoolingOffHours?: number };
     }>(`SELECT setting_value FROM public.platform_settings WHERE setting_key = 'withdrawals.limits'`);
-    const requireMfa = limitsRes.rows[0]?.setting_value?.requireMfa ?? true;
-
-    if (requireMfa) {
-      const userRes = await client.query<{
-        mfa_enabled: boolean;
-        mfa_secret_encrypted: string | null;
-      }>(`SELECT mfa_enabled, mfa_secret_encrypted FROM public.users WHERE id = $1`, [
-        input.userId,
-      ]);
-      const u = userRes.rows[0];
-      if (!u || !u.mfa_enabled || !u.mfa_secret_encrypted) {
-        throw new AppError(
-          "Two-factor authentication (TOTP) must be enabled before allowlisting withdrawal addresses.",
-          403,
-          "MFA_REQUIRED"
-        );
-      }
-
-      const secret = decryptSensitive(u.mfa_secret_encrypted);
-      if (!verifyTotpCode(secret, input.totpCode ?? "")) {
-        throw new AppError("Invalid 2FA code.", 401, "INVALID_TOTP_CODE");
-      }
-    }
 
     const coolingHours =
       limitsRes.rows[0]?.setting_value?.newAllowlistCoolingOffHours ?? 24;
@@ -125,18 +100,15 @@ export async function submitWithdrawalRequest(input: {
   }
 
   return withSystemContext(async (client) => {
-    // 1. User KYC + MFA + status + jurisdiction checks
+    // 1. User status + jurisdiction checks
     const userRes = await client.query<{
       status: string;
       email_verified: boolean;
-      mfa_enabled: boolean;
-      mfa_secret_encrypted: string | null;
-      kyc_status: string;
       jurisdiction_status: string;
       withdrawal_cooling_off_until: Date | null;
     }>(
-      `SELECT u.status, u.email_verified, u.mfa_enabled, u.mfa_secret_encrypted,
-              p.kyc_status, p.jurisdiction_status, p.withdrawal_cooling_off_until
+      `SELECT u.status, u.email_verified,
+              p.jurisdiction_status, p.withdrawal_cooling_off_until
        FROM public.users u
        JOIN public.user_profiles p ON p.user_id = u.id
        WHERE u.id = $1`,
@@ -149,26 +121,6 @@ export async function submitWithdrawalRequest(input: {
     }
     if (u.jurisdiction_status !== "allowed") {
       throw new AppError("Withdrawals blocked under jurisdictional policy.", 403, "JURISDICTION_RESTRICTED");
-    }
-    const limitsRes = await client.query<{
-      setting_value: {
-        requireKycVerified?: boolean;
-        requireMfa?: boolean;
-      };
-    }>(`SELECT setting_value FROM public.platform_settings WHERE setting_key = 'withdrawals.limits'`);
-    const requireKyc = limitsRes.rows[0]?.setting_value?.requireKycVerified ?? true;
-    const requireMfa = limitsRes.rows[0]?.setting_value?.requireMfa ?? true;
-    if (requireKyc && u.kyc_status !== "verified") {
-      throw new AppError("KYC identity verification must be approved before withdrawing.", 403, "KYC_REQUIRED");
-    }
-    if (requireMfa) {
-      if (!u.mfa_enabled || !u.mfa_secret_encrypted) {
-        throw new AppError("Two-factor authentication must be enabled to withdraw.", 403, "MFA_REQUIRED");
-      }
-      const secret = decryptSensitive(u.mfa_secret_encrypted);
-      if (!verifyTotpCode(secret, input.totpCode ?? "")) {
-        throw new AppError("Invalid two-factor authentication code.", 401, "INVALID_TOTP_CODE");
-      }
     }
     if (
       u.withdrawal_cooling_off_until &&

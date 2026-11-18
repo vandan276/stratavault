@@ -170,7 +170,6 @@ export default function ReferralsPage() {
                   </div>
                   <div className="flex justify-between text-xs text-muted">
                     <span>Members: {lvl.memberCount}</span>
-                    <span>KYC: {lvl.verifiedMemberCount}</span>
                   </div>
                   <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 font-mono-tabular">
                     Rewards: {lvl.approvedRewardsTotal} USDT
@@ -186,8 +185,8 @@ export default function ReferralsPage() {
                             <Users className="h-3 w-3 text-muted" />
                             {n.memberIdentifier}
                           </span>
-                          <span className={n.kycVerified ? "text-emerald-700 dark:text-emerald-400" : "text-muted"}>
-                            {n.kycVerified ? "KYC" : "Unverified"}
+                          <span className="text-emerald-700 dark:text-emerald-400">
+                            Active
                           </span>
                         </div>
                       ))}

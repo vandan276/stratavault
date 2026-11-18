@@ -9,7 +9,7 @@ const REPORT_TYPES = [
   { kind: "daily", title: "Daily Activity Summary", desc: "24-hour ledger counts and settled USDT volume by operation type." },
   { kind: "weekly", title: "Weekly Operations Report", desc: "7-day cumulative financial & treasury operations breakdown." },
   { kind: "monthly", title: "Monthly Governance Statement", desc: "30-day transaction summary across all ledger categories." },
-  { kind: "users", title: "Registered User & KYC Report", desc: "Client directory, country codes, KYC status, and available balances." },
+  { kind: "users", title: "Registered User Report", desc: "Client directory, country codes, and wallet balances." },
   { kind: "deposits", title: "Cryptocurrency Deposit Report", desc: "BEP20 & TRC20 deposit records, tx hashes, confirmations, and discrepancies." },
   { kind: "withdrawals", title: "Withdrawal Settlement Report", desc: "Withdrawal requests, fees, net payouts, destinations, and tx hashes." },
   { kind: "financial", title: "Full Ledger Transactions Export", desc: "Double-entry ledger transaction history and reversal trail." },
