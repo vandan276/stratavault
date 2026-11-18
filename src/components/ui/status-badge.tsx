@@ -12,6 +12,7 @@ const VERIFIED_STATUSES = new Set([
   "clear",
   "resolved_clear",
   "allowed",
+  "healthy",
 ]);
 
 const FAILED_STATUSES = new Set([
@@ -26,9 +27,14 @@ const FAILED_STATUSES = new Set([
   "discrepancy_detected",
   "cancelled",
   "restricted",
+  "expired",
+  "down",
+  "reorged",
 ]);
 
 const WARNING_STATUSES = new Set([
+  "created",
+  "waiting for payment",
   "pending",
   "pending_verification",
   "pending_review",
@@ -44,6 +50,9 @@ const WARNING_STATUSES = new Set([
   "open",
   "scheduled",
   "pending_funding_check",
+  "degraded",
+  "unconfigured",
+  "broadcasted",
 ]);
 
 export function StatusBadge({ status }: { status: string }) {

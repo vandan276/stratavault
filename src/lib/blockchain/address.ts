@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { getAddress, isAddress } from "ethers";
+import { getAddress, HDNodeWallet, isAddress, keccak256, SigningKey } from "ethers";
 
 const BASE58_ALPHABET =
   "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -109,4 +109,96 @@ export function detectTxHashNetworkHint(txHash: string): "BEP20" | "TRC20" | "UN
   if (/^0x[0-9a-fA-F]{64}$/.test(trimmed)) return "BEP20";
   if (/^[0-9a-fA-F]{64}$/.test(trimmed)) return "TRC20";
   return "UNKNOWN";
+}
+
+export function isValidExtendedPublicKey(xpub: string): boolean {
+  const trimmed = xpub.trim();
+  if (!trimmed || /^(xprv|tprv|yprv|zprv)/i.test(trimmed)) {
+    return false;
+  }
+  if (!/^(xpub|tpub)/.test(trimmed)) {
+    return false;
+  }
+  try {
+    HDNodeWallet.fromExtendedKey(trimmed);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Derives a unique non-custodial deposit address strictly from a BIP-32 extended PUBLIC key (xpub/tpub).
+ * Private keys never touch application memory or storage.
+ */
+export function deriveHdDepositAddress(
+  xpub: string,
+  network: "BEP20" | "TRC20",
+  index: number
+): { address: string; publicKeyHex: string; derivationPath: string } {
+  if (!isValidExtendedPublicKey(xpub)) {
+    throw new Error("Invalid extended public key (xpub/tpub required; private keys prohibited).");
+  }
+  if (!Number.isInteger(index) || index < 0) {
+    throw new Error(`Invalid derivation index: ${index}`);
+  }
+
+  const root = HDNodeWallet.fromExtendedKey(xpub.trim());
+  const child = root.derivePath(`0/${index}`);
+  const derivationPath = `m/0/${index}`;
+
+  if (network === "BEP20") {
+    return {
+      address: normalizeBep20Address(child.address),
+      publicKeyHex: child.publicKey,
+      derivationPath,
+    };
+  }
+
+  // TRC20: uncompressed secp256k1 pubkey -> last 20 bytes of keccak256(pubkey[1..]) -> 0x41 + Base58Check
+  const uncompressed = SigningKey.computePublicKey(child.publicKey, false);
+  const pubBytesHex = uncompressed.replace(/^0x04/, "");
+  const hash = keccak256("0x" + pubBytesHex);
+  const evm20Hex = hash.slice(-40);
+  return {
+    address: tronHexToBase58(evm20Hex),
+    publicKeyHex: child.publicKey,
+    derivationPath,
+  };
+}
+
+export function getExplorerTxUrl(
+  network: "BEP20" | "TRC20",
+  txHash: string,
+  explorerBaseUrl?: string,
+  isTestnet = false
+): string {
+  const base =
+    explorerBaseUrl?.trim() ||
+    (network === "BEP20"
+      ? isTestnet
+        ? "https://testnet.bscscan.com/tx/"
+        : "https://bscscan.com/tx/"
+      : isTestnet
+      ? "https://nile.tronscan.org/#/transaction/"
+      : "https://tronscan.org/#/transaction/");
+  return `${base.replace(/\/+$/, "")}/${encodeURIComponent(txHash)}`;
+}
+
+export function getExplorerAddressUrl(
+  network: "BEP20" | "TRC20",
+  address: string,
+  explorerBaseUrl?: string,
+  isTestnet = false
+): string {
+  const base =
+    explorerBaseUrl?.trim() ||
+    (network === "BEP20"
+      ? isTestnet
+        ? "https://testnet.bscscan.com/address/"
+        : "https://bscscan.com/address/"
+      : isTestnet
+      ? "https://nile.tronscan.org/#/address/"
+      : "https://tronscan.org/#/address/");
+  return `${base.replace(/\/+$/, "")}/${encodeURIComponent(address)}`;
 }

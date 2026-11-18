@@ -21,6 +21,8 @@ import { dispatchExternalPayout } from "@/lib/blockchain/verifier";
 import { getConfiguredDepositNetworkInfo } from "@/lib/deposits/service";
 import { recordAdminAction, recordAuditLog } from "@/lib/audit/logger";
 import { dispatchNotification } from "@/lib/notifications/service";
+import { recordPaymentAuditLog } from "@/lib/gateway/processor";
+import { getGatewayNetworkConfig } from "@/lib/gateway/networks";
 import { AppError } from "@/lib/security/http";
 
 export async function addAllowlistedWithdrawalAddress(input: {
@@ -312,6 +314,35 @@ export async function submitWithdrawalRequest(input: {
       [holdTx.transactionId, withdrawalId]
     );
 
+    const wdReqIns = await client.query<{ id: string }>(
+      `INSERT INTO public.crypto_withdrawal_requests (
+        withdrawal_id, user_id, network_code, token_symbol, amount, fee_amount, net_amount,
+        destination_address, sanctions_status, risk_score, status, signing_status
+      ) VALUES ($1, $2, $3, 'USDT', $4, $5, $6, $7, 'clear', $8, $9, 'pending_approval')
+      RETURNING id`,
+      [
+        withdrawalId,
+        input.userId,
+        input.network,
+        toDbNumeric(amount, 18),
+        toDbNumeric(fee, 18),
+        toDbNumeric(netAmount, 18),
+        destAddr,
+        riskScore,
+        initialStatus,
+      ]
+    );
+
+    await recordPaymentAuditLog(client, {
+      withdrawalRequestId: wdReqIns.rows[0]!.id,
+      actorUserId: input.userId,
+      actorType: "user",
+      eventType: "withdrawal.submitted",
+      newStatus: initialStatus,
+      amount: toDbNumeric(amount, 18),
+      details: { network: input.network, destinationAddress: destAddr, riskScore },
+    });
+
     if (highValue) {
       await client.query(
         `INSERT INTO public.compliance_alerts (
@@ -409,6 +440,24 @@ export async function adminReviewWithdrawal(input: {
         [input.reason, input.adminUserId, wd.id]
       );
 
+      const rejReq = await client.query<{ id: string }>(
+        `UPDATE public.crypto_withdrawal_requests
+         SET status = 'Rejected', signing_status = 'rejected'
+         WHERE withdrawal_id = $1
+         RETURNING id`,
+        [wd.id]
+      );
+      await recordPaymentAuditLog(client, {
+        withdrawalRequestId: rejReq.rows[0]?.id ?? null,
+        actorUserId: input.adminUserId,
+        actorType: "admin",
+        eventType: "withdrawal.rejected",
+        previousStatus: wd.status,
+        newStatus: "Rejected",
+        amount: wd.amount,
+        details: { reason: input.reason },
+      });
+
       await dispatchNotification(client, {
         userId: wd.user_id,
         templateCode: "withdrawal_reviewed",
@@ -435,6 +484,28 @@ export async function adminReviewWithdrawal(input: {
        WHERE id = $2`,
       [input.adminUserId, wd.id]
     );
+
+    const appReq = await client.query<{ id: string }>(
+      `UPDATE public.crypto_withdrawal_requests
+       SET status = 'Approved',
+           signing_status = 'ready_for_signer',
+           approval_count = approval_count + 1,
+           approved_by = $1,
+           approved_at = NOW()
+       WHERE withdrawal_id = $2
+       RETURNING id`,
+      [input.adminUserId, wd.id]
+    );
+    await recordPaymentAuditLog(client, {
+      withdrawalRequestId: appReq.rows[0]?.id ?? null,
+      actorUserId: input.adminUserId,
+      actorType: "admin",
+      eventType: "withdrawal.approved",
+      previousStatus: wd.status,
+      newStatus: "Approved",
+      amount: wd.amount,
+      details: { reason: input.reason },
+    });
 
     await dispatchNotification(client, {
       userId: wd.user_id,
@@ -563,6 +634,62 @@ export async function settleApprovedWithdrawal(input: {
        WHERE id = $3`,
       [finalTxHash, settleTx.transactionId, wd.id]
     );
+
+    const netCfg = await getGatewayNetworkConfig(client, wd.network);
+    const settledReq = await client.query<{ id: string }>(
+      `UPDATE public.crypto_withdrawal_requests
+       SET status = 'Completed',
+           signing_status = 'signed_dispatched',
+           signing_reference = COALESCE(signing_reference, $1)
+       WHERE withdrawal_id = $2
+       RETURNING id`,
+      [input.mode, wd.id]
+    );
+    if (settledReq.rows[0]) {
+      await client.query(
+        `INSERT INTO public.crypto_withdrawal_transactions (
+          withdrawal_request_id, withdrawal_id, network_code, tx_hash,
+          required_confirmations, broadcast_provider, status
+        ) VALUES ($1, $2, $3, $4, $5, $6, 'broadcasted')
+        ON CONFLICT (tx_hash) DO NOTHING`,
+        [
+          settledReq.rows[0].id,
+          wd.id,
+          wd.network,
+          finalTxHash,
+          netCfg.requiredConfirmations,
+          input.mode,
+        ]
+      );
+      await client.query(
+        `INSERT INTO public.crypto_transactions (
+          network_code, token_symbol, direction, tx_hash, log_index,
+          from_address, to_address, token_contract, amount, confirmations,
+          verified_on_chain, status, withdrawal_request_id
+        ) VALUES ($1, 'USDT', 'outbound', $2, 0, $3, $4, $5, $6, 0, FALSE, 'detected', $7)
+        ON CONFLICT (network_code, tx_hash, log_index) DO NOTHING`,
+        [
+          wd.network,
+          finalTxHash,
+          netCfg.treasuryAddress || "treasury",
+          wd.destination_address,
+          netCfg.token.contractAddress,
+          wd.net_amount,
+          settledReq.rows[0].id,
+        ]
+      );
+      await recordPaymentAuditLog(client, {
+        withdrawalRequestId: settledReq.rows[0].id,
+        actorUserId: input.adminUserId,
+        actorType: "signer",
+        eventType: "withdrawal.settled",
+        previousStatus: wd.status,
+        newStatus: "Completed",
+        txHash: finalTxHash,
+        amount: wd.net_amount,
+        details: { mode: input.mode, ledgerTransactionId: settleTx.transactionId },
+      });
+    }
 
     await dispatchNotification(client, {
       userId: wd.user_id,

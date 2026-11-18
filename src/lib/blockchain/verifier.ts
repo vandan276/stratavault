@@ -1,11 +1,13 @@
 import { getEnv } from "@/lib/env";
 import { hmacSign } from "@/lib/auth/crypto";
 import {
+  createBep20Adapter,
   verifyBep20UsdtTransfer,
   type Bep20RpcAdapter,
   type OnChainTransferVerification,
 } from "@/lib/blockchain/bep20";
 import {
+  createTrc20Adapter,
   verifyTrc20UsdtTransfer,
   type Trc20RpcAdapter,
 } from "@/lib/blockchain/trc20";
@@ -22,22 +24,42 @@ export async function verifyOnChainUsdtDeposit(
     txHash: string;
     expectedToAddress: string;
     expectedContractAddress: string;
+    decimals?: number;
+    rpcUrl?: string;
+    rpcFallbackUrl?: string;
+    chainId?: number;
   },
   adapters?: BlockchainAdaptersOverride
 ): Promise<OnChainTransferVerification> {
   if (input.network === "BEP20") {
+    const adapter =
+      adapters?.bep20 ??
+      createBep20Adapter({
+        rpcUrl: input.rpcUrl,
+        rpcFallbackUrl: input.rpcFallbackUrl,
+        chainId: input.chainId,
+      });
     return verifyBep20UsdtTransfer(
       input.txHash,
       input.expectedToAddress,
       input.expectedContractAddress,
-      adapters?.bep20
+      adapter,
+      input.decimals ?? 18
     );
   }
+
+  const adapter =
+    adapters?.trc20 ??
+    createTrc20Adapter({
+      rpcUrl: input.rpcUrl,
+      rpcFallbackUrl: input.rpcFallbackUrl,
+    });
   return verifyTrc20UsdtTransfer(
     input.txHash,
     input.expectedToAddress,
     input.expectedContractAddress,
-    adapters?.trc20
+    adapter,
+    input.decimals ?? 6
   );
 }
 

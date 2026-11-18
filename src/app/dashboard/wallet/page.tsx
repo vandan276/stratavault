@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, RefreshCw, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ReceiptText, RefreshCw, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -84,6 +84,11 @@ export default function WalletPage() {
           <Button size="sm" asChild>
             <Link href="/dashboard/deposit">
               <ArrowDownToLine className="h-4 w-4" /> Deposit USDT
+            </Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/deposit-history">
+              <ReceiptText className="h-4 w-4" /> Deposit History
             </Link>
           </Button>
           <Button size="sm" variant="secondary" asChild>

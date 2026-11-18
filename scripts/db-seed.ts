@@ -340,6 +340,112 @@ async function main() {
       );
     }
 
+    // 9.5 Seed Inbuilt Crypto Payment Gateway Networks, Tokens & Checkpoints
+    const bscChainId = Number(process.env.BSC_CHAIN_ID || 56);
+    const bscTestnet = bscChainId === 97;
+    const tronRpcUrl = process.env.TRON_RPC_URL || "https://api.trongrid.io";
+    const tronTestnet = /nile|shasta/i.test(tronRpcUrl);
+
+    await client.query(
+      `INSERT INTO public.crypto_networks (
+        code, name, adapter_type, chain_id, is_testnet, native_symbol,
+        rpc_url, rpc_fallback_url, explorer_tx_url, explorer_address_url,
+        required_confirmations, scan_batch_size, reorg_rollback_blocks,
+        treasury_address, hd_xpub, health_status, is_active
+      ) VALUES
+      (
+        'BEP20',
+        $1,
+        'evm',
+        $2,
+        $3,
+        'BNB',
+        $4,
+        $5,
+        $6,
+        $7,
+        $8,
+        50,
+        6,
+        $9,
+        $10,
+        'unconfigured',
+        TRUE
+      ),
+      (
+        'TRC20',
+        $11,
+        'tron',
+        0,
+        $12,
+        'TRX',
+        $13,
+        $14,
+        $15,
+        $16,
+        $17,
+        25,
+        6,
+        $18,
+        $19,
+        'unconfigured',
+        TRUE
+      )
+      ON CONFLICT (code) DO NOTHING`,
+      [
+        bscTestnet ? "BNB Smart Chain Testnet (BEP20)" : "BNB Smart Chain (BEP20)",
+        bscChainId,
+        bscTestnet,
+        process.env.BSC_RPC_URL || "https://bsc-dataseed.binance.org",
+        process.env.BSC_RPC_FALLBACK_URL || "https://bsc-dataseed1.defibit.io",
+        bscTestnet ? "https://testnet.bscscan.com/tx/" : "https://bscscan.com/tx/",
+        bscTestnet ? "https://testnet.bscscan.com/address/" : "https://bscscan.com/address/",
+        Number(process.env.BSC_REQUIRED_CONFIRMATIONS || 15),
+        process.env.TREASURY_DEPOSIT_ADDRESS_BEP20 || "",
+        process.env.HD_XPUB_BEP20 || "",
+        tronTestnet ? "TRON Nile Testnet (TRC20)" : "TRON Mainnet (TRC20)",
+        tronTestnet,
+        tronRpcUrl,
+        process.env.TRON_RPC_FALLBACK_URL || "",
+        tronTestnet ? "https://nile.tronscan.org/#/transaction/" : "https://tronscan.org/#/transaction/",
+        tronTestnet ? "https://nile.tronscan.org/#/address/" : "https://tronscan.org/#/address/",
+        Number(process.env.TRON_REQUIRED_CONFIRMATIONS || 19),
+        process.env.TREASURY_DEPOSIT_ADDRESS_TRC20 || "",
+        process.env.HD_XPUB_TRC20 || "",
+      ]
+    );
+
+    await client.query(
+      `INSERT INTO public.crypto_tokens (
+        network_code, symbol, name, contract_address, decimals,
+        min_deposit, max_deposit, underpayment_tolerance,
+        min_withdrawal, max_withdrawal, withdrawal_fee, is_active
+      ) VALUES
+      (
+        'BEP20', 'USDT', 'Tether USD (BEP20)',
+        $1, 18,
+        10.000000000000000000, 1000000.000000000000000000, 0.500000000000000000,
+        20.000000000000000000, 500000.000000000000000000, 1.000000000000000000, TRUE
+      ),
+      (
+        'TRC20', 'USDT', 'Tether USD (TRC20)',
+        $2, 6,
+        10.000000000000000000, 1000000.000000000000000000, 0.500000000000000000,
+        20.000000000000000000, 500000.000000000000000000, 2.000000000000000000, TRUE
+      )
+      ON CONFLICT (network_code, symbol) DO NOTHING`,
+      [
+        process.env.USDT_BEP20_CONTRACT || "0x55d398326f99059fF775485246999027B3197955",
+        process.env.USDT_TRC20_CONTRACT || "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      ]
+    );
+
+    await client.query(
+      `INSERT INTO public.crypto_block_checkpoints (network_code, last_scanned_block, status)
+       VALUES ('BEP20', 0, 'idle'), ('TRC20', 0, 'idle')
+       ON CONFLICT (network_code) DO NOTHING`
+    );
+
     // 10. Optional Super Admin bootstrap ONLY via env vars (never hardcoded in source)
     const adminEmail = process.env.SEED_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
     const adminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD;

@@ -24,14 +24,12 @@ async function main() {
   const intervalMs = Number(process.env.WORKER_POLL_INTERVAL_MS || 15000);
   const runOnce = process.argv.includes("--once");
 
-  console.log(`[worker] Starting blockchain deposit monitor (interval=${intervalMs}ms, once=${runOnce})`);
+  console.log(`[worker] Starting inbuilt crypto payment gateway blockchain listener (interval=${intervalMs}ms, once=${runOnce})`);
 
   const tick = async () => {
     try {
       const results = await runDepositMonitorCycle();
-      if (results.length > 0) {
-        console.log(`[worker] Processed ${results.length} deposit(s):`, JSON.stringify(results));
-      }
+      console.log(`[worker] Listener cycle completed (${results.length} report(s)):`, JSON.stringify(results));
     } catch (err) {
       console.error("[worker] Cycle error:", err);
     }

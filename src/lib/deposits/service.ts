@@ -25,6 +25,14 @@ import {
 import { recordAdminAction, recordAuditLog } from "@/lib/audit/logger";
 import { dispatchNotification } from "@/lib/notifications/service";
 import { AppError } from "@/lib/security/http";
+import {
+  adminResolveGatewayDepositReview,
+  createGatewayDepositRequest,
+} from "@/lib/gateway/processor";
+import {
+  runGatewaySyncCycle,
+  verifyAndProgressGatewayDeposit,
+} from "@/lib/gateway/listener";
 
 export async function getConfiguredDepositNetworkInfo(
   client: PoolClient,
@@ -75,85 +83,7 @@ export async function initiateUsdtDeposit(
     expectedAmount?: string;
   }
 ) {
-  return withSystemContext(async (client) => {
-    const netInfo = await getConfiguredDepositNetworkInfo(client, input.network);
-    if (!netInfo.enabled) {
-      throw new AppError(
-        `${input.network} deposits are currently disabled by platform policy.`,
-        403,
-        "NETWORK_DISABLED"
-      );
-    }
-    if (!netInfo.depositAddressConfigured) {
-      throw new AppError(
-        `Verified treasury deposit address for ${input.network} is not yet configured. Set TREASURY_DEPOSIT_ADDRESS_${input.network} in environment or Platform Settings.`,
-        503,
-        "DEPOSIT_ADDRESS_UNCONFIGURED"
-      );
-    }
-
-    const limitsRes = await client.query<{
-      setting_value: { minDepositUsdt?: string };
-    }>(`SELECT setting_value FROM public.platform_settings WHERE setting_key = 'deposits.limits'`);
-    const minDeposit = limitsRes.rows[0]?.setting_value?.minDepositUsdt ?? "10.00";
-
-    let expectedNumeric: string | null = null;
-    if (input.expectedAmount) {
-      const amt = d(input.expectedAmount);
-      if (lt(amt, minDeposit)) {
-        throw new AppError(
-          `Minimum USDT deposit is ${minDeposit} USDT.`,
-          400,
-          "BELOW_MIN_DEPOSIT"
-        );
-      }
-      expectedNumeric = toDbNumeric(amt, 18);
-    }
-
-    const inserted = await client.query<{
-      id: string;
-      status: string;
-      deposit_address: string;
-      token_contract_address: string;
-      required_confirmations: number;
-      created_at: string;
-    }>(
-      `INSERT INTO public.crypto_deposits (
-        user_id, currency, network, expected_amount, deposit_address,
-        token_contract_address, required_confirmations, status
-      ) VALUES ($1, 'USDT', $2, $3, $4, $5, $6, 'Awaiting Payment')
-      RETURNING id, status, deposit_address, token_contract_address, required_confirmations, created_at`,
-      [
-        userId,
-        input.network,
-        expectedNumeric,
-        netInfo.depositAddress,
-        netInfo.contractAddress,
-        netInfo.requiredConfirmations,
-      ]
-    );
-
-    const deposit = inserted.rows[0]!;
-    await recordAuditLog(client, {
-      actorUserId: userId,
-      actorRole: "user",
-      eventType: "deposit.initiated",
-      resourceType: "crypto_deposit",
-      resourceId: deposit.id,
-      details: { network: input.network, expectedAmount: expectedNumeric },
-    });
-
-    return {
-      depositId: deposit.id,
-      network: input.network,
-      currency: "USDT",
-      status: deposit.status,
-      depositAddress: deposit.deposit_address,
-      tokenContractAddress: deposit.token_contract_address,
-      requiredConfirmations: deposit.required_confirmations,
-      createdAt: deposit.created_at,
-    };
-  });
+  return createGatewayDepositRequest(userId, input);
 }
 
 /**
@@ -169,6 +99,19 @@ export async function verifyAndProgressDeposit(
   },
   adapters?: BlockchainAdaptersOverride
 ) {
+  const hasGatewayReq = await withSystemContext(async (client) => {
+    const r = await client.query<{ id: string }>(
+      `SELECT id FROM public.crypto_deposit_requests
+       WHERE id = $1 OR crypto_deposit_id = $1 LIMIT 1`,
+      [input.depositId]
+    );
+    return Boolean(r.rows[0]);
+  });
+
+  if (hasGatewayReq) {
+    return verifyAndProgressGatewayDeposit(input, adapters);
+  }
+
   const txHash = input.txHash.trim();
 
   const outcome = await withSystemContext(async (client) => {
@@ -633,6 +576,24 @@ export async function adminResolveDepositReview(input: {
   decision: "credit_verified_amount" | "mark_failed";
   notes: string;
 }) {
+  const hasGatewayReq = await withSystemContext(async (client) => {
+    const r = await client.query<{ id: string }>(
+      `SELECT id FROM public.crypto_deposit_requests
+       WHERE id = $1 OR crypto_deposit_id = $1 LIMIT 1`,
+      [input.depositId]
+    );
+    return Boolean(r.rows[0]);
+  });
+
+  if (hasGatewayReq) {
+    return adminResolveGatewayDepositReview({
+      requestId: input.depositId,
+      adminUserId: input.adminUserId,
+      decision: input.decision,
+      notes: input.notes,
+    });
+  }
+
   return withSystemContext(async (client) => {
     const depRes = await client.query<{
       id: string;
@@ -734,18 +695,25 @@ export async function adminResolveDepositReview(input: {
  * Background worker cycle checking all in-flight deposits with a submitted tx_hash.
  */
 export async function runDepositMonitorCycle(adapters?: BlockchainAdaptersOverride) {
+  const gatewayTelemetry = await runGatewaySyncCycle(adapters).catch((err) => ({
+    error: err instanceof Error ? err.message : "Gateway cycle error",
+  }));
+
   const candidates = await withSystemContext(async (client) => {
     const res = await client.query<{ id: string; tx_hash: string }>(
-      `SELECT id, tx_hash FROM public.crypto_deposits
-       WHERE tx_hash IS NOT NULL
-         AND status IN ('Awaiting Payment', 'Detected', 'Confirming', 'Confirmed')
-       ORDER BY created_at ASC
+      `SELECT d.id, d.tx_hash
+       FROM public.crypto_deposits d
+       LEFT JOIN public.crypto_deposit_requests r ON r.crypto_deposit_id = d.id
+       WHERE d.tx_hash IS NOT NULL
+         AND r.id IS NULL
+         AND d.status IN ('Awaiting Payment', 'Detected', 'Confirming', 'Confirmed')
+       ORDER BY d.created_at ASC
        LIMIT 50`
     );
     return res.rows;
   });
 
-  const results: Array<{ depositId: string; result?: unknown; error?: string }> = [];
+  const results: Array<{ depositId: string; result?: unknown; error?: string; telemetry?: unknown }> = [];
   for (const row of candidates) {
     try {
       const result = await verifyAndProgressDeposit(
@@ -759,6 +727,9 @@ export async function runDepositMonitorCycle(adapters?: BlockchainAdaptersOverri
         error: err instanceof Error ? err.message : "Unknown error",
       });
     }
+  }
+  if (results.length === 0) {
+    results.push({ depositId: "gateway-cycle", telemetry: gatewayTelemetry });
   }
   return results;
 }
