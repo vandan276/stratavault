@@ -21,14 +21,14 @@ export function BrandMark({
       </div>
       <div className="flex flex-col leading-tight">
         <span
-          className={`font-royal text-sm font-bold tracking-wider ${
+          className={`font-display text-lg font-extrabold leading-none tracking-tight ${
             inverted ? "text-white" : "text-heading"
           }`}
         >
-          ROYALTY <span className="text-amber-500 dark:text-amber-400">7</span>
+          Royalty<span className="ml-1 meme-gradient-text">7</span>
         </span>
         <span
-          className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${
+          className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] ${
             inverted ? "text-slate-300" : "text-muted"
           }`}
         >
