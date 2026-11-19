@@ -7,36 +7,61 @@ import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
 
+/**
+ * Two-option switch: the highlighted side is ALWAYS the mode you are currently in.
+ * Click "Light" to go light, click "Dark" to go dark — no guessing.
+ */
 export function ThemeToggle({ className }: { className?: string }) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   );
+  const current = mounted ? theme : "dark";
+
+  const base =
+    "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition-all cursor-pointer";
 
   return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={mounted && theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      title={mounted && theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+    <div
+      role="group"
+      aria-label="Color theme"
       className={cn(
-        "inline-flex h-9 items-center gap-2 rounded-lg border border-hairline bg-surface px-2.5 text-xs font-medium text-body shadow-xs transition-colors hover:bg-subtle hover:text-heading cursor-pointer",
+        "inline-flex items-center gap-0.5 rounded-full border-2 border-[#0a0a14] bg-white p-0.5 dark:border-amber-400/60 dark:bg-[#0d0f1f]",
         className
       )}
     >
-      {mounted && theme === "dark" ? (
-        <>
-          <Sun className="h-3.5 w-3.5 text-amber-400" />
-          <span className="hidden sm:inline">Light</span>
-        </>
-      ) : (
-        <>
-          <Moon className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-          <span className="hidden sm:inline">Dark</span>
-        </>
-      )}
-    </button>
+      <button
+        type="button"
+        onClick={() => setTheme("light")}
+        aria-pressed={current === "light"}
+        title="Light mode"
+        className={cn(
+          base,
+          current === "light"
+            ? "bg-yellow-300 text-[#0a0a14]"
+            : "text-slate-400 hover:text-slate-200"
+        )}
+      >
+        <Sun className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Light</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setTheme("dark")}
+        aria-pressed={current === "dark"}
+        title="Dark mode"
+        className={cn(
+          base,
+          current === "dark"
+            ? "bg-violet-600 text-white"
+            : "text-slate-500 hover:text-slate-900"
+        )}
+      >
+        <Moon className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Dark</span>
+      </button>
+    </div>
   );
 }
