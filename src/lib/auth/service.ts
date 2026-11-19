@@ -15,6 +15,10 @@ import { generateTotpEnrollment, verifyTotpCode } from "@/lib/auth/totp";
 import { createSessionRecord } from "@/lib/auth/session";
 import { recordAuditLog } from "@/lib/audit/logger";
 import { dispatchNotification } from "@/lib/notifications/service";
+import {
+  maintainClosureOnRegistration,
+  recalculateUserMatchingQualification,
+} from "@/lib/referrals/matching";
 import { AppError } from "@/lib/security/http";
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -169,11 +173,12 @@ export async function registerUser(
       [userId, ownReferralCode]
     );
 
-    // 5. Build up to 7-level referral closure tree
+    // 5. Build up to 7-level referral attribution + arbitrary-depth closure tree
     if (sponsorUserId && sponsorCodeId) {
       await client.query(
         `INSERT INTO public.referrals (ancestor_user_id, descendant_user_id, level, referral_code_id)
-         VALUES ($1, $2, 1, $3)`,
+         VALUES ($1, $2, 1, $3)
+         ON CONFLICT (ancestor_user_id, descendant_user_id) DO NOTHING`,
         [sponsorUserId, userId, sponsorCodeId]
       );
 
@@ -182,10 +187,18 @@ export async function registerUser(
         `INSERT INTO public.referrals (ancestor_user_id, descendant_user_id, level, referral_code_id)
          SELECT r.ancestor_user_id, $1, r.level + 1, $2
          FROM public.referrals r
-         WHERE r.descendant_user_id = $3 AND r.level < 7 AND r.status = 'active'`,
+         WHERE r.descendant_user_id = $3 AND r.level < 7 AND r.status = 'active'
+         ON CONFLICT (ancestor_user_id, descendant_user_id) DO NOTHING`,
         [userId, sponsorCodeId, sponsorUserId]
       );
     }
+
+    await maintainClosureOnRegistration(client, {
+      userId,
+      sponsorUserId,
+      sponsorCodeId,
+      ipAddress: meta.ipAddress,
+    });
 
     // 6. Email verification token (24h)
     const verificationToken = generateOpaqueToken(32);
@@ -266,6 +279,20 @@ export async function verifyEmailToken(rawToken: string) {
        WHERE id = $1`,
       [tok.user_id]
     );
+
+    // Recalculate sponsor's matching progress when a direct referral verifies email
+    const sponsorRes = await client.query<{ referred_by_user_id: string | null }>(
+      `SELECT referred_by_user_id FROM public.user_profiles WHERE user_id = $1`,
+      [tok.user_id]
+    );
+    if (sponsorRes.rows[0]?.referred_by_user_id) {
+      await recalculateUserMatchingQualification(client, sponsorRes.rows[0].referred_by_user_id, {
+        triggerEvent: "direct_referral_verified",
+        triggerReferenceId: tok.user_id,
+        recordedBy: tok.user_id,
+        recordHistory: false,
+      });
+    }
 
     await dispatchNotification(client, {
       userId: tok.user_id,

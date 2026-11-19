@@ -1,7 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Copy, GitBranch, ShieldAlert, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  Award,
+  Check,
+  CheckCircle2,
+  Copy,
+  GitBranch,
+  History,
+  Layers,
+  ShieldAlert,
+  ShieldCheck,
+  Target,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +32,15 @@ import {
 import { formatUtcDate } from "@/lib/utils";
 import { formatUsdt } from "@/lib/math/decimal";
 
+interface LevelMatchingBreakdown {
+  level: number;
+  eligibleActivityCount: number;
+  matchingRequirement: number;
+  eligibleDirectCount: number;
+  additionalRequired: number;
+  status: string;
+}
+
 interface ReferralDashboardData {
   referralCode: string;
   referralUrl: string;
@@ -25,39 +48,105 @@ interface ReferralDashboardData {
   totalNetworkMembers: number;
   approvedRewardsTotal: string;
   pendingRewardsTotal: string;
+  unqualifiedRewardsTotal: string;
   reversedRewardsTotal: string;
   programActive: boolean;
+  matching: {
+    policyMode: "cumulative" | "per_level";
+    directCountingMode: "exclude_source_branches" | "all_eligible_directs";
+    ratioDirectPerActivity: string;
+    enforceMatchingForPayout: boolean;
+    totalDirectReferrals: number;
+    eligibleDirectReferrals: number;
+    totalDownlineMembers: number;
+    eligibleDownlineActivity: number;
+    matchingRequirement: number;
+    additionalReferralsRequired: number;
+    matchingQualificationStatus: string;
+    approvedRewardsTotal: string;
+    pendingRewardsTotal: string;
+    unqualifiedRewardsTotal: string;
+    levelBreakdown: LevelMatchingBreakdown[];
+    lastCalculatedAt: string;
+  };
   levelSummary: Array<{
     level: number;
     isActive: boolean;
+    proposedPercentage: string;
     approvedPercentage: string;
     memberCount: number;
     verifiedMemberCount: number;
+    eligibleActivityCount: number;
+    matchingRequirement: number;
+    matchingStatus: string;
     approvedRewardsTotal: string;
+  }>;
+  directReferralList: Array<{
+    memberIdentifier: string;
+    kycVerified: boolean;
+    joinedAt: string;
+    branchMembers: number;
+    branchActivityCount: number;
+    countsAsAdditionalMatchingDirect: boolean;
   }>;
   treeNodes: Array<{
     id: string;
     level: number;
     memberIdentifier: string;
+    branchIdentifier: string | null;
     status: string;
     kycVerified: boolean;
     joinedAt: string;
   }>;
+  downlineActivity: Array<{
+    id: string;
+    level: number;
+    memberIdentifier: string;
+    activityReferenceId: string;
+    activityType: string;
+    eligibleAmount: string;
+    status: string;
+    createdAt: string;
+  }>;
   rewardsHistory: Array<{
     id: string;
     level: number;
+    activity_reference_id: string;
     activity_type: string;
     funding_source_reference: string;
     reward_rate_percent: string;
+    proposed_amount: string;
     reward_amount: string;
+    matching_requirement: number;
+    matching_direct_count: number;
+    matching_status: string;
+    policy_mode: string;
+    is_eligible_for_payout: boolean | null;
+    ineligibility_reasons: string[] | null;
     status: string;
+    created_at: string;
+  }>;
+  qualificationHistory: Array<{
+    id: string;
+    policy_mode: string;
+    eligible_downline_activity_count: number;
+    eligible_direct_referral_count: number;
+    matching_requirement: number;
+    additional_referrals_required: number;
+    previous_status: string | null;
+    qualification_status: string;
+    trigger_event: string;
     created_at: string;
   }>;
 }
 
+type DashboardTab = "tree" | "directs" | "activity" | "rewards" | "qualifications";
+
 export default function ReferralsPage() {
   const [data, setData] = useState<ReferralDashboardData | null>(null);
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<DashboardTab>("tree");
+  const [expandedLevels, setExpandedLevels] = useState<Record<number, boolean>>({ 1: true, 2: true });
 
   useEffect(() => {
     let active = true;
@@ -76,176 +165,643 @@ export default function ReferralsPage() {
     setTimeout(() => setCopied(false), 1800);
   }
 
+  const matching = data?.matching;
+  const progressPct = useMemo(() => {
+    if (!matching || matching.matchingRequirement <= 0) return 0;
+    return Math.min(
+      100,
+      Math.round((matching.eligibleDirectReferrals / matching.matchingRequirement) * 100)
+    );
+  }, [matching]);
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-heading">Refer &amp; Earn</h1>
-        <p className="text-sm text-muted">
-          Share your personal link to grow your 7-level team and receive rewards straight into your Referral Wallet.
-        </p>
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+            <Award className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            Royalty 7 · 7-Level Network &amp; Matching Engine
+          </div>
+          <h1 className="font-display mt-2 text-2xl font-bold text-heading sm:text-3xl">
+            Referral &amp; Matching
+          </h1>
+          <p className="text-sm text-muted">
+            Track your authorized 7-level network, matching qualification progress, eligible downline
+            revenue activity, and approved rewards.
+          </p>
+        </div>
+        {matching && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="border-blue-300 text-blue-800 dark:border-blue-500/40 dark:text-blue-300">
+              Policy: {matching.policyMode === "cumulative" ? "Cumulative Matching" : "Per-Level Matching"}
+            </Badge>
+            <StatusBadge status={matching.matchingQualificationStatus} />
+          </div>
+        )}
       </div>
 
       {data && !data.programActive && (
         <Alert variant="info">
           <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4" /> Referral Link Ready to Share
+            <ShieldAlert className="h-4 w-4 text-blue-700 dark:text-blue-400" /> Referral Commission Governance Notice
           </AlertTitle>
           <AlertDescription>
-            Share your link anytime to grow your 7-level team. Reward percentages will activate automatically as configured by the Royalty 7 team.
+            Proposed 7-level commission rates (5%, 3%, 2%, 1%, 1%, 0.50%, 0.50%) remain inactive
+            until legal approval and verification of an independent revenue funding source. You can
+            grow your network and track matching readiness anytime.
           </AlertDescription>
         </Alert>
       )}
 
-      <Card className="border-indigo-500/25 bg-gradient-to-r from-indigo-50/50 via-surface to-amber-50/30 dark:from-indigo-950/30 dark:to-amber-950/15">
-        <CardHeader>
-          <CardTitle>Your Personal Referral Link</CardTitle>
-          <CardDescription>Copy and share with friends to grow your team</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p className="text-xs text-muted">
-              Code:{" "}
-              <span className="font-mono-tabular font-semibold text-blue-700 dark:text-blue-300">
-                {data?.referralCode ?? "Loading..."}
-              </span>
-            </p>
-            <p className="font-mono-tabular break-all text-xs text-heading">
-              {data?.referralUrl ?? "—"}
-            </p>
+      {/* Personal Referral Link Card */}
+      <Card className="border-blue-200 bg-white shadow-sm dark:border-blue-500/25 dark:bg-surface">
+        <CardHeader className="border-b border-hairline bg-gradient-to-r from-blue-50/80 via-white to-amber-50/70 dark:from-blue-950/35 dark:via-surface dark:to-amber-950/20">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="text-blue-950 dark:text-heading">Your Personal Referral Link</CardTitle>
+              <CardDescription>
+                Direct referrals registered through your link count toward your matching qualification.
+              </CardDescription>
+            </div>
+            <Button
+              size="sm"
+              onClick={copyLink}
+              className="bg-blue-700 text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            >
+              {copied ? <Check className="h-4 w-4 text-amber-300" /> : <Copy className="h-4 w-4" />}
+              {copied ? "Copied Link" : "Copy Referral URL"}
+            </Button>
           </div>
-          <Button size="sm" variant="secondary" onClick={copyLink}>
-            {copied ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied Link" : "Copy Referral URL"}
-          </Button>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted">
+            Referral Code:{" "}
+            <span className="font-mono-tabular rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 font-bold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
+              {data?.referralCode || "Loading..."}
+            </span>
+          </p>
+          <p className="font-mono-tabular break-all text-xs text-blue-900 dark:text-blue-300">
+            {data?.referralUrl || "—"}
+          </p>
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {/* 8 Mandatory Summary KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Direct Referrals", val: String(data?.directReferrals ?? 0) },
-          { label: "Total Network", val: String(data?.totalNetworkMembers ?? 0) },
-          { label: "Approved Rewards", val: `${data?.approvedRewardsTotal ?? "0.00"} USDT`, cls: "text-emerald-700 dark:text-emerald-400" },
-          { label: "Pending Rewards", val: `${data?.pendingRewardsTotal ?? "0.00"} USDT`, cls: "text-amber-700 dark:text-amber-300" },
-          { label: "Reversed Rewards", val: `${data?.reversedRewardsTotal ?? "0.00"} USDT`, cls: "text-red-700 dark:text-red-400" },
-        ].map((c) => (
-          <Card key={c.label}>
-            <CardHeader className="pb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted">{c.label}</span>
+          {
+            label: "Total Direct Referrals",
+            value: String(matching?.totalDirectReferrals ?? data?.directReferrals ?? 0),
+            sub: "Level 1 direct signups",
+            icon: Users,
+            accent: "text-blue-700 dark:text-blue-400",
+          },
+          {
+            label: "Eligible Direct Referrals",
+            value: String(matching?.eligibleDirectReferrals ?? 0),
+            sub:
+              matching?.directCountingMode === "exclude_source_branches"
+                ? "Additional qualifying directs"
+                : "Active qualifying directs",
+            icon: UserCheck,
+            accent: "text-blue-800 dark:text-blue-300",
+          },
+          {
+            label: "Total Downline Members",
+            value: String(matching?.totalDownlineMembers ?? data?.totalNetworkMembers ?? 0),
+            sub: "All authorized generations",
+            icon: GitBranch,
+            accent: "text-indigo-700 dark:text-indigo-300",
+          },
+          {
+            label: "Eligible Downline Activity",
+            value: String(matching?.eligibleDownlineActivity ?? 0),
+            sub: "Verified revenue events",
+            icon: Activity,
+            accent: "text-amber-700 dark:text-amber-300",
+          },
+          {
+            label: "Additional Referrals Required",
+            value: String(matching?.additionalReferralsRequired ?? 0),
+            sub:
+              (matching?.additionalReferralsRequired ?? 0) === 0
+                ? "Requirement satisfied"
+                : "Needed to reach Qualified",
+            icon: Target,
+            accent:
+              (matching?.additionalReferralsRequired ?? 0) > 0
+                ? "text-amber-700 dark:text-amber-300"
+                : "text-emerald-700 dark:text-emerald-400",
+          },
+          {
+            label: "Matching Qualification",
+            value: matching?.matchingQualificationStatus ?? "Not Qualified",
+            isBadge: true,
+            sub:
+              matching?.policyMode === "per_level"
+                ? "Evaluated per level (L1–L7)"
+                : "Cumulative across L1–L7",
+            icon: ShieldCheck,
+            accent: "text-blue-700 dark:text-blue-400",
+          },
+          {
+            label: "Approved Rewards",
+            value: `${data?.approvedRewardsTotal ?? "0.00"} USDT`,
+            sub: "Credited after compliance check",
+            icon: CheckCircle2,
+            accent: "text-emerald-700 dark:text-emerald-400",
+          },
+          {
+            label: "Pending Rewards",
+            value: `${data?.pendingRewardsTotal ?? "0.00"} USDT`,
+            sub:
+              Number(data?.unqualifiedRewardsTotal ?? "0") > 0
+                ? `Unqualified: ${data?.unqualifiedRewardsTotal} USDT`
+                : "Awaiting funding & audit approval",
+            icon: Award,
+            accent: "text-amber-700 dark:text-amber-300",
+          },
+        ].map((card) => (
+          <Card
+            key={card.label}
+            className="border-slate-200/90 bg-white shadow-sm dark:border-hairline dark:bg-surface"
+          >
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                {card.label}
+              </span>
+              <card.icon className={`h-4 w-4 ${card.accent}`} />
             </CardHeader>
-            <CardContent>
-              <p className={`font-mono-tabular text-xl font-semibold ${c.cls ?? "text-heading"}`}>
-                {c.val}
-              </p>
+            <CardContent className="space-y-1">
+              {card.isBadge ? (
+                <div className="pt-0.5">
+                  <StatusBadge status={card.value} />
+                </div>
+              ) : (
+                <p className={`font-mono-tabular text-2xl font-bold ${card.accent}`}>
+                  {card.value}
+                </p>
+              )}
+              <p className="text-[11px] text-muted">{card.sub}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <Card>
+      {/* Visual Matching Progress Component */}
+      <Card className="overflow-hidden border-blue-200 bg-white shadow-sm dark:border-blue-500/30 dark:bg-surface">
+        <div className="h-1.5 w-full bg-gradient-to-r from-blue-700 via-blue-500 to-amber-500" />
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <GitBranch className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-            7-Level Referral Network Tree
-          </CardTitle>
-          <CardDescription>
-            Downstream personal information is strictly redacted for privacy compliance.
-          </CardDescription>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-blue-950 dark:text-heading">
+                <Target className="h-5 w-5 text-blue-700 dark:text-amber-400" />
+                Referral Matching Qualification Progress
+              </CardTitle>
+              <CardDescription>
+                For every eligible downline revenue activity, {matching?.ratioDirectPerActivity ?? "1"} additional
+                eligible direct referral is required. Rewards are never auto-paid and remain subject to
+                verified funding pool, compliance, and financial limit checks.
+              </CardDescription>
+            </div>
+            {matching && <StatusBadge status={matching.matchingQualificationStatus} />}
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-            {data?.levelSummary.map((lvl) => {
-              const nodes = data.treeNodes.filter((n) => n.level === lvl.level);
-              return (
-                <div
-                  key={lvl.level}
-                  className="rounded-xl border border-hairline bg-subtle/60 p-4 space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-heading">Level {lvl.level}</span>
-                    <Badge variant={lvl.isActive ? "verified" : "secondary"}>
-                      {lvl.isActive ? `${lvl.approvedPercentage}%` : "Inactive"}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between text-xs text-muted">
-                    <span>Members: {lvl.memberCount}</span>
-                  </div>
-                  <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 font-mono-tabular">
-                    Rewards: {lvl.approvedRewardsTotal} USDT
-                  </div>
-                  {nodes.length > 0 && (
-                    <div className="space-y-1 border-t border-hairline pt-2">
-                      {nodes.slice(0, 5).map((n) => (
-                        <div
-                          key={n.id}
-                          className="flex items-center justify-between text-[11px] text-body"
-                        >
-                          <span className="font-mono-tabular flex items-center gap-1">
-                            <Users className="h-3 w-3 text-muted" />
-                            {n.memberIdentifier}
-                          </span>
-                          <span className="text-emerald-700 dark:text-emerald-400">
-                            Active
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        <CardContent className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-hairline dark:bg-subtle/60">
+              <p className="text-xs font-medium text-muted">Eligible Downline Activity</p>
+              <p className="font-mono-tabular mt-1 text-2xl font-bold text-heading">
+                {matching?.eligibleDownlineActivity ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-500/30 dark:bg-blue-950/25">
+              <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
+                Required Direct Referrals
+              </p>
+              <p className="font-mono-tabular mt-1 text-2xl font-bold text-blue-900 dark:text-blue-200">
+                {matching?.matchingRequirement ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-500/30 dark:bg-amber-950/20">
+              <p className="text-xs font-medium text-amber-900 dark:text-amber-300">
+                Eligible Direct Referrals
+              </p>
+              <p className="font-mono-tabular mt-1 text-2xl font-bold text-amber-800 dark:text-amber-200">
+                {matching?.eligibleDirectReferrals ?? 0}
+              </p>
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="font-semibold text-heading">
+                Matching progress:{" "}
+                <span className="font-mono-tabular text-blue-700 dark:text-amber-400">
+                  {matching?.eligibleDirectReferrals ?? 0} / {matching?.matchingRequirement ?? 0}
+                </span>
+              </span>
+              <span className="font-mono-tabular text-xs font-semibold text-muted">
+                {matching && matching.matchingRequirement > 0 ? `${progressPct}% Complete` : "No active downline requirement yet"}
+              </span>
+            </div>
+            <div className="h-3.5 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-hairline dark:bg-subtle">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-blue-700 via-blue-500 to-amber-500 transition-all duration-500"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="flex flex-col gap-1 pt-1 text-xs sm:flex-row sm:items-center sm:justify-between">
+              <p className="font-medium text-body">
+                {matching && matching.matchingRequirement === 0 ? (
+                  "No eligible downline revenue activity recorded yet."
+                ) : matching && matching.additionalReferralsRequired > 0 ? (
+                  <>
+                    Remaining requirement:{" "}
+                    <strong className="text-amber-800 dark:text-amber-300">
+                      {matching.additionalReferralsRequired} additional eligible direct{" "}
+                      {matching.additionalReferralsRequired === 1 ? "referral" : "referrals"} required
+                    </strong>{" "}
+                    to reach full matching qualification.
+                  </>
+                ) : (
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    Matching referral requirement met. Eligible rewards await compliance and funding approval.
+                  </span>
+                )}
+              </p>
+              {matching?.lastCalculatedAt && (
+                <span className="text-[11px] text-muted">
+                  Updated {formatUtcDate(matching.lastCalculatedAt)}
+                </span>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Referral Reward History</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!data || data.rewardsHistory.length === 0 ? (
-            <p className="text-sm text-muted">No referral rewards recorded yet.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Level</TableHead>
-                  <TableHead>Activity Type</TableHead>
-                  <TableHead>Funding Reference</TableHead>
-                  <TableHead>Rate</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.rewardsHistory.map((rw) => (
-                  <TableRow key={rw.id}>
-                    <TableCell className="text-xs font-medium text-heading">L{rw.level}</TableCell>
-                    <TableCell className="text-xs capitalize">
-                      {rw.activity_type.replace(/_/g, " ")}
-                    </TableCell>
-                    <TableCell className="text-xs text-body">
-                      {rw.funding_source_reference}
-                    </TableCell>
-                    <TableCell className="font-mono-tabular text-xs">
-                      {rw.reward_rate_percent}%
-                    </TableCell>
-                    <TableCell className="font-mono-tabular text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                      {formatUsdt(rw.reward_amount, 4)} USDT
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={rw.status} />
-                    </TableCell>
-                    <TableCell className="text-xs text-muted">
-                      {formatUtcDate(rw.created_at)}
-                    </TableCell>
+      {/* Tabbed Detail Navigation */}
+      <div className="flex flex-wrap gap-2 border-b border-hairline pb-3">
+        {[
+          { id: "tree" as const, label: "Referral Tree & Levels", icon: Layers },
+          { id: "directs" as const, label: `Direct Referrals (${data?.directReferralList.length ?? 0})`, icon: Users },
+          { id: "activity" as const, label: `Downline Activity (${data?.downlineActivity.length ?? 0})`, icon: Activity },
+          { id: "rewards" as const, label: `Reward History (${data?.rewardsHistory.length ?? 0})`, icon: Award },
+          { id: "qualifications" as const, label: `Qualification History (${data?.qualificationHistory.length ?? 0})`, icon: History },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              activeTab === t.id
+                ? "border-blue-700 bg-blue-700 text-white shadow-sm dark:border-amber-400 dark:bg-amber-400 dark:text-slate-950"
+                : "border-hairline bg-white text-body hover:bg-slate-50 dark:bg-surface dark:hover:bg-subtle"
+            }`}
+          >
+            <t.icon className="h-3.5 w-3.5" />
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: Referral Tree & Level-Wise Counts */}
+      {activeTab === "tree" && (
+        <Card className="bg-white dark:bg-surface">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <GitBranch className="h-5 w-5 text-blue-700 dark:text-amber-400" />
+              7-Level Referral Tree &amp; Level-Wise Breakdown
+            </CardTitle>
+            <CardDescription>
+              Scoped strictly to your authorized referral network. Downstream personal details are
+              redacted to protect member privacy.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+              {data?.levelSummary.map((lvl) => {
+                const nodes = data.treeNodes.filter((n) => n.level === lvl.level);
+                const isOpen = Boolean(expandedLevels[lvl.level]);
+                return (
+                  <div
+                    key={lvl.level}
+                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5 dark:border-hairline dark:bg-subtle/50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-blue-950 dark:text-heading">
+                        Level {lvl.level}
+                      </span>
+                      <Badge variant={lvl.isActive ? "verified" : "secondary"}>
+                        {lvl.isActive
+                          ? `${Number(lvl.approvedPercentage)}% Active`
+                          : `${Number(lvl.proposedPercentage)}% Proposed`}
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <p className="text-[11px] text-muted">Members</p>
+                        <p className="font-mono-tabular font-bold text-heading">{lvl.memberCount}</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-muted">Eligible Activity</p>
+                        <p className="font-mono-tabular font-bold text-amber-700 dark:text-amber-300">
+                          {lvl.eligibleActivityCount}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted">Approved:</span>
+                      <span className="font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400">
+                        {lvl.approvedRewardsTotal} USDT
+                      </span>
+                    </div>
+                    {matching?.policyMode === "per_level" && lvl.eligibleActivityCount > 0 && (
+                      <div className="pt-1">
+                        <StatusBadge status={lvl.matchingStatus} />
+                      </div>
+                    )}
+                    {nodes.length > 0 && (
+                      <div className="border-t border-hairline pt-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedLevels((prev) => ({
+                              ...prev,
+                              [lvl.level]: !prev[lvl.level],
+                            }))
+                          }
+                          className="cursor-pointer text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                        >
+                          {isOpen ? "Hide members" : `Show ${nodes.length} members`}
+                        </button>
+                        {isOpen && (
+                          <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                            {nodes.map((n) => (
+                              <div
+                                key={n.id}
+                                className="flex items-center justify-between rounded-md bg-white px-2 py-1 text-[11px] border border-hairline dark:bg-surface"
+                              >
+                                <span className="font-mono-tabular font-medium text-heading">
+                                  ├── {n.memberIdentifier}
+                                </span>
+                                <span className="text-[10px] text-muted">
+                                  {n.kycVerified ? "Verified" : "Active"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* TAB 2: Direct Referral List */}
+      {activeTab === "directs" && (
+        <Card className="bg-white dark:bg-surface">
+          <CardHeader>
+            <CardTitle>Direct Referral List (Level 1)</CardTitle>
+            <CardDescription>
+              Anonymized summary of your Level 1 referrals and their matching eligibility contribution.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!data || data.directReferralList.length === 0 ? (
+              <p className="text-sm text-muted">No direct referrals registered yet.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Member Code</TableHead>
+                    <TableHead>Joined</TableHead>
+                    <TableHead>Verification</TableHead>
+                    <TableHead>Branch Members</TableHead>
+                    <TableHead>Branch Activity</TableHead>
+                    <TableHead>Matching Role</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                </TableHeader>
+                <TableBody>
+                  {data.directReferralList.map((d) => (
+                    <TableRow key={d.memberIdentifier + d.joinedAt}>
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-blue-900 dark:text-blue-300">
+                        {d.memberIdentifier}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted">
+                        {formatUtcDate(d.joinedAt)}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={d.kycVerified ? "verified" : "active"} />
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs">{d.branchMembers}</TableCell>
+                      <TableCell className="font-mono-tabular text-xs">{d.branchActivityCount}</TableCell>
+                      <TableCell>
+                        <Badge variant={d.countsAsAdditionalMatchingDirect ? "verified" : "secondary"}>
+                          {d.countsAsAdditionalMatchingDirect
+                            ? "Qualifying Direct"
+                            : "Activity Origin Branch"}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* TAB 3: Downline Activity */}
+      {activeTab === "activity" && (
+        <Card className="bg-white dark:bg-surface">
+          <CardHeader>
+            <CardTitle>Downline Eligible Activity Feed</CardTitle>
+            <CardDescription>
+              Revenue-generating activity within your 7-level network. Reversed or ineligible events
+              are excluded from qualification.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!data || data.downlineActivity.length === 0 ? (
+              <p className="text-sm text-muted">No downline revenue activity recorded yet.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Level</TableHead>
+                    <TableHead>Member Code</TableHead>
+                    <TableHead>Activity Reference</TableHead>
+                    <TableHead>Activity Type</TableHead>
+                    <TableHead>Eligible Base</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Timestamp</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.downlineActivity.map((act) => (
+                    <TableRow key={act.id}>
+                      <TableCell className="font-mono-tabular text-xs font-semibold">
+                        L{act.level}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs">{act.memberIdentifier}</TableCell>
+                      <TableCell className="font-mono-tabular text-xs text-muted">
+                        {act.activityReferenceId}
+                      </TableCell>
+                      <TableCell className="text-xs capitalize">
+                        {act.activityType.replace(/_/g, " ")}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs font-medium">
+                        {act.eligibleAmount} USDT
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={act.status} />
+                      </TableCell>
+                      <TableCell className="text-xs text-muted">
+                        {formatUtcDate(act.createdAt)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* TAB 4: Reward History */}
+      {activeTab === "rewards" && (
+        <Card className="bg-white dark:bg-surface">
+          <CardHeader>
+            <CardTitle>Referral Reward History</CardTitle>
+            <CardDescription>
+              Every reward records its level, activity reference, matching status, verified funding
+              source, and approval state.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!data || data.rewardsHistory.length === 0 ? (
+              <p className="text-sm text-muted">No referral rewards recorded yet.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Level</TableHead>
+                    <TableHead>Activity Ref &amp; Type</TableHead>
+                    <TableHead>Matching</TableHead>
+                    <TableHead>Funding Source</TableHead>
+                    <TableHead>Rate / Amount</TableHead>
+                    <TableHead>Approval Status</TableHead>
+                    <TableHead>Timestamp</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.rewardsHistory.map((rw) => (
+                    <TableRow key={rw.id}>
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-blue-900 dark:text-blue-300">
+                        L{rw.level}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <p className="font-mono-tabular font-medium text-heading">
+                          {rw.activity_reference_id}
+                        </p>
+                        <p className="text-[11px] capitalize text-muted">
+                          {rw.activity_type.replace(/_/g, " ")}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-xs space-y-1">
+                        <StatusBadge status={rw.matching_status} />
+                        <p className="font-mono-tabular text-[11px] text-muted">
+                          {rw.matching_direct_count} / {rw.matching_requirement} ({rw.policy_mode})
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-xs text-body">
+                        {rw.funding_source_reference}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs">
+                        <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                          {formatUsdt(rw.reward_amount, 4)} USDT
+                        </p>
+                        <p className="text-[11px] text-muted">{rw.reward_rate_percent}%</p>
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={rw.status} />
+                      </TableCell>
+                      <TableCell className="text-xs text-muted">
+                        {formatUtcDate(rw.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* TAB 5: Qualification History */}
+      {activeTab === "qualifications" && (
+        <Card className="bg-white dark:bg-surface">
+          <CardHeader>
+            <CardTitle>Matching Qualification History</CardTitle>
+            <CardDescription>
+              Audit record of every dynamic recalculation as downline activity or direct referrals changed.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!data || data.qualificationHistory.length === 0 ? (
+              <p className="text-sm text-muted">No qualification transitions recorded yet.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Trigger Event</TableHead>
+                    <TableHead>Policy</TableHead>
+                    <TableHead>Activity / Req</TableHead>
+                    <TableHead>Eligible Directs</TableHead>
+                    <TableHead>Remaining</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Timestamp</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.qualificationHistory.map((q) => (
+                    <TableRow key={q.id}>
+                      <TableCell className="text-xs font-medium capitalize text-heading">
+                        {q.trigger_event.replace(/_/g, " ")}
+                      </TableCell>
+                      <TableCell className="text-xs capitalize text-muted">
+                        {q.policy_mode.replace(/_/g, " ")}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs">
+                        {q.eligible_downline_activity_count} act · req {q.matching_requirement}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs font-semibold">
+                        {q.eligible_direct_referral_count}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs">
+                        {q.additional_referrals_required}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={q.qualification_status} />
+                      </TableCell>
+                      <TableCell className="text-xs text-muted">
+                        {formatUtcDate(q.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -1,0 +1,563 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import ExcelJS from "exceljs";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { closePool, withSystemContext, withUserContext } from "@/lib/db/pool";
+import { registerUser, verifyEmailToken } from "@/lib/auth/service";
+import type { AuthenticatedSession } from "@/lib/auth/session";
+import { recordVerifiedFundingPoolInjection } from "@/lib/ledger/engine";
+import {
+  accrueReferralRewardsForRevenueEvent,
+  approveAndCreditReferralReward,
+  configureReferralLevelGovernance,
+  getUserReferralDashboard,
+} from "@/lib/referrals/service";
+import {
+  recordEligibleReferralActivity,
+  reverseOrInvalidateReferralActivity,
+  updateMatchingRulePolicy,
+} from "@/lib/referrals/matching";
+import {
+  changeUserSponsorAuthorized,
+  exportAdminHierarchyReport,
+  getAdminCommissionManagement,
+  getAdminHierarchyAnalytics,
+  getAdminHierarchyNodes,
+  getAdminUserCompleteDownline,
+  getAdminUserHierarchyDetail,
+} from "@/lib/referrals/hierarchy";
+import {
+  assertHierarchyAccess,
+  getReferralAdminCapabilities,
+} from "@/lib/referrals/permissions";
+
+function loadTestEnv() {
+  const envPath = path.join(process.cwd(), ".env.local");
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      const idx = t.indexOf("=");
+      if (idx === -1) continue;
+      const k = t.slice(0, idx).trim();
+      const v = t.slice(idx + 1).trim();
+      if (!(k in process.env)) process.env[k] = v;
+    }
+  }
+}
+
+async function createVerifiedUser(params: {
+  fullName: string;
+  referralCode?: string;
+  country?: string;
+}) {
+  const res = await registerUser(
+    {
+      fullName: params.fullName,
+      email: `r7-${crypto.randomUUID()}@example.com`,
+      phoneNumber: "+12025550199",
+      country: params.country ?? "US",
+      password: "Royalty7Password123!",
+      confirmPassword: "Royalty7Password123!",
+      referralCode: params.referralCode ?? "",
+    },
+    { ipAddress: "127.0.0.1", userAgent: "vitest" }
+  );
+  await verifyEmailToken(res.devVerificationToken!);
+  return res;
+}
+
+function makeMockSession(role: AuthenticatedSession["primaryRole"], userId: string): AuthenticatedSession {
+  return {
+    sessionId: "sess-test",
+    userId,
+    email: `${role}@royalty7.local`,
+    fullName: role,
+    status: "active",
+    emailVerified: true,
+    mfaEnabled: false,
+    mfaVerified: false,
+    kycStatus: "verified",
+    countryCode: "US",
+    jurisdictionStatus: "allowed",
+    roles: [role],
+    permissions: role === "user" ? [] : ["referrals.read"],
+    primaryRole: role,
+  };
+}
+
+beforeAll(async () => {
+  loadTestEnv();
+  // Ensure clean default matching rule & fund referral reward pool
+  await withSystemContext(async (client) => {
+    const anyUser = await client.query<{ id: string }>(`SELECT id FROM public.users LIMIT 1`);
+    const adminId = anyUser.rows[0]?.id;
+    if (adminId) {
+      await recordVerifiedFundingPoolInjection(client, {
+        referenceId: `TEST_REF_POOL:${crypto.randomUUID()}`,
+        poolCategory: "platform_referral_funding_pool",
+        amount: "5000",
+        fundingSourceReference: "AUDITED-REVENUE-POOL-TEST",
+        adminUserId: adminId,
+      });
+    }
+  });
+});
+
+afterAll(async () => {
+  // Restore default policy and inactive level governance after tests
+  await withSystemContext(async (client) => {
+    await client.query(
+      `UPDATE public.referral_matching_rules
+       SET policy_mode = 'cumulative',
+           direct_counting_mode = 'exclude_source_branches',
+           ratio_direct_per_activity = 1.0000,
+           require_active_direct = TRUE,
+           require_kyc_direct = FALSE,
+           require_email_verified_direct = FALSE,
+           enforce_matching_for_payout = TRUE
+       WHERE is_active = TRUE`
+    );
+    await client.query(
+      `UPDATE public.referral_levels
+       SET is_active = FALSE, approved_percentage = 0, legal_approved = FALSE,
+           legal_approval_ref = NULL, funding_source_verified = FALSE`
+    );
+  });
+  await closePool();
+});
+
+describe("Royalty 7 — Referral Matching System & Complete Hierarchy Management (12 Scenarios)", () => {
+  it("Scenarios 1–5, 8, 12: Direct referral -> downline eligible activity -> matching requirement updates -> additional direct qualifies -> duplicate reward prevented -> reversed/ineligible activity excluded", async () => {
+    const admin = await createVerifiedUser({ fullName: "Governance Super Admin" });
+
+    // Activate Level 1 (5%) & Level 2 (3%) with legal & funding attestation
+    await configureReferralLevelGovernance({
+      level: 1,
+      approvedPercentage: "5.00",
+      isActive: true,
+      legalApprovalRef: "R7-LEGAL-L1",
+      fundingSourceDescription: "Audited Platform Fee Revenue",
+      adminUserId: admin.userId,
+    });
+    await configureReferralLevelGovernance({
+      level: 2,
+      approvedPercentage: "3.00",
+      isActive: true,
+      legalApprovalRef: "R7-LEGAL-L2",
+      fundingSourceDescription: "Audited Platform Fee Revenue",
+      adminUserId: admin.userId,
+    });
+
+    // Scenario 1: User A directly refers User B
+    const userA = await createVerifiedUser({ fullName: "Sponsor Alpha" });
+    const userB = await createVerifiedUser({
+      fullName: "Direct Beta",
+      referralCode: userA.referralCode,
+    });
+
+    const dash1 = await getUserReferralDashboard(userA.userId);
+    expect(dash1.matching.totalDirectReferrals).toBe(1);
+    expect(dash1.matching.eligibleDownlineActivity).toBe(0);
+    expect(dash1.matching.matchingRequirement).toBe(0);
+
+    // Scenario 2 & 3: Referred user B generates 1 eligible revenue activity -> A's matching requirement updates to 1
+    const actRef1 = `REV_ACT_1:${crypto.randomUUID()}`;
+    const act1 = await recordEligibleReferralActivity({
+      sourceUserId: userB.userId,
+      activityReferenceId: actRef1,
+      activityType: "approved_platform_fee_share",
+      eligibleRevenueAmount: "200",
+      fundingSourceReference: "AUDITED-REVENUE-POOL-TEST",
+      adminUserId: admin.userId,
+    });
+    expect(act1.accruedCount).toBe(1);
+    expect(act1.idempotentHit).toBe(false);
+
+    const dash2 = await getUserReferralDashboard(userA.userId);
+    expect(dash2.matching.eligibleDownlineActivity).toBe(1);
+    expect(dash2.matching.matchingRequirement).toBe(1);
+    // B is the origin branch of activity, so A needs 1 additional direct referral!
+    expect(dash2.matching.eligibleDirectReferrals).toBe(0);
+    expect(dash2.matching.additionalReferralsRequired).toBe(1);
+    expect(dash2.matching.matchingQualificationStatus).toBe("Not Qualified");
+    expect(dash2.unqualifiedRewardsTotal).toBe("10.00");
+
+    // Must NOT allow paying out an unqualified reward!
+    await expect(
+      approveAndCreditReferralReward({
+        rewardId: act1.rewardIds[0]!,
+        adminUserId: admin.userId,
+        decision: "approve_and_credit",
+      })
+    ).rejects.toThrow(/Matching qualification status/i);
+
+    // Scenario 8: Duplicate reward processing with same activityReferenceId is prevented!
+    const dupAct = await accrueReferralRewardsForRevenueEvent({
+      sourceUserId: userB.userId,
+      activityReferenceId: actRef1,
+      activityType: "approved_platform_fee_share",
+      eligibleRevenueAmount: "200",
+      fundingSourceReference: "AUDITED-REVENUE-POOL-TEST",
+      adminUserId: admin.userId,
+    });
+    expect(dupAct.idempotentHit).toBe(true);
+    expect(dupAct.accruedCount).toBe(0);
+
+    // Scenario 4 & 5: Sponsor A adds an additional direct referral (User C) -> recalculated to Qualified!
+    await createVerifiedUser({
+      fullName: "Additional Direct Gamma",
+      referralCode: userA.referralCode,
+    });
+
+    const dash3 = await getUserReferralDashboard(userA.userId);
+    expect(dash3.matching.totalDirectReferrals).toBe(2);
+    expect(dash3.matching.eligibleDirectReferrals).toBe(1);
+    expect(dash3.matching.matchingRequirement).toBe(1);
+    expect(dash3.matching.additionalReferralsRequired).toBe(0);
+    expect(dash3.matching.matchingQualificationStatus).toBe("Qualified");
+    // Reward promoted from unqualified -> pending (NOT auto-paid!)
+    expect(dash3.pendingRewardsTotal).toBe("10.00");
+    expect(dash3.approvedRewardsTotal).toBe("0.00");
+    expect(dash3.qualificationHistory.length).toBeGreaterThanOrEqual(2);
+
+    // Now authorized admin approves & credits the qualified reward
+    const credited = await approveAndCreditReferralReward({
+      rewardId: act1.rewardIds[0]!,
+      adminUserId: admin.userId,
+      decision: "approve_and_credit",
+    });
+    expect(credited.status).toBe("credited");
+
+    // Scenario 12: Ineligible activity does NOT count toward qualification; reversed activity removes requirement & reverses reward
+    const ineligRef = `INELIG_ACT:${crypto.randomUUID()}`;
+    const inelig = await recordEligibleReferralActivity({
+      sourceUserId: userB.userId,
+      activityReferenceId: ineligRef,
+      activityType: "approved_platform_fee_share",
+      eligibleRevenueAmount: "500",
+      fundingSourceReference: "AUDITED-REVENUE-POOL-TEST",
+      status: "ineligible",
+      adminUserId: admin.userId,
+    });
+    expect(inelig.accruedCount).toBe(0);
+
+    const dashAfterInelig = await getUserReferralDashboard(userA.userId);
+    // Still 1 eligible activity (ineligible was ignored)
+    expect(dashAfterInelig.matching.eligibleDownlineActivity).toBe(1);
+
+    // Now reverse act1 -> eligible downline activity drops to 0 and credited reward is reversed!
+    const revRes = await reverseOrInvalidateReferralActivity({
+      activityId: act1.activityId,
+      targetStatus: "reversed",
+      adminUserId: admin.userId,
+      reason: "Chargeback / revenue reversal",
+    });
+    expect(revRes.status).toBe("reversed");
+
+    const dashAfterRev = await getUserReferralDashboard(userA.userId);
+    expect(dashAfterRev.matching.eligibleDownlineActivity).toBe(0);
+    expect(dashAfterRev.matching.matchingRequirement).toBe(0);
+    expect(dashAfterRev.approvedRewardsTotal).toBe("0.00");
+    expect(dashAfterRev.reversedRewardsTotal).toBe("10.00");
+  });
+
+  it("Scenarios 6 & 7: Multiple branches, 8+ hierarchy levels, cumulative vs per-level explicit policy, and cycle/self-referral prevention", async () => {
+    const admin = await createVerifiedUser({ fullName: "Multi-Level Admin" });
+
+    // Activate Levels 1..7 with proposed rates 5, 3, 2, 1, 1, 0.5, 0.5
+    const rates = ["5.00", "3.00", "2.00", "1.00", "1.00", "0.50", "0.50"];
+    for (let lvl = 1; lvl <= 7; lvl++) {
+      await configureReferralLevelGovernance({
+        level: lvl,
+        approvedPercentage: rates[lvl - 1]!,
+        isActive: true,
+        legalApprovalRef: `R7-LEGAL-L${lvl}`,
+        fundingSourceDescription: "Audited Platform Fee Revenue",
+        adminUserId: admin.userId,
+      });
+    }
+
+    // Build an 8-level chain: Root -> G1 -> G2 -> G3 -> G4 -> G5 -> G6 -> G7 -> G8 (deeper than 7!)
+    const chain: Array<{ userId: string; referralCode: string }> = [];
+    for (let i = 0; i <= 8; i++) {
+      const u = await createVerifiedUser({
+        fullName: `Chain Gen ${i}`,
+        referralCode: i === 0 ? "" : chain[i - 1]!.referralCode,
+      });
+      chain.push(u);
+    }
+    const root = chain[0]!;
+    const gen1 = chain[1]!;
+    const gen7 = chain[7]!;
+    const gen8 = chain[8]!;
+
+    // Add Branch 2 & Branch 3 under Root (Scenario 6: multiple branches!)
+    const branch2 = await createVerifiedUser({
+      fullName: "Branch Two Direct",
+      referralCode: root.referralCode,
+    });
+    const branch2Child = await createVerifiedUser({
+      fullName: "Branch Two Child",
+      referralCode: branch2.referralCode,
+    });
+    const extraDirect1 = await createVerifiedUser({
+      fullName: "Extra Direct One",
+      referralCode: root.referralCode,
+    });
+    const extraDirect2 = await createVerifiedUser({
+      fullName: "Extra Direct Two",
+      referralCode: root.referralCode,
+    });
+
+    // Verify self-referral and circular sponsor change are blocked!
+    await expect(
+      changeUserSponsorAuthorized({
+        targetUserId: root.userId,
+        newSponsorUserId: root.userId,
+        reason: "Invalid self referral attempt",
+        adminUserId: admin.userId,
+      })
+    ).rejects.toThrow(/Self-referral/i);
+
+    await expect(
+      changeUserSponsorAuthorized({
+        targetUserId: root.userId,
+        newSponsorUserId: gen8.userId,
+        reason: "Invalid cycle attempt",
+        adminUserId: admin.userId,
+      })
+    ).rejects.toThrow(/Circular referral/i);
+
+    // Record eligible activity at Gen 7 (reaches Root at L7, Gen1 at L6, ..., Gen6 at L1 -> 7 rewards!)
+    const actG7 = await recordEligibleReferralActivity({
+      sourceUserId: gen7.userId,
+      activityReferenceId: `MULTI_LVL_G7:${crypto.randomUUID()}`,
+      activityType: "approved_revenue_distribution_share",
+      eligibleRevenueAmount: "1000",
+      fundingSourceReference: "AUDITED-REVENUE-POOL-TEST",
+      adminUserId: admin.userId,
+    });
+    expect(actG7.accruedCount).toBe(7);
+
+    // Record eligible activity on Branch 2 child (L2 for Root) and Branch 2 itself (L1 for Root)
+    await recordEligibleReferralActivity({
+      sourceUserId: branch2Child.userId,
+      activityReferenceId: `BRANCH2_CHILD:${crypto.randomUUID()}`,
+      activityType: "approved_platform_fee_share",
+      eligibleRevenueAmount: "100",
+      fundingSourceReference: "AUDITED-REVENUE-POOL-TEST",
+      adminUserId: admin.userId,
+    });
+    await recordEligibleReferralActivity({
+      sourceUserId: branch2.userId,
+      activityReferenceId: `BRANCH2_DIRECT:${crypto.randomUUID()}`,
+      activityType: "approved_platform_fee_share",
+      eligibleRevenueAmount: "100",
+      fundingSourceReference: "AUDITED-REVENUE-POOL-TEST",
+      adminUserId: admin.userId,
+    });
+
+    // Cumulative check for Root: 3 activities across 2 active branches (gen1, branch2)
+    // Extra non-source directs: extraDirect1, extraDirect2 = 2 -> Progress 2 / 3 = Partially Qualified!
+    const rootDashCum = await getUserReferralDashboard(root.userId);
+    expect(rootDashCum.matching.policyMode).toBe("cumulative");
+    expect(rootDashCum.matching.eligibleDownlineActivity).toBe(3);
+    expect(rootDashCum.matching.matchingRequirement).toBe(3);
+    expect(rootDashCum.matching.eligibleDirectReferrals).toBe(2);
+    expect(rootDashCum.matching.additionalReferralsRequired).toBe(1);
+    expect(rootDashCum.matching.matchingQualificationStatus).toBe("Partially Qualified");
+    // Verify deeper generation (Gen 8) is tracked in totalDownlineMembers (8 chain + 4 others = 12)
+    expect(rootDashCum.matching.totalDownlineMembers).toBe(12);
+
+    // Switch explicit policy to 'per_level' -> L1 has 1 act (req 1), L2 has 1 act (req 1), L7 has 1 act (req 1)
+    // With 2 non-source directs, EVERY individual level (L1, L2, L7) is independently Qualified!
+    await updateMatchingRulePolicy({
+      policyMode: "per_level",
+      directCountingMode: "exclude_source_branches",
+      ratioDirectPerActivity: "1.0000",
+      requireActiveDirect: true,
+      requireKycDirect: false,
+      requireEmailVerifiedDirect: false,
+      enforceMatchingForPayout: true,
+      adminUserId: admin.userId,
+    });
+
+    const rootDashPerLevel = await getUserReferralDashboard(root.userId);
+    expect(rootDashPerLevel.matching.policyMode).toBe("per_level");
+    expect(rootDashPerLevel.matching.matchingQualificationStatus).toBe("Qualified");
+    expect(extraDirect1.userId).toBeTruthy();
+    expect(extraDirect2.userId).toBeTruthy();
+    expect(gen1.userId).toBeTruthy();
+
+    // Restore cumulative mode
+    await updateMatchingRulePolicy({
+      policyMode: "cumulative",
+      directCountingMode: "exclude_source_branches",
+      ratioDirectPerActivity: "1.0000",
+      requireActiveDirect: true,
+      requireKycDirect: false,
+      requireEmailVerifiedDirect: false,
+      enforceMatchingForPayout: true,
+      adminUserId: admin.userId,
+    });
+  });
+
+  it("Scenarios 9, 10, 11: Super Admin complete hierarchy inspection, RBAC & RLS isolation, and CSV/Excel export accuracy", async () => {
+    const admin = await createVerifiedUser({ fullName: "Super Admin Inspector", country: "GB" });
+    const rootU = await createVerifiedUser({ fullName: "Export Root Alpha", country: "CA" });
+    const childU = await createVerifiedUser({
+      fullName: "Export Child Beta",
+      referralCode: rootU.referralCode,
+      country: "DE",
+    });
+    const grandChildU = await createVerifiedUser({
+      fullName: "Export Grandchild Gamma",
+      referralCode: childU.referralCode,
+      country: "SG",
+    });
+    const unrelatedUser = await createVerifiedUser({ fullName: "Unrelated Private User", country: "AU" });
+
+    // Scenario 9: Super Admin inspects complete hierarchy (search + ancestor path + lazy children + detail + complete downline + analytics)
+    const searchRes = await getAdminHierarchyNodes(
+      { search: grandChildU.email },
+      { userId: admin.userId, role: "super_admin", ipAddress: "127.0.0.1" }
+    );
+    expect(searchRes.nodes.length).toBe(1);
+    expect(searchRes.nodes[0]!.userId).toBe(grandChildU.userId);
+    expect(searchRes.nodes[0]!.ancestorPath?.map((a) => a.userId)).toEqual([
+      rootU.userId,
+      childU.userId,
+    ]);
+
+    // Lazy children expansion for rootU
+    const childrenRes = await getAdminHierarchyNodes(
+      { parentUserId: rootU.userId },
+      { userId: admin.userId, role: "super_admin", ipAddress: "127.0.0.1" }
+    );
+    expect(childrenRes.nodes.map((n) => n.userId)).toContain(childU.userId);
+
+    // Individual User Hierarchy Details + VIEW COMPLETE DOWNLINE
+    const superCaps = getReferralAdminCapabilities(makeMockSession("super_admin", admin.userId));
+    const detail = await getAdminUserHierarchyDetail({
+      targetUserId: rootU.userId,
+      capabilities: superCaps,
+      actor: { userId: admin.userId, role: "super_admin", ipAddress: "127.0.0.1" },
+    });
+    expect(detail.profile.userId).toBe(rootU.userId);
+    expect(detail.matchingProgress.totalDownlineMembers).toBe(2);
+    expect(detail.directReferrals.length).toBe(1);
+
+    const completeDownline = await getAdminUserCompleteDownline({
+      targetUserId: rootU.userId,
+      actor: { userId: admin.userId, role: "super_admin", ipAddress: "127.0.0.1" },
+    });
+    expect(completeDownline.members.map((m) => m.userId)).toEqual([
+      childU.userId,
+      grandChildU.userId,
+    ]);
+    expect(completeDownline.members[0]!.relativeDepth).toBe(1);
+    expect(completeDownline.members[1]!.relativeDepth).toBe(2);
+
+    // Analytics & Commission Management return dynamic DB data
+    const analytics = await getAdminHierarchyAnalytics();
+    expect(analytics.totalRootUsers).toBeGreaterThan(0);
+    expect(analytics.totalNetworkMembers).toBeGreaterThanOrEqual(analytics.totalRootUsers);
+
+    const comm = await getAdminCommissionManagement(
+      { page: 1, limit: 10 },
+      { userId: admin.userId, role: "super_admin", ipAddress: "127.0.0.1" }
+    );
+    expect(comm.matchingRule.policyMode).toBe("cumulative");
+
+    // Verify administrative hierarchy access was recorded in immutable referral_hierarchy_audit
+    const auditCount = await withSystemContext(async (client) => {
+      const r = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt FROM public.referral_hierarchy_audit WHERE actor_user_id = $1`,
+        [admin.userId]
+      );
+      return r.rows[0]!.cnt;
+    });
+    expect(auditCount).toBeGreaterThanOrEqual(4);
+
+    // Scenario 10: Ordinary users CANNOT access other users' private hierarchy or admin endpoints
+    const userSession = makeMockSession("user", unrelatedUser.userId);
+    expect(() => assertHierarchyAccess(userSession, "complete")).toThrow(/Access denied/i);
+    expect(() => assertHierarchyAccess(userSession, "export")).toThrow(/Access denied/i);
+    expect(() => assertHierarchyAccess(userSession, "commissions_read")).toThrow(/Access denied/i);
+
+    // Support admin cannot view complete hierarchy or export; Auditor is read-only
+    const supportSession = makeMockSession("support_admin", admin.userId);
+    expect(() => assertHierarchyAccess(supportSession, "complete")).toThrow(/Access denied/i);
+    expect(() => assertHierarchyAccess(supportSession, "export")).toThrow(/Access denied/i);
+    expect(() => assertHierarchyAccess(supportSession, "restricted_user")).not.toThrow();
+
+    const auditorSession = makeMockSession("auditor", admin.userId);
+    expect(() => assertHierarchyAccess(auditorSession, "complete")).not.toThrow();
+    expect(() => assertHierarchyAccess(auditorSession, "commissions_manage")).toThrow(/Access denied/i);
+    expect(() => assertHierarchyAccess(auditorSession, "matching_rules")).toThrow(/Access denied/i);
+
+    // PostgreSQL RLS prevents ordinary user from reading another user's closure, matching progress, or hierarchy audit
+    await withUserContext(unrelatedUser.userId, "user", async (client) => {
+      const leakedClosure = await client.query(
+        `SELECT ancestor_user_id FROM public.referral_closure WHERE ancestor_user_id = $1`,
+        [rootU.userId]
+      );
+      expect(leakedClosure.rows.length).toBe(0);
+
+      const leakedProgress = await client.query(
+        `SELECT user_id FROM public.referral_matching_progress WHERE user_id = $1`,
+        [rootU.userId]
+      );
+      expect(leakedProgress.rows.length).toBe(0);
+
+      const leakedAudit = await client.query(`SELECT id FROM public.referral_hierarchy_audit`);
+      expect(leakedAudit.rows.length).toBe(0);
+    });
+
+    // Own user dashboard leaks ZERO PII of downline
+    const rootDash = await getUserReferralDashboard(rootU.userId);
+    const jsonStr = JSON.stringify(rootDash);
+    expect(jsonStr).not.toContain("Export Child Beta");
+    expect(jsonStr).not.toContain(childU.email);
+    expect(jsonStr).not.toContain("Export Grandchild Gamma");
+    expect(jsonStr).not.toContain(grandChildU.email);
+
+    // Scenario 11: Exported CSV & Excel reports match exact database records
+    const csvExport = await exportAdminHierarchyReport(
+      { search: "Export " },
+      "csv",
+      { userId: admin.userId, role: "super_admin", ipAddress: "127.0.0.1" }
+    );
+    const exportedUserIds = csvExport.rows.map((r) => r.user_id);
+    expect(exportedUserIds).toContain(rootU.userId);
+    expect(exportedUserIds).toContain(childU.userId);
+    expect(exportedUserIds).toContain(grandChildU.userId);
+
+    const csvText = csvExport.buffer.toString("utf8");
+    const csvLines = csvText.trim().split("\n");
+    expect(csvLines.length).toBe(csvExport.rows.length + 1); // header + rows
+    expect(csvText).toContain(rootU.email);
+    expect(csvText).toContain(childU.email);
+    expect(csvText).toContain(grandChildU.email);
+
+    const xlsxExport = await exportAdminHierarchyReport(
+      { search: "Export " },
+      "xlsx",
+      { userId: admin.userId, role: "super_admin", ipAddress: "127.0.0.1" }
+    );
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(xlsxExport.buffer as unknown as ArrayBuffer);
+    const sheet = wb.getWorksheet("REFERRAL_HIERARCHY");
+    expect(sheet).toBeDefined();
+    expect(sheet!.rowCount).toBe(xlsxExport.rows.length + 1);
+    const excelEmails: string[] = [];
+    sheet!.eachRow((row, rowIdx) => {
+      if (rowIdx > 1) excelEmails.push(String(row.getCell(4).value));
+    });
+    expect(excelEmails).toContain(rootU.email);
+    expect(excelEmails).toContain(childU.email);
+    expect(excelEmails).toContain(grandChildU.email);
+  });
+});

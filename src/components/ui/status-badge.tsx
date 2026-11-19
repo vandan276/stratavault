@@ -13,6 +13,8 @@ const VERIFIED_STATUSES = new Set([
   "resolved_clear",
   "allowed",
   "healthy",
+  "qualified",
+  "eligible",
 ]);
 
 const FAILED_STATUSES = new Set([
@@ -30,6 +32,7 @@ const FAILED_STATUSES = new Set([
   "expired",
   "down",
   "reorged",
+  "ineligible",
 ]);
 
 const WARNING_STATUSES = new Set([
@@ -53,6 +56,9 @@ const WARNING_STATUSES = new Set([
   "degraded",
   "unconfigured",
   "broadcasted",
+  "partially qualified",
+  "not qualified",
+  "unqualified",
 ]);
 
 export function StatusBadge({ status }: { status: string }) {

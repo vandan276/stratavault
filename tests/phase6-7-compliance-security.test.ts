@@ -320,6 +320,29 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
     });
     expect(accrued.accruedCount).toBe(1);
 
+    // Matching qualification gate blocks payout until sponsor adds 1 additional eligible direct referral
+    await expect(
+      approveAndCreditReferralReward({
+        rewardId: accrued.rewardIds![0]!,
+        adminUserId: sponsor.userId,
+        decision: "approve_and_credit",
+      })
+    ).rejects.toThrow(/Matching qualification/i);
+
+    const secondDirect = await registerUser(
+      {
+        fullName: "Second Qualifying Direct",
+        email: `second-direct-${crypto.randomUUID()}@example.com`,
+        phoneNumber: "+447700900456",
+        country: "GB",
+        password: "DownlinePassword123!",
+        confirmPassword: "DownlinePassword123!",
+        referralCode: sponsor.referralCode,
+      },
+      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    );
+    await verifyEmailToken(secondDirect.devVerificationToken!);
+
     const creditedReward = await approveAndCreditReferralReward({
       rewardId: accrued.rewardIds![0]!,
       adminUserId: sponsor.userId,

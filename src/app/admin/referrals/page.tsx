@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { Coins, Download, FolderTree } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -92,6 +93,23 @@ export default function AdminReferralsPage() {
     }
   }
 
+  async function downloadHierarchyExport(format: "csv" | "xlsx") {
+    const res = await fetch(`/api/admin/referrals/hierarchy/export?format=${format}`);
+    if (!res.ok) {
+      setError("Unable to export hierarchy report.");
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `royalty7-referral-hierarchy.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -102,16 +120,34 @@ export default function AdminReferralsPage() {
             Proposed rates remain disabled until independent legal and revenue-funding attestation.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" asChild>
-            <a href="/api/admin/reports?kind=referrals&format=csv">
-              <Download className="h-4 w-4" /> Export CSV
-            </a>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            className="bg-blue-700 text-white hover:bg-blue-800 dark:bg-amber-400 dark:text-slate-950"
+            asChild
+          >
+            <Link href="/admin/referrals/hierarchy">
+              <FolderTree className="h-4 w-4" /> Complete Hierarchy
+            </Link>
           </Button>
-          <Button size="sm" variant="secondary" asChild>
-            <a href="/api/admin/reports?kind=referrals&format=xlsx">
-              <Download className="h-4 w-4" /> Export Excel
-            </a>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/admin/referrals/commissions">
+              <Coins className="h-4 w-4" /> Commission Management
+            </Link>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void downloadHierarchyExport("csv")}
+          >
+            <Download className="h-4 w-4" /> Hierarchy CSV
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => void downloadHierarchyExport("xlsx")}
+          >
+            <Download className="h-4 w-4" /> Hierarchy Excel
           </Button>
         </div>
       </div>
