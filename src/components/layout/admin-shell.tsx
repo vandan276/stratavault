@@ -88,7 +88,7 @@ export function AdminShell({
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
                   active
-                    ? "bg-gradient-to-r from-indigo-600/12 via-blue-600/8 to-transparent text-indigo-700 border border-indigo-600/25 shadow-xs dark:from-indigo-500/20 dark:to-transparent dark:text-indigo-200 dark:border-amber-400/25"
+                    ? "bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-600 text-white shadow-md shadow-indigo-600/25 ring-1 ring-amber-400/35"
                     : "text-body hover:bg-subtle hover:text-heading"
                 )}
               >

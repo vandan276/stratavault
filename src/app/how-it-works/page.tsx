@@ -35,19 +35,21 @@ const STEPS = [
 export default function HowItWorksPage() {
   return (
     <PublicShell>
-      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
-        <div className="space-y-3">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+      <section className="royal-hero-canvas border-b border-amber-400/20 text-white">
+        <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-3">
+          <p className="inline-flex items-center gap-1.5 font-royal text-xs font-bold uppercase tracking-widest text-amber-300">
             <Sparkles className="h-3.5 w-3.5" /> Simple Step-by-Step Guide
           </p>
-          <h1 className="font-display text-4xl font-bold text-heading">
-            How Royalty 7 Works
+          <h1 className="font-display text-4xl font-extrabold text-white">
+            How <span className="royalty-gold-text">Royalty 7</span> Works
           </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-body">
+          <p className="max-w-2xl text-base leading-relaxed text-slate-200/90">
             From opening your account to tracking weekday payouts and withdrawals,
             everything on Royalty 7 is built to be fast, clear, and effortless.
           </p>
         </div>
+      </section>
+      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
 
         <div className="space-y-4">
           {STEPS.map((s) => (

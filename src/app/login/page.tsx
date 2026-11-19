@@ -62,9 +62,9 @@ export default function LoginPage() {
 
   return (
     <PublicShell>
-      <div className="fintech-hero-glow min-h-[calc(100vh-10rem)] py-16">
-        <div className="mx-auto flex max-w-md flex-col justify-center px-4 sm:px-6">
-          <Card className="border-t-2 border-t-indigo-600 shadow-xl shadow-indigo-950/10 dark:shadow-indigo-950/40">
+      <div className="royal-hero-canvas min-h-[calc(100vh-10rem)] py-16">
+        <div className="royal-grid-bg mx-auto flex max-w-md flex-col justify-center px-4 sm:px-6">
+          <Card className="border-t-2 border-t-amber-400 shadow-2xl shadow-black/40">
             <CardHeader className="space-y-1.5 text-center">
               <div className="flex justify-center pb-2">
                 <RoyaltyLogo priority className="h-24 w-auto" />

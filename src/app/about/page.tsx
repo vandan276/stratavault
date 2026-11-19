@@ -8,25 +8,29 @@ import { Button } from "@/components/ui/button";
 export default function AboutPage() {
   return (
     <PublicShell>
-      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-12">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+      <section className="royal-hero-canvas border-b border-amber-400/20 text-white">
+        <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <div className="space-y-4 md:max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-50/90 px-3.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
-              <Crown className="h-3.5 w-3.5 text-amber-500" /> About Royalty 7
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/15 px-3.5 py-1 text-xs font-semibold text-amber-300">
+              <Crown className="h-3.5 w-3.5 text-amber-400" />
+              <span className="font-royal tracking-wider">ABOUT ROYALTY 7</span>
             </div>
-            <h1 className="font-display text-4xl font-bold text-heading">
-              Simple, Transparent USDT Investing Built for Everyday Members
+            <h1 className="font-display text-4xl font-extrabold text-white">
+              Simple, Transparent USDT Investing{" "}
+              <span className="royalty-gold-text">Built for Everyday Members</span>
             </h1>
-            <p className="text-base leading-relaxed text-body">
+            <p className="text-base leading-relaxed text-slate-200/90">
               Royalty 7 was created with one clear goal: make digital asset plans easy
               to understand, simple to join, and completely transparent to track—without
               confusing interfaces or hidden balances.
             </p>
           </div>
-          <div className="flex shrink-0 justify-center rounded-2xl border border-indigo-500/20 bg-surface p-6 shadow-lg">
-            <RoyaltyLogo className="h-32 w-auto" />
+          <div className="royal-glass-card flex shrink-0 justify-center rounded-2xl p-6">
+            <RoyaltyLogo forceLight className="h-32 w-auto" />
           </div>
         </div>
+      </section>
+      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-12">
 
         <div className="grid gap-6 md:grid-cols-3">
           {[

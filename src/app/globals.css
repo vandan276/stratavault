@@ -4,28 +4,28 @@
 
 :root {
   color-scheme: light;
-  --sv-canvas: #f6f8fc;
+  --sv-canvas: #eef2fb;
   --sv-surface: #ffffff;
-  --sv-subtle: #eff3fa;
+  --sv-subtle: #e4ecfa;
   --sv-heading: #0a1026;
-  --sv-body: #334155;
-  --sv-muted: #64748b;
-  --sv-border: #e2e8f4;
-  --sv-card-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 14px 32px -18px rgba(37, 99, 235, 0.14);
-  --sv-hero-glow: radial-gradient(75% 60% at 50% 0%, rgba(79, 70, 229, 0.14) 0%, rgba(37, 99, 235, 0.08) 38%, rgba(245, 158, 11, 0.08) 65%, transparent 100%);
+  --sv-body: #2c3852;
+  --sv-muted: #5b6b8a;
+  --sv-border: #d4def3;
+  --sv-card-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 18px 36px -18px rgba(37, 99, 235, 0.16);
+  --sv-hero-glow: radial-gradient(80% 65% at 50% 0%, rgba(79, 70, 229, 0.18) 0%, rgba(37, 99, 235, 0.1) 42%, rgba(245, 158, 11, 0.12) 72%, transparent 100%);
 }
 
 .dark {
   color-scheme: dark;
-  --sv-canvas: #040814;
-  --sv-surface: #0a1226;
-  --sv-subtle: #111d38;
+  --sv-canvas: #040714;
+  --sv-surface: #0a1128;
+  --sv-subtle: #111c3d;
   --sv-heading: #f8fafc;
-  --sv-body: #cbd5e1;
-  --sv-muted: #94a3b8;
-  --sv-border: rgba(148, 163, 184, 0.16);
-  --sv-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 20px 44px -22px rgba(0, 0, 0, 0.8);
-  --sv-hero-glow: radial-gradient(75% 60% at 50% 0%, rgba(79, 70, 229, 0.24) 0%, rgba(37, 99, 235, 0.14) 40%, rgba(245, 158, 11, 0.1) 68%, transparent 100%);
+  --sv-body: #d3ddf2;
+  --sv-muted: #93a4c7;
+  --sv-border: rgba(148, 163, 184, 0.18);
+  --sv-card-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 24px 48px -22px rgba(2, 6, 23, 0.85);
+  --sv-hero-glow: radial-gradient(80% 65% at 50% 0%, rgba(79, 70, 229, 0.3) 0%, rgba(37, 99, 235, 0.18) 42%, rgba(245, 158, 11, 0.14) 72%, transparent 100%);
 }
 
 @theme inline {
@@ -38,6 +38,7 @@
   --color-hairline: var(--sv-border);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  --font-royal: var(--font-royal), Georgia, serif;
   --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -48,7 +49,7 @@ body {
   font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 180ms ease, color 180ms ease;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 h1,
@@ -56,7 +57,12 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+}
+
+.font-royal {
+  font-family: var(--font-royal), Georgia, serif;
+  letter-spacing: 0.06em;
 }
 
 .font-mono-tabular {
@@ -72,47 +78,86 @@ h3,
   background-color: var(--sv-surface);
   border: 1px solid var(--sv-border);
   box-shadow: var(--sv-card-shadow);
-  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
 .fintech-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(99, 102, 241, 0.35);
-  box-shadow: 0 10px 30px -12px rgba(79, 70, 229, 0.22);
+  transform: translateY(-3px);
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 14px 36px -12px rgba(79, 70, 229, 0.28);
 }
 
 .dark .fintech-card-hover:hover {
-  border-color: rgba(251, 191, 36, 0.32);
-  box-shadow: 0 14px 36px -14px rgba(37, 99, 235, 0.35);
+  border-color: rgba(251, 191, 36, 0.4);
+  box-shadow: 0 18px 42px -14px rgba(37, 99, 235, 0.4), 0 0 0 1px rgba(251, 191, 36, 0.14);
 }
 
 .fintech-hero-glow {
   background-image: var(--sv-hero-glow);
 }
 
+/* Always-cinematic royal sapphire + metallic gold backdrop for hero & luxury headers */
+.royal-hero-canvas {
+  background:
+    radial-gradient(620px circle at 12% 18%, rgba(37, 99, 235, 0.32), transparent 60%),
+    radial-gradient(520px circle at 86% 24%, rgba(245, 158, 11, 0.18), transparent 58%),
+    radial-gradient(560px circle at 60% 95%, rgba(124, 58, 237, 0.24), transparent 62%),
+    linear-gradient(145deg, #040818 0%, #0b163f 45%, #161442 80%, #060c22 100%);
+  position: relative;
+}
+
+.royal-glass-card {
+  background: linear-gradient(160deg, rgba(16, 27, 64, 0.85) 0%, rgba(9, 15, 38, 0.92) 100%);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(251, 191, 36, 0.26);
+  box-shadow:
+    0 28px 65px -20px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
 .royal-banner {
-  background: linear-gradient(135deg, #0b1330 0%, #172554 45%, #312e81 85%, #1e1b4b 100%);
+  background:
+    radial-gradient(480px circle at 15% 20%, rgba(251, 191, 36, 0.2), transparent 58%),
+    radial-gradient(520px circle at 85% 80%, rgba(79, 70, 229, 0.35), transparent 60%),
+    linear-gradient(135deg, #070e28 0%, #142257 48%, #281d66 85%, #0d1538 100%);
   position: relative;
 }
 
 .royal-grid-bg {
-  background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
-.dark .royal-grid-bg {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-}
-
 .royalty-accent {
-  background-image: linear-gradient(120deg, #4f46e5 0%, #2563eb 52%, #d97706 100%);
+  background-image: linear-gradient(120deg, #4f46e5 0%, #2563eb 50%, #d97706 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .dark .royalty-accent {
-  background-image: linear-gradient(120deg, #818cf8 0%, #60a5fa 52%, #fbbf24 100%);
+  background-image: linear-gradient(120deg, #93c5fd 0%, #818cf8 45%, #fbbf24 100%);
+}
+
+.royalty-gold-text {
+  background-image: linear-gradient(120deg, #fef08a 0%, #fbbf24 42%, #f59e0b 70%, #fde68a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes r7-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.r7-float {
+  animation: r7-float 4.5s ease-in-out infinite;
 }
 
 @keyframes r7-splash-pop {

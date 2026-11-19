@@ -47,16 +47,20 @@ export default function ContactPage() {
 
   return (
     <PublicShell>
-      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mb-8 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+      <section className="royal-hero-canvas border-b border-amber-400/20 text-white">
+        <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-2">
+          <p className="font-royal text-xs font-bold uppercase tracking-widest text-amber-300">
             Help &amp; Support
           </p>
-          <h1 className="font-display text-4xl font-bold text-heading">Contact Us</h1>
-          <p className="text-sm text-muted">
+          <h1 className="font-display text-4xl font-extrabold text-white">
+            Contact <span className="royalty-gold-text">Royalty 7</span>
+          </h1>
+          <p className="text-sm text-slate-200/90">
             Have a question about deposits, investment plans, or your account? Send us a message anytime.
           </p>
         </div>
+      </section>
+      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
 
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="space-y-4">

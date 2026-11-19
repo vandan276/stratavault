@@ -1,26 +1,33 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import { Cinzel, JetBrains_Mono, Manrope, Outfit } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SplashScreen } from "@/components/layout/splash-screen";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const manrope = Manrope({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-body",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const outfit = Outfit({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-heading",
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const cinzel = Cinzel({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["600", "700", "800"],
+  variable: "--font-royal",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-code",
   display: "swap",
 });
@@ -37,10 +44,8 @@ export const metadata: Metadata = {
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var saved = localStorage.getItem('sv-theme');
-    var theme = saved === 'light' || saved === 'dark'
-      ? saved
-      : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    var saved = localStorage.getItem('r7-theme');
+    var theme = saved === 'light' ? 'light' : 'dark';
     document.documentElement.classList.toggle('dark', theme === 'dark');
   } catch (e) {
     document.documentElement.classList.add('dark');
@@ -57,12 +62,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}
+      className={`dark ${manrope.variable} ${outfit.variable} ${cinzel.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-canvas text-heading antialiased selection:bg-blue-500/25 selection:text-heading">
+      <body className="min-h-screen bg-canvas text-heading antialiased selection:bg-amber-400/25 selection:text-heading">
         <ThemeProvider>
           <SplashScreen />
           {children}

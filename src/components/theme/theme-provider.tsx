@@ -40,7 +40,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.toggle("dark", next === "dark");
     }
     try {
-      localStorage.setItem("sv-theme", next);
+      localStorage.setItem("r7-theme", next);
     } catch {
       // ignore storage errors
     }

@@ -89,9 +89,9 @@ function RegisterFormContent() {
   }
 
   return (
-    <div className="fintech-hero-glow py-14">
+    <div className="royal-hero-canvas min-h-[calc(100vh-10rem)] py-14">
       <div className="mx-auto max-w-xl px-4 sm:px-6">
-        <Card className="border-t-2 border-t-indigo-600 shadow-xl shadow-indigo-950/10 dark:shadow-indigo-950/40">
+        <Card className="border-t-2 border-t-amber-400 shadow-2xl shadow-black/40">
           <CardHeader className="text-center">
             <div className="flex justify-center pb-2">
               <RoyaltyLogo priority className="h-24 w-auto" />

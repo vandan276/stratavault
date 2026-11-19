@@ -13,26 +13,29 @@ export default async function ReferralProgrammePage() {
 
   return (
     <PublicShell>
-      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
-        <div className="space-y-4">
+      <section className="royal-hero-canvas border-b border-amber-400/20 text-white">
+        <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-50/90 px-3.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
-              <Crown className="h-3.5 w-3.5 text-amber-500" /> Refer &amp; Earn
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3.5 py-1 text-xs font-semibold text-amber-300">
+              <Crown className="h-3.5 w-3.5 text-amber-400" />
+              <span className="font-royal tracking-wider">REFER &amp; EARN</span>
             </span>
             <Badge variant={referralProgramActive ? "verified" : "violet"}>
               {referralProgramActive ? "Active Rewards Live" : "7-Level Program"}
             </Badge>
           </div>
-          <h1 className="font-display text-4xl font-bold text-heading">
-            Build Your 7-Level Team &amp; Earn Extra USDT
+          <h1 className="font-display text-4xl font-extrabold text-white">
+            Build Your <span className="royalty-gold-text">7-Level Team</span> &amp; Earn Extra USDT
           </h1>
-          <p className="max-w-3xl text-base leading-relaxed text-body">
+          <p className="max-w-3xl text-base leading-relaxed text-slate-200/90">
             Share your personal Royalty 7 invite link with friends and partners.
             As your community grows across up to 7 levels, your referral rewards
             go straight into your dedicated{" "}
-            <strong className="font-semibold text-heading">Referral Wallet</strong>.
+            <strong className="font-semibold text-amber-300">Referral Wallet</strong>.
           </p>
         </div>
+      </section>
+      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
 
         {activeReferralLevels.length > 0 && (
           <Card className="border-indigo-500/25 bg-gradient-to-br from-indigo-50/60 via-surface to-amber-50/30 dark:from-indigo-950/35 dark:to-amber-950/15">

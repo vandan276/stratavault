@@ -1,9 +1,15 @@
 import Image from "next/image";
 
-export function BrandMark({ subtitle = "Invest • Earn • Grow" }: { subtitle?: string }) {
+export function BrandMark({
+  subtitle = "Invest • Earn • Grow",
+  inverted = false,
+}: {
+  subtitle?: string;
+  inverted?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-500/25 bg-white/95 p-1 shadow-sm ring-1 ring-amber-400/35 dark:border-amber-400/30 dark:bg-slate-900/95">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-gradient-to-br from-slate-900 to-indigo-950 p-1 shadow-md shadow-indigo-950/20 ring-1 ring-indigo-500/30">
         <Image
           src="/royalty7-mark.png"
           alt="Royalty 7 Emblem"
@@ -14,10 +20,18 @@ export function BrandMark({ subtitle = "Invest • Earn • Grow" }: { subtitle?
         />
       </div>
       <div className="flex flex-col leading-tight">
-        <span className="font-display text-sm font-bold tracking-wider text-heading">
-          ROYALTY <span className="text-amber-600 dark:text-amber-400">7</span>
+        <span
+          className={`font-royal text-sm font-bold tracking-wider ${
+            inverted ? "text-white" : "text-heading"
+          }`}
+        >
+          ROYALTY <span className="text-amber-500 dark:text-amber-400">7</span>
         </span>
-        <span className="text-[10px] font-medium uppercase tracking-widest text-muted">
+        <span
+          className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${
+            inverted ? "text-slate-300" : "text-muted"
+          }`}
+        >
           {subtitle}
         </span>
       </div>
@@ -28,10 +42,25 @@ export function BrandMark({ subtitle = "Invest • Earn • Grow" }: { subtitle?
 export function RoyaltyLogo({
   className = "h-24 w-auto",
   priority = false,
+  forceLight = false,
 }: {
   className?: string;
   priority?: boolean;
+  forceLight?: boolean;
 }) {
+  if (forceLight) {
+    return (
+      <Image
+        src="/royalty7-logo-light.png"
+        alt="Royalty 7 — Invest • Earn • Grow"
+        width={1006}
+        height={759}
+        priority={priority}
+        className={`object-contain ${className}`}
+      />
+    );
+  }
+
   return (
     <>
       <Image

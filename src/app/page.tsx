@@ -53,144 +53,164 @@ export default async function HomePage() {
 
   return (
     <PublicShell>
-      {/* 1. Flagship Hero Section */}
-      <section className="relative overflow-hidden border-b border-hairline fintech-hero-glow royal-grid-bg">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/45 bg-amber-50/90 px-4 py-1.5 text-xs font-semibold text-amber-800 shadow-xs dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
-                <Crown className="h-3.5 w-3.5 text-amber-500" />
-                <span>ROYALTY 7 · INVEST • EARN • GROW</span>
-              </div>
+      {/* 1. Cinematic Royal Sapphire & Metallic Gold Hero */}
+      <section className="royal-hero-canvas overflow-hidden border-b border-amber-400/20 text-white">
+        <div className="royal-grid-bg">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+            <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+              <div className="space-y-6 lg:col-span-7">
+                <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/12 px-4 py-1.5 text-xs font-semibold text-amber-300 shadow-sm backdrop-blur-md">
+                  <Crown className="h-3.5 w-3.5 text-amber-400" />
+                  <span className="font-royal tracking-widest">ROYALTY 7 · INVEST • EARN • GROW</span>
+                </div>
 
-              <h1 className="font-display text-4xl font-bold tracking-tight text-heading sm:text-5xl lg:text-[3.6rem] lg:leading-[1.06]">
-                Grow Your USDT with{" "}
-                <span className="royalty-accent">Clarity &amp; Control</span>
-              </h1>
+                <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.85rem] lg:leading-[1.04]">
+                  Grow Your USDT with{" "}
+                  <span className="royalty-gold-text">Royal Clarity</span> &amp; Control
+                </h1>
 
-              <p className="max-w-2xl text-base leading-relaxed text-body sm:text-lg">
-                Deposit USDT easily via BEP20 or TRC20, activate structured plans in
-                one click, track weekday ROI in your dedicated{" "}
-                <strong className="font-semibold text-heading">ROI Wallet</strong>, and
-                build a 7-level income stream in your{" "}
-                <strong className="font-semibold text-heading">Referral Wallet</strong>.
-              </p>
+                <p className="max-w-2xl text-base leading-relaxed text-slate-200/90 sm:text-lg">
+                  Deposit USDT effortlessly via BEP20 or TRC20, activate structured
+                  plans in one click, track Mon–Fri returns in your dedicated{" "}
+                  <strong className="font-semibold text-amber-300">ROI Wallet</strong>,
+                  and build a 7-level income stream in your{" "}
+                  <strong className="font-semibold text-sky-300">Referral Wallet</strong>.
+                </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Button size="lg" className="ring-1 ring-amber-400/40" asChild>
-                  <Link href="/register">
-                    Create Free Account
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-                <Button size="lg" variant="outline" asChild>
-                  <Link href="/products">View Investment Plans</Link>
-                </Button>
-                <Button size="lg" variant="ghost" asChild>
-                  <Link href="/how-it-works">How It Works</Link>
-                </Button>
-              </div>
-
-              {/* Quick Highlights Strip */}
-              <div className="grid grid-cols-2 gap-3 pt-4 sm:grid-cols-4">
-                {[
-                  { icon: Zap, text: "Instant Plan Start" },
-                  { icon: CalendarDays, text: "Mon–Fri Payouts" },
-                  { icon: Wallet, text: "ROI + Referral Wallets" },
-                  { icon: Users, text: "7-Level Team Rewards" },
-                ].map((pill) => (
-                  <div
-                    key={pill.text}
-                    className="flex items-center gap-2 rounded-xl border border-hairline bg-surface/85 px-3 py-2.5 text-xs font-medium text-heading shadow-xs backdrop-blur-sm"
+                <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                  <Button size="lg" variant="gold" asChild>
+                    <Link href="/register">
+                      Create Free Account
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="border-white/25 bg-white/10 text-white hover:border-amber-400/50 hover:bg-white/15 hover:text-white"
+                    asChild
                   >
-                    <pill.icon className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-amber-400" />
-                    <span>{pill.text}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+                    <Link href="/products">Explore Plans</Link>
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="ghost"
+                    className="text-slate-200 hover:bg-white/10 hover:text-white"
+                    asChild
+                  >
+                    <Link href="/how-it-works">How It Works</Link>
+                  </Button>
+                </div>
 
-            {/* Executive Brand Showcase Card */}
-            <div className="lg:col-span-5">
-              <Card className="overflow-hidden border-indigo-500/25 shadow-xl shadow-indigo-950/10 dark:border-amber-400/20 dark:shadow-indigo-950/50">
-                <CardHeader className="border-b border-hairline bg-gradient-to-br from-indigo-50/90 via-surface to-amber-50/50 pb-5 dark:from-indigo-950/60 dark:via-surface dark:to-amber-950/20">
-                  <div className="mb-4 flex justify-center border-b border-hairline/70 pb-5">
-                    <RoyaltyLogo priority className="h-32 w-auto sm:h-36 drop-shadow-md" />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-amber-300">
-                      Built for Simple Growth
-                    </span>
-                    <Badge variant="verified">Live Platform</Badge>
-                  </div>
-                  <CardTitle className="pt-1 text-lg">
-                    Everything You Need in One Dashboard
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="divide-y divide-hairline pt-2 text-sm">
+                {/* Luminous Quick Highlights */}
+                <div className="grid grid-cols-2 gap-3 pt-4 sm:grid-cols-4">
                   {[
-                    {
-                      icon: Wallet,
-                      color: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-                      label: "Dual Earnings Wallets",
-                      value: "ROI Wallet + Referral Wallet",
-                      sub: "Keep plan payouts & team bonuses neatly separated",
-                    },
-                    {
-                      icon: Zap,
-                      color: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-400",
-                      label: "Self-Service Investing",
-                      value: "Instant Plan Activation",
-                      sub: "Activate any open plan immediately—no waiting",
-                    },
-                    {
-                      icon: Network,
-                      color: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-                      label: "Fast USDT Transfers",
-                      value: "BEP20 & TRC20 Supported",
-                      sub: "Live QR codes & automatic confirmation updates",
-                    },
-                    {
-                      icon: ShieldCheck,
-                      color: "bg-blue-500/12 text-blue-600 dark:text-blue-400",
-                      label: "Full Transparency",
-                      value: "100% Live Activity History",
-                      sub: "Every deposit, payout & withdrawal tracked cleanly",
-                    },
-                  ].map((item) => (
-                    <div key={item.label} className="flex items-start gap-3.5 py-3.5">
-                      <div className={`mt-0.5 rounded-xl p-2.5 ${item.color}`}>
-                        <item.icon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                          {item.label}
-                        </p>
-                        <p className="font-semibold text-heading">{item.value}</p>
-                        <p className="text-xs text-muted">{item.sub}</p>
-                      </div>
+                    { icon: Zap, text: "Instant Plan Start" },
+                    { icon: CalendarDays, text: "Mon–Fri Payouts" },
+                    { icon: Wallet, text: "ROI + Referral Wallets" },
+                    { icon: Users, text: "7-Level Team Rewards" },
+                  ].map((pill) => (
+                    <div
+                      key={pill.text}
+                      className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-3 py-2.5 text-xs font-medium text-slate-100 backdrop-blur-md"
+                    >
+                      <pill.icon className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      <span>{pill.text}</span>
                     </div>
                   ))}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
+
+              {/* Luxury Frosted Sapphire & Gold Showcase Card */}
+              <div className="lg:col-span-5">
+                <div className="royal-glass-card overflow-hidden rounded-3xl">
+                  <div className="border-b border-white/10 bg-gradient-to-br from-indigo-500/20 via-transparent to-amber-500/15 px-6 pt-7 pb-5">
+                    <div className="r7-float mb-4 flex justify-center border-b border-white/10 pb-5">
+                      <RoyaltyLogo
+                        forceLight
+                        priority
+                        className="h-32 w-auto sm:h-36 drop-shadow-[0_12px_32px_rgba(251,191,36,0.28)]"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-royal text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                        All-In-One Member Portal
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Live Now
+                      </span>
+                    </div>
+                    <h2 className="font-display pt-1.5 text-lg font-bold text-white">
+                      Everything Built for Effortless Growth
+                    </h2>
+                  </div>
+
+                  <div className="divide-y divide-white/10 px-6 py-2 text-sm">
+                    {[
+                      {
+                        icon: Wallet,
+                        color: "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30",
+                        label: "Dual Wallets",
+                        value: "ROI Wallet + Referral Wallet",
+                        sub: "Keep plan returns & team bonuses neatly separate",
+                      },
+                      {
+                        icon: Zap,
+                        color: "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/30",
+                        label: "Self-Service Investing",
+                        value: "Instant Plan Activation",
+                        sub: "Start any active plan immediately—zero waiting",
+                      },
+                      {
+                        icon: Network,
+                        color: "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/30",
+                        label: "Fast USDT Transfers",
+                        value: "BEP20 & TRC20 Supported",
+                        sub: "Live QR codes & automatic confirmation tracking",
+                      },
+                      {
+                        icon: ShieldCheck,
+                        color: "bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30",
+                        label: "Crystal Clear Records",
+                        value: "100% Live Activity History",
+                        sub: "Track every deposit, credit & withdrawal live",
+                      },
+                    ].map((item) => (
+                      <div key={item.label} className="flex items-start gap-3.5 py-3.5">
+                        <div className={`mt-0.5 rounded-xl p-2.5 ${item.color}`}>
+                          <item.icon className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                            {item.label}
+                          </p>
+                          <p className="font-semibold text-white">{item.value}</p>
+                          <p className="text-xs text-slate-300/80">{item.sub}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* 2. Why Choose Royalty 7 */}
-      <section className="bg-surface py-20 border-b border-hairline">
+      <section className="py-20 border-b border-hairline">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center space-y-3">
-            <Badge variant="violet" className="px-3 py-1">
-              <Sparkles className="h-3 w-3" /> Why Royalty 7
+            <Badge variant="violet" className="px-3.5 py-1">
+              <Sparkles className="h-3.5 w-3.5" /> Why Choose Royalty 7
             </Badge>
             <h2 className="font-display text-3xl font-bold text-heading sm:text-4xl">
-              Designed to Be Simple, Fast &amp; Crystal Clear
+              Crafted to Feel Simple, Fast &amp;{" "}
+              <span className="royalty-accent">Effortlessly Clear</span>
             </h2>
             <p className="text-sm leading-relaxed text-body sm:text-base">
-              No confusing menus or hidden balances. Royalty 7 gives you a clean,
-              modern experience from your very first deposit.
+              No complicated dashboards or hidden numbers—Royalty 7 gives you a rich,
+              modern experience from your very first USDT deposit.
             </p>
           </div>
 
@@ -198,37 +218,44 @@ export default async function HomePage() {
             {[
               {
                 title: "Two Dedicated Wallets",
-                desc: "Your plan returns arrive in your ROI Wallet and team commissions go into your Referral Wallet—easy to track and withdraw.",
+                desc: "Plan returns credit into your ROI Wallet and team rewards into your Referral Wallet—always organized and ready to withdraw.",
                 icon: Layers,
                 accent: "from-emerald-500 to-teal-600",
+                borderTop: "border-t-emerald-500",
               },
               {
                 title: "One-Click Activation",
-                desc: "Once your USDT is in your wallet, pick a plan and activate immediately—no waiting around for manual approvals.",
+                desc: "Once your USDT arrives, choose any active plan and activate immediately—zero manual waiting or paperwork.",
                 icon: Zap,
                 accent: "from-indigo-500 to-blue-600",
+                borderTop: "border-t-indigo-500",
               },
               {
                 title: "Mon–Fri Schedule",
-                desc: "Clear weekday payout calendars (Monday to Friday, excluding weekends) so you always know what to expect.",
+                desc: "Clean, predictable Monday-to-Friday payout schedules (no weekend accrual) visible right inside your portal.",
                 icon: CalendarDays,
-                accent: "from-amber-500 to-orange-500",
+                accent: "from-amber-400 to-orange-500",
+                borderTop: "border-t-amber-500",
               },
               {
                 title: "Real-Time Tracking",
-                desc: "Every USDT deposit, active plan, daily credit, and payout shows up instantly in your personal transaction timeline.",
+                desc: "Watch every BEP20/TRC20 confirmation, active position, daily payout, and withdrawal update live.",
                 icon: ShieldCheck,
-                accent: "from-violet-500 to-indigo-600",
+                accent: "from-violet-500 to-purple-600",
+                borderTop: "border-t-violet-500",
               },
             ].map((item) => (
-              <Card key={item.title} className="fintech-card-hover">
+              <Card
+                key={item.title}
+                className={`fintech-card-hover border-t-2 ${item.borderTop}`}
+              >
                 <CardHeader className="pb-3">
                   <div
-                    className={`mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} text-white shadow-sm`}
+                    className={`mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${item.accent} text-white shadow-md`}
                   >
                     <item.icon className="h-5 w-5" />
                   </div>
-                  <CardTitle className="text-base">{item.title}</CardTitle>
+                  <CardTitle className="text-lg">{item.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm leading-relaxed text-muted">{item.desc}</p>
@@ -239,19 +266,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. Live Investment Plans */}
-      <section className="py-20 border-b border-hairline">
+      {/* 3. VIP Investment Plans Showcase */}
+      <section className="bg-surface/60 py-20 border-b border-hairline">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+              <p className="font-royal text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
                 Investment Plans
               </p>
-              <h2 className="font-display text-3xl font-bold text-heading">
+              <h2 className="font-display text-3xl font-bold text-heading sm:text-4xl">
                 Active USDT Plans Ready to Start
               </h2>
               <p className="max-w-2xl text-sm text-body">
-                Transparent terms, weekday Mon–Fri schedules, and instant activation straight from your wallet.
+                Clear terms, Mon–Fri payout schedules, and instant self-service activation straight from your wallet.
               </p>
             </div>
             <Button variant="outline" asChild>
@@ -263,81 +290,95 @@ export default async function HomePage() {
 
           <div className="mt-10">
             {approvedProducts.length === 0 ? (
-              <Card className="border-indigo-500/20 bg-gradient-to-br from-surface via-surface to-indigo-50/40 dark:to-indigo-950/20">
-                <CardContent className="flex flex-col items-start justify-between gap-6 p-8 sm:flex-row sm:items-center">
-                  <div className="space-y-2 max-w-2xl">
-                    <Badge variant="violet">Opening Soon</Badge>
-                    <h3 className="font-display text-xl font-bold text-heading">
+              <div className="royal-banner overflow-hidden rounded-3xl border border-amber-400/25 p-8 text-white shadow-xl sm:p-10">
+                <div className="relative flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+                  <div className="max-w-2xl space-y-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">
+                      <Sparkles className="h-3.5 w-3.5" /> Opening Soon
+                    </span>
+                    <h3 className="font-display text-2xl font-bold text-white">
                       Create Your Free Account for Early Access
                     </h3>
-                    <p className="text-sm leading-relaxed text-body">
+                    <p className="text-sm leading-relaxed text-slate-200">
                       Register today to claim your unique Member ID, share your 7-level
                       referral link, and be ready the moment our next USDT plan opens.
                     </p>
                   </div>
-                  <Button size="lg" asChild>
+                  <Button size="lg" variant="gold" asChild>
                     <Link href="/register">
                       Get Started Free <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ) : (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {approvedProducts.map((prod) => (
                   <Card
                     key={prod.id}
-                    className="fintech-card-hover flex flex-col justify-between overflow-hidden border-t-2 border-t-indigo-600"
+                    className="fintech-card-hover flex flex-col justify-between overflow-hidden border-indigo-500/25"
                   >
-                    <CardHeader>
-                      <div className="flex items-center justify-between gap-2">
-                        <Badge variant="verified">Open Now</Badge>
-                        <Badge variant="warning">Mon–Fri Payouts</Badge>
+                    <div>
+                      <div className="bg-gradient-to-r from-[#0b153c] via-[#17255a] to-[#231954] px-6 py-5 text-white">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                            Open Now
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                            Mon–Fri Payouts
+                          </span>
+                        </div>
+                        <h3 className="font-display pt-3 text-xl font-bold text-white">
+                          {prod.name}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-300">
+                          {prod.description}
+                        </p>
                       </div>
-                      <CardTitle className="pt-2 text-xl">{prod.name}</CardTitle>
-                      <CardDescription>{prod.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4 text-sm">
-                      <div className="grid grid-cols-2 gap-3 rounded-xl border border-hairline bg-subtle/60 p-3.5">
-                        <div>
-                          <span className="text-[11px] uppercase tracking-wide text-muted">
-                            Minimum
-                          </span>
-                          <p className="font-mono-tabular font-semibold text-heading">
-                            {formatUsdt(prod.minimum_investment)} USDT
-                          </p>
+                      <CardContent className="space-y-4 pt-5 text-sm">
+                        <div className="grid grid-cols-2 gap-3 rounded-xl border border-hairline bg-subtle/70 p-4">
+                          <div>
+                            <span className="text-[11px] uppercase tracking-wide text-muted">
+                              Minimum
+                            </span>
+                            <p className="font-mono-tabular font-bold text-heading">
+                              {formatUsdt(prod.minimum_investment)} USDT
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-[11px] uppercase tracking-wide text-muted">
+                              Maximum
+                            </span>
+                            <p className="font-mono-tabular font-bold text-heading">
+                              {formatUsdt(prod.maximum_investment)} USDT
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-[11px] uppercase tracking-wide text-muted">
+                              Duration
+                            </span>
+                            <p className="font-bold text-heading">
+                              {prod.duration_days} Days
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-[11px] uppercase tracking-wide text-muted">
+                              Schedule
+                            </span>
+                            <p className="font-bold capitalize text-heading">
+                              {prod.distribution_frequency}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <span className="text-[11px] uppercase tracking-wide text-muted">
-                            Maximum
-                          </span>
-                          <p className="font-mono-tabular font-semibold text-heading">
-                            {formatUsdt(prod.maximum_investment)} USDT
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-[11px] uppercase tracking-wide text-muted">
-                            Duration
-                          </span>
-                          <p className="font-semibold text-heading">
-                            {prod.duration_days} Days
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-[11px] uppercase tracking-wide text-muted">
-                            Schedule
-                          </span>
-                          <p className="font-semibold capitalize text-heading">
-                            {prod.distribution_frequency}
-                          </p>
-                        </div>
-                      </div>
-                      <Button className="w-full" asChild>
+                      </CardContent>
+                    </div>
+                    <div className="px-6 pb-6">
+                      <Button size="lg" className="w-full" asChild>
                         <Link href="/dashboard/investments">
                           Start Investing <ArrowRight className="h-4 w-4" />
                         </Link>
                       </Button>
-                    </CardContent>
+                    </div>
                   </Card>
                 ))}
               </div>
@@ -347,10 +388,10 @@ export default async function HomePage() {
       </section>
 
       {/* 4. How It Works — 4 Effortless Steps */}
-      <section className="bg-surface py-20 border-b border-hairline">
+      <section className="py-20 border-b border-hairline">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+            <p className="font-royal text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
               Simple 4-Step Process
             </p>
             <h2 className="font-display text-3xl font-bold text-heading sm:text-4xl">
@@ -384,12 +425,13 @@ export default async function HomePage() {
                 body: "Monitor your ROI Wallet and Referral Wallet anytime and request USDT payouts to your wallet.",
               },
             ].map((item) => (
-              <Card key={item.step} className="fintech-card-hover bg-canvas/60">
+              <Card key={item.step} className="fintech-card-hover relative overflow-hidden">
+                <div className="h-1 w-full bg-gradient-to-r from-indigo-600 via-blue-500 to-amber-400" />
                 <CardHeader className="pb-2">
-                  <span className="inline-flex w-fit items-center rounded-lg bg-indigo-600/10 px-2.5 py-1 font-mono-tabular text-xs font-bold text-indigo-700 dark:bg-amber-400/15 dark:text-amber-300">
+                  <span className="inline-flex w-fit items-center rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 px-3 py-1 font-mono-tabular text-xs font-bold text-white shadow-xs">
                     STEP {item.step}
                   </span>
-                  <CardTitle className="pt-2 text-base">{item.title}</CardTitle>
+                  <CardTitle className="pt-3 text-lg">{item.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm leading-relaxed text-muted">{item.body}</p>
@@ -401,13 +443,13 @@ export default async function HomePage() {
       </section>
 
       {/* 5. Dual Wallets & 7-Level Referral Showcase */}
-      <section className="py-20 border-b border-hairline">
+      <section className="bg-surface/60 py-20 border-b border-hairline">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-2">
-            <Card className="fintech-card-hover overflow-hidden border-emerald-500/25 bg-gradient-to-br from-emerald-50/60 via-surface to-surface dark:from-emerald-950/25">
+            <Card className="fintech-card-hover overflow-hidden border-emerald-500/30 bg-gradient-to-br from-emerald-500/12 via-surface to-surface dark:from-emerald-500/15">
               <CardHeader>
-                <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                  <TrendingUp className="h-5 w-5" />
+                <div className="mb-2 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md">
+                  <TrendingUp className="h-6 w-6" />
                 </div>
                 <CardTitle className="text-2xl">Dedicated ROI Wallet</CardTitle>
                 <CardDescription>
@@ -428,10 +470,10 @@ export default async function HomePage() {
               </CardContent>
             </Card>
 
-            <Card className="fintech-card-hover overflow-hidden border-indigo-500/25 bg-gradient-to-br from-indigo-50/70 via-surface to-amber-50/30 dark:from-indigo-950/35 dark:to-amber-950/10">
+            <Card className="fintech-card-hover overflow-hidden border-amber-500/30 bg-gradient-to-br from-indigo-500/12 via-surface to-amber-500/12 dark:from-indigo-500/20 dark:to-amber-500/12">
               <CardHeader>
-                <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-amber-500 text-white shadow-sm">
-                  <Award className="h-5 w-5" />
+                <div className="mb-2 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-blue-600 to-amber-500 text-white shadow-md">
+                  <Award className="h-6 w-6" />
                 </div>
                 <CardTitle className="text-2xl">7-Level Referral Wallet</CardTitle>
                 <CardDescription>
@@ -446,7 +488,7 @@ export default async function HomePage() {
                 {activeReferralLevels.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {activeReferralLevels.map((lvl) => (
-                      <Badge key={lvl.level} variant="violet" className="font-mono-tabular">
+                      <Badge key={lvl.level} variant="warning" className="font-mono-tabular">
                         L{lvl.level}: {Number(lvl.approved_percentage)}%
                       </Badge>
                     ))}
@@ -464,10 +506,10 @@ export default async function HomePage() {
       </section>
 
       {/* 6. Fast USDT Settlement Networks */}
-      <section className="bg-surface py-20 border-b border-hairline">
+      <section className="py-20 border-b border-hairline">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+            <p className="font-royal text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
               Fast Crypto Payments
             </p>
             <h2 className="font-display text-3xl font-bold text-heading">
@@ -479,11 +521,13 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <Card className="fintech-card-hover">
+            <Card className="fintech-card-hover border-t-2 border-t-amber-500">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <Network className="h-5 w-5 text-amber-500" />
+                    <div className="rounded-xl bg-amber-500/15 p-2 text-amber-500">
+                      <Network className="h-5 w-5" />
+                    </div>
                     <CardTitle>{networks?.BEP20.name ?? "BNB Smart Chain (BEP20)"}</CardTitle>
                   </div>
                   <Badge variant="verified">Active</Badge>
@@ -506,11 +550,13 @@ export default async function HomePage() {
               </CardContent>
             </Card>
 
-            <Card className="fintech-card-hover">
+            <Card className="fintech-card-hover border-t-2 border-t-rose-500">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <Network className="h-5 w-5 text-red-500" />
+                    <div className="rounded-xl bg-rose-500/15 p-2 text-rose-500">
+                      <Network className="h-5 w-5" />
+                    </div>
                     <CardTitle>{networks?.TRC20.name ?? "TRON Network (TRC20)"}</CardTitle>
                   </div>
                   <Badge variant="verified">Active</Badge>
@@ -537,10 +583,10 @@ export default async function HomePage() {
       </section>
 
       {/* 7. Frequently Asked Questions */}
-      <section className="py-20 border-b border-hairline">
+      <section className="bg-surface/60 py-20 border-b border-hairline">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="text-center space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+            <p className="font-royal text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
               Questions &amp; Answers
             </p>
             <h2 className="font-display text-3xl font-bold text-heading">
@@ -548,12 +594,12 @@ export default async function HomePage() {
             </h2>
           </div>
 
-          <div className="mt-10 divide-y divide-hairline rounded-2xl border border-hairline bg-surface shadow-sm">
+          <div className="mt-10 divide-y divide-hairline rounded-2xl border border-hairline bg-surface shadow-md">
             {FAQS.map((item, idx) => (
               <details key={item.q} open={idx === 0} className="group p-6">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-semibold text-heading">
                   <span>{item.q}</span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-open:rotate-180" />
                 </summary>
                 <p className="mt-3 text-sm leading-relaxed text-body">{item.a}</p>
               </details>
@@ -565,27 +611,20 @@ export default async function HomePage() {
       {/* 8. Bottom Conversion Banner */}
       <section className="py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="royal-banner overflow-hidden rounded-3xl border border-indigo-400/25 px-6 py-12 text-center shadow-2xl sm:px-12 sm:py-16">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "radial-gradient(500px circle at 20% 20%, rgba(251, 191, 36, 0.16), transparent 60%), radial-gradient(500px circle at 80% 80%, rgba(99, 102, 241, 0.28), transparent 60%)",
-              }}
-            />
+          <div className="royal-banner overflow-hidden rounded-3xl border border-amber-400/30 px-6 py-14 text-center shadow-2xl sm:px-12 sm:py-16">
             <div className="relative mx-auto max-w-2xl space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-3.5 py-1 text-xs font-semibold text-amber-300">
-                <Crown className="h-3.5 w-3.5" /> Join Royalty 7 Today
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/15 px-4 py-1 text-xs font-semibold text-amber-300">
+                <Crown className="h-3.5 w-3.5" />
+                <span className="font-royal tracking-wider">JOIN ROYALTY 7 TODAY</span>
               </div>
-              <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                Ready to Invest, Earn &amp; Grow?
+              <h2 className="font-display text-3xl font-extrabold text-white sm:text-4xl">
+                Ready to <span className="royalty-gold-text">Invest, Earn &amp; Grow</span>?
               </h2>
               <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
                 Create your free Royalty 7 account in under a minute, unlock your dual
                 ROI &amp; Referral wallets, and get started with USDT on BEP20 or TRC20.
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
                 <Button size="lg" variant="gold" asChild>
                   <Link href="/register">
                     Create Free Account <ArrowRight className="h-4 w-4" />

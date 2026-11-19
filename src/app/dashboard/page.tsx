@@ -100,35 +100,48 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-indigo-600/10 via-surface to-amber-500/10 p-5 shadow-sm dark:from-indigo-950/50 dark:via-surface dark:to-amber-950/20">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3.5">
-            <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-white/95 p-1.5 shadow-sm ring-1 ring-amber-400/35 dark:bg-slate-900/95 sm:flex">
+      <div className="royal-banner overflow-hidden rounded-3xl border border-amber-400/25 p-6 text-white shadow-xl">
+        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-slate-950/70 p-2 shadow-lg ring-1 ring-white/15 sm:flex">
               <Image
                 src="/royalty7-mark.png"
                 alt="Royalty 7"
-                width={44}
-                height={44}
-                className="h-9 w-9 object-contain"
+                width={48}
+                height={48}
+                className="h-10 w-10 object-contain"
               />
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold text-heading">
+              <p className="font-royal text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                Royalty 7 Member Portal
+              </p>
+              <h1 className="font-display mt-0.5 text-2xl font-extrabold text-white sm:text-3xl">
                 Welcome back, {session.fullName}
               </h1>
-              <p className="text-sm text-muted">
-                Here&apos;s your live Royalty 7 summary across your Main, ROI, and Referral wallets.
+              <p className="mt-0.5 text-sm text-slate-200/90">
+                Live summary across your Main, ROI, and Referral USDT wallets.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <Button size="sm" asChild>
-              <Link href="/dashboard/deposit">Deposit USDT</Link>
-            </Button>
             <Button size="sm" variant="gold" asChild>
               <Link href="/dashboard/investments">Invest Now</Link>
             </Button>
-            <Button size="sm" variant="outline" asChild>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              asChild
+            >
+              <Link href="/dashboard/deposit">Deposit USDT</Link>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              asChild
+            >
               <Link href="/dashboard/withdraw">Withdraw</Link>
             </Button>
           </div>
@@ -155,21 +168,34 @@ export default async function DashboardOverviewPage() {
       {/* Symmetrical 4 + 3 KPI Card Grid */}
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {primaryCards.map((m) => (
-            <Card key={m.label} className="fintech-card-hover">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                  {m.label}
-                </span>
-                <m.icon className={`h-4 w-4 ${m.accent}`} />
-              </CardHeader>
-              <CardContent>
-                <p className="font-mono-tabular text-xl font-bold text-heading">
-                  {m.value}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
+          {primaryCards.map((m, idx) => {
+            const topBorders = [
+              "border-t-2 border-t-blue-500",
+              "border-t-2 border-t-emerald-500",
+              "border-t-2 border-t-indigo-500",
+              "border-t-2 border-t-amber-500",
+            ];
+            return (
+              <Card
+                key={m.label}
+                className={`fintech-card-hover ${topBorders[idx % topBorders.length]}`}
+              >
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    {m.label}
+                  </span>
+                  <div className="rounded-lg bg-subtle p-1.5">
+                    <m.icon className={`h-4 w-4 ${m.accent}`} />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="font-mono-tabular text-xl font-bold text-heading">
+                    {m.value}
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
