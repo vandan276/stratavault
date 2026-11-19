@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ZodError } from "zod";
 import { validateCsrfOrigin } from "@/lib/security/csrf";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
@@ -16,14 +17,37 @@ export class AppError extends Error {
   }
 }
 
+function sanitizeIp(raw: string): string | null {
+  let candidate = raw.trim();
+  if (!candidate) return null;
+  // Strip IPv4 port if present (e.g., "1.2.3.4:56789")
+  if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(candidate)) {
+    candidate = candidate.split(":")[0]!;
+  }
+  // Strip brackets on IPv6 (e.g., "[::1]:1234")
+  if (candidate.startsWith("[")) {
+    const end = candidate.indexOf("]");
+    if (end > 1) candidate = candidate.slice(1, end);
+  }
+  // Basic IPv4 / IPv6 sanity check so PostgreSQL ::inet never rejects malformed proxy headers
+  if (/^[0-9a-fA-F:.]+$/.test(candidate) && candidate.length <= 45) {
+    return candidate;
+  }
+  return null;
+}
+
 export function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const first = forwarded.split(",")[0];
+    const clean = first ? sanitizeIp(first) : null;
+    if (clean) return clean;
   }
   const realIp = req.headers.get("x-real-ip");
-  if (realIp) return realIp.trim();
+  if (realIp) {
+    const clean = sanitizeIp(realIp);
+    if (clean) return clean;
+  }
   return "127.0.0.1";
 }
 
@@ -74,6 +98,49 @@ export function handleApiError(err: unknown): NextResponse {
         ...(err.details ? { details: err.details } : {}),
       },
       { status: err.statusCode }
+    );
+  }
+
+  // Handle Zod schema validation errors cleanly as HTTP 400 with readable field messages
+  if (
+    err instanceof ZodError ||
+    (typeof err === "object" &&
+      err !== null &&
+      "name" in err &&
+      (err as { name?: string }).name === "ZodError" &&
+      "issues" in err &&
+      Array.isArray((err as { issues?: unknown[] }).issues))
+  ) {
+    const issues = (err as ZodError).issues;
+    const messages = issues.map((issue) => {
+      const field = issue.path.length > 0 ? String(issue.path[issue.path.length - 1]) : "";
+      if (issue.message && !issue.message.startsWith("String must") && !issue.message.startsWith("Invalid")) {
+        return issue.message;
+      }
+      if (field) {
+        const label = field
+          .replace(/([A-Z])/g, " $1")
+          .replace(/_/g, " ")
+          .replace(/^./, (c) => c.toUpperCase())
+          .trim();
+        return `${label}: ${issue.message}`;
+      }
+      return issue.message || "Invalid input.";
+    });
+    return NextResponse.json(
+      {
+        error: messages.join(" "),
+        code: "VALIDATION_ERROR",
+        details: issues.map((i) => ({ path: i.path, message: i.message })),
+      },
+      { status: 400 }
+    );
+  }
+
+  if (err instanceof SyntaxError) {
+    return NextResponse.json(
+      { error: "Invalid request format.", code: "INVALID_JSON" },
+      { status: 400 }
     );
   }
 
