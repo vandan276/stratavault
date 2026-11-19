@@ -3,7 +3,6 @@ import { Bricolage_Grotesque, Cinzel, JetBrains_Mono, Manrope } from "next/font/
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SplashScreen } from "@/components/layout/splash-screen";
 import "./globals.css";
-import "./meme.css";
 
 const manrope = Manrope({
   subsets: ["latin"],

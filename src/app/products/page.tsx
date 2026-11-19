@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CheckCircle2, Info, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Info, Zap } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
+import { PageHero } from "@/components/layout/page-hero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,20 +15,13 @@ export default async function ProductsPage() {
 
   return (
     <PublicShell>
-      <section className="royal-hero-canvas border-b border-amber-400/20 text-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-3">
-          <p className="inline-flex items-center gap-1.5 font-royal text-xs font-bold uppercase tracking-widest text-amber-300">
-            <Sparkles className="h-3.5 w-3.5" /> Investment Plans
-          </p>
-          <h1 className="font-display text-4xl font-extrabold text-white">
-            Simple, <span className="royalty-gold-text">Transparent USDT Plans</span>
-          </h1>
-          <p className="max-w-3xl text-base leading-relaxed text-slate-200/90">
-            Choose an open plan, activate immediately with your USDT balance, and
-            track Monday–Friday returns straight inside your ROI Wallet.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        sticker="🔥 INVESTMENT PLANS"
+        stickerBg="bg-emerald-300"
+        title="Simple, Transparent"
+        highlight="USDT Plans"
+        subtitle="Pick an open plan, activate instantly with your USDT balance, and collect Monday–Friday returns in your ROI Wallet."
+      />
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
 
         {approvedProducts.length === 0 ? (

@@ -105,6 +105,10 @@ export default async function HomePage() {
             <div className="relative flex justify-center lg:col-span-5">
               <div className="absolute inset-0 m-auto h-72 w-72 rounded-full bg-gradient-to-tr from-yellow-300 via-pink-300 to-violet-400 opacity-70 blur-3xl dark:opacity-40" />
               <div className="meme-spin-slow absolute inset-0 m-auto h-80 w-80 rounded-full border-4 border-dashed border-[#0a0a14]/20 dark:border-yellow-300/30" />
+              <span className="meme-bounce absolute left-2 top-6 text-5xl" style={{ animationDelay: "0.3s" }}>🪙</span>
+              <span className="meme-bounce absolute right-4 top-1/3 text-4xl" style={{ animationDelay: "1.1s" }}>🚀</span>
+              <span className="meme-bounce absolute bottom-6 left-10 text-4xl" style={{ animationDelay: "0.7s" }}>💰</span>
+              <span className="meme-bounce absolute bottom-2 right-12 text-5xl" style={{ animationDelay: "1.6s" }}>💎</span>
               <div className="meme-bounce relative">
                 <div className="meme-card rounded-[2.5rem] p-8">
                   <RoyaltyLogo priority className="h-52 w-auto sm:h-60" />

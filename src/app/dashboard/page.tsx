@@ -100,7 +100,7 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div className="royal-banner overflow-hidden rounded-3xl border border-amber-400/25 p-6 text-white shadow-xl">
+      <div className="meme-card overflow-hidden bg-violet-600 p-6 text-white dark:bg-violet-700">
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-slate-950/70 p-2 shadow-lg ring-1 ring-white/15 sm:flex">

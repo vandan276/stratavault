@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Award, Crown, Gift, Users, Wallet } from "lucide-react";
+import { ArrowRight, Award, Gift, Users, Wallet } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Badge } from "@/components/ui/badge";
+import { PageHero } from "@/components/layout/page-hero";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPublicSiteData } from "@/lib/data/public-queries";
@@ -9,32 +9,17 @@ import { getPublicSiteData } from "@/lib/data/public-queries";
 export const dynamic = "force-dynamic";
 
 export default async function ReferralProgrammePage() {
-  const { referralProgramActive, activeReferralLevels } = await getPublicSiteData();
+  const { activeReferralLevels } = await getPublicSiteData();
 
   return (
     <PublicShell>
-      <section className="royal-hero-canvas border-b border-amber-400/20 text-white">
-        <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3.5 py-1 text-xs font-semibold text-amber-300">
-              <Crown className="h-3.5 w-3.5 text-amber-400" />
-              <span className="font-royal tracking-wider">REFER &amp; EARN</span>
-            </span>
-            <Badge variant={referralProgramActive ? "verified" : "violet"}>
-              {referralProgramActive ? "Active Rewards Live" : "7-Level Program"}
-            </Badge>
-          </div>
-          <h1 className="font-display text-4xl font-extrabold text-white">
-            Build Your <span className="royalty-gold-text">7-Level Team</span> &amp; Earn Extra USDT
-          </h1>
-          <p className="max-w-3xl text-base leading-relaxed text-slate-200/90">
-            Share your personal Royalty 7 invite link with friends and partners.
-            As your community grows across up to 7 levels, your referral rewards
-            go straight into your dedicated{" "}
-            <strong className="font-semibold text-amber-300">Referral Wallet</strong>.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        sticker="🤝 REFER & EARN"
+        stickerBg="bg-pink-300"
+        title="Build Your 7-Level Team &"
+        highlight="Earn Extra USDT"
+        subtitle="Share your personal invite link. As your community grows across up to 7 levels, rewards land straight in your Referral Wallet."
+      />
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
 
         {activeReferralLevels.length > 0 && (

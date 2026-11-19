@@ -88,7 +88,7 @@ export function PortalShell({
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-600 text-white shadow-md shadow-indigo-600/25 ring-1 ring-amber-400/35"
+                    ? "bg-yellow-300 text-[#0a0a14] font-bold border-2 border-[#0a0a14] shadow-[3px_3px_0_0_#0a0a14]"
                     : "text-body hover:bg-subtle hover:text-heading"
                 )}
               >
