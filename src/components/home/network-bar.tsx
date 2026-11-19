@@ -27,9 +27,9 @@ export function NetworkBar({
   }
 
   return (
-    <div className="meme-card bg-white p-3.5 sm:p-4 dark:bg-[#0d1024]">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
+    <div className="meme-card w-full max-w-full overflow-hidden bg-white p-3 sm:p-4 dark:bg-[#0d1024]">
+      <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setNet("BEP20")}
@@ -52,17 +52,17 @@ export function NetworkBar({
           >
             🔴 TRC20
           </button>
-          <span className="ml-1 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+          <span className="ml-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
             {confs} blocks
           </span>
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border-2 border-hairline bg-subtle px-3 py-1.5">
+        <div className="flex w-full min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full border-2 border-hairline bg-subtle px-3 py-1.5">
           <span className="shrink-0 text-[11px] font-extrabold uppercase text-muted">
             USDT:
           </span>
-          <span className="truncate font-mono-tabular text-xs font-bold text-heading">
+          <span className="min-w-0 flex-1 truncate font-mono-tabular text-[11px] font-bold text-heading sm:text-xs">
             {contract}
           </span>
           <button

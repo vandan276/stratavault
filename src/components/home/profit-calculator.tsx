@@ -36,18 +36,18 @@ export function ProfitCalculator({
   const estTeamBonus = friends * 500 * (l1Pct / 100);
 
   return (
-    <div className="meme-card overflow-hidden bg-white dark:bg-[#0c0e1f]">
+    <div className="meme-card w-full max-w-full overflow-hidden bg-white dark:bg-[#0c0e1f]">
       {/* Top Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#0a0a14] bg-yellow-300 px-5 py-4 text-[#0a0a14] dark:border-amber-400/70">
-        <div className="flex items-center gap-2 font-display text-lg font-extrabold">
-          <Flame className="h-5 w-5" />
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b-2 border-[#0a0a14] bg-yellow-300 px-4 py-3.5 text-[#0a0a14] sm:px-5 sm:py-4 dark:border-amber-400/70">
+        <div className="flex items-center gap-2 font-display text-base font-extrabold sm:text-lg">
+          <Flame className="h-5 w-5 shrink-0" />
           <span>Interactive Estimator</span>
         </div>
-        <div className="inline-flex rounded-full border-2 border-[#0a0a14] bg-white p-0.5 text-xs font-extrabold">
+        <div className="inline-flex rounded-full border-2 border-[#0a0a14] bg-white p-0.5 text-[11px] font-extrabold sm:text-xs">
           <button
             type="button"
             onClick={() => setTab("roi")}
-            className={`cursor-pointer rounded-full px-3.5 py-1.5 transition-all ${
+            className={`cursor-pointer rounded-full px-2.5 py-1.5 transition-all sm:px-3.5 ${
               tab === "roi"
                 ? "bg-violet-600 text-white"
                 : "text-[#0a0a14] hover:bg-slate-100"
@@ -58,7 +58,7 @@ export function ProfitCalculator({
           <button
             type="button"
             onClick={() => setTab("team")}
-            className={`cursor-pointer rounded-full px-3.5 py-1.5 transition-all ${
+            className={`cursor-pointer rounded-full px-2.5 py-1.5 transition-all sm:px-3.5 ${
               tab === "team"
                 ? "bg-violet-600 text-white"
                 : "text-[#0a0a14] hover:bg-slate-100"
@@ -69,7 +69,7 @@ export function ProfitCalculator({
         </div>
       </div>
 
-      <div className="p-6 sm:p-7 space-y-6">
+      <div className="space-y-5 p-4 sm:space-y-6 sm:p-7">
         {tab === "roi" ? (
           <>
             <div className="space-y-3">
@@ -158,18 +158,18 @@ export function ProfitCalculator({
                 <CalendarDays className="h-3.5 w-3.5 text-violet-600 dark:text-yellow-300" />
                 Mon–Fri Active Payout Calendar
               </p>
-              <div className="grid grid-cols-7 gap-1.5 text-center">
+              <div className="grid grid-cols-7 gap-1 text-center sm:gap-1.5">
                 {DAYS.map((d) => (
                   <div
                     key={d.label}
-                    className={`rounded-xl border-2 py-2 text-xs font-extrabold ${
+                    className={`rounded-lg border-2 py-1.5 text-[10px] font-extrabold sm:rounded-xl sm:py-2 sm:text-xs ${
                       d.active
                         ? "border-[#0a0a14] bg-emerald-300 text-[#0a0a14] shadow-[2px_2px_0_0_#0a0a14]"
                         : "border-dashed border-hairline bg-subtle text-muted"
                     }`}
                   >
                     <div>{d.label}</div>
-                    <div className="mt-0.5 text-[10px]">{d.active ? "✓" : "OFF"}</div>
+                    <div className="mt-0.5 text-[9px] sm:text-[10px]">{d.active ? "✓" : "OFF"}</div>
                   </div>
                 ))}
               </div>
