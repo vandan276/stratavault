@@ -260,10 +260,64 @@ h3,
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+@keyframes meme-marquee-rev {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
 .meme-marquee-track {
   display: flex;
   width: max-content;
-  animation: meme-marquee 28s linear infinite;
+  animation: meme-marquee 24s linear infinite;
+}
+.meme-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: meme-marquee-rev 26s linear infinite;
+}
+
+/* Shiny diagonal coin sheen */
+@keyframes r7-sheen {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  45%, 100% { transform: translateX(240%) skewX(-22deg); }
+}
+.r7-coin-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: r7-sheen 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Fat neo-brutal range slider */
+.meme-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed 0%, #facc15 100%);
+  border: 2px solid #0a0a14;
+}
+.meme-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #fde047;
+  border: 3px solid #0a0a14;
+  box-shadow: 2px 2px 0 0 #0a0a14;
+  cursor: pointer;
+}
+.meme-slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #fde047;
+  border: 3px solid #0a0a14;
+  box-shadow: 2px 2px 0 0 #0a0a14;
+  cursor: pointer;
 }
 
 /* Bouncy float & wiggle */

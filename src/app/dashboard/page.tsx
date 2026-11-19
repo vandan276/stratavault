@@ -169,27 +169,27 @@ export default async function DashboardOverviewPage() {
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {primaryCards.map((m, idx) => {
-            const topBorders = [
-              "border-t-2 border-t-blue-500",
-              "border-t-2 border-t-emerald-500",
-              "border-t-2 border-t-indigo-500",
-              "border-t-2 border-t-amber-500",
+            const tileBg = [
+              "bg-yellow-200 text-[#0a0a14] dark:bg-[#1b180b] dark:text-white",
+              "bg-emerald-200 text-[#0a0a14] dark:bg-[#0b211a] dark:text-white",
+              "bg-sky-200 text-[#0a0a14] dark:bg-[#0d1b33] dark:text-white",
+              "bg-pink-200 text-[#0a0a14] dark:bg-[#241022] dark:text-white",
             ];
             return (
               <Card
                 key={m.label}
-                className={`fintech-card-hover ${topBorders[idx % topBorders.length]}`}
+                className={`fintech-card-hover ${tileBg[idx % tileBg.length]}`}
               >
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
                     {m.label}
                   </span>
-                  <div className="rounded-lg bg-subtle p-1.5">
+                  <div className="rounded-xl border-2 border-[#0a0a14] bg-white p-1.5 dark:border-amber-400/50 dark:bg-slate-900">
                     <m.icon className={`h-4 w-4 ${m.accent}`} />
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="font-mono-tabular text-xl font-bold text-heading">
+                  <p className="font-mono-tabular text-2xl font-extrabold">
                     {m.value}
                   </p>
                 </CardContent>

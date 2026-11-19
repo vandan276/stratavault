@@ -1,190 +1,413 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Rocket, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, ChevronDown, Rocket, Sparkles } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { RoyaltyLogo } from "@/components/layout/brand-mark";
+import { ProfitCalculator } from "@/components/home/profit-calculator";
+import { NetworkBar } from "@/components/home/network-bar";
 import { getPublicSiteData } from "@/lib/data/public-queries";
 import { formatUsdt } from "@/lib/math/decimal";
 
 export const dynamic = "force-dynamic";
 
-const TICKER = [
+const TICKER_TOP = [
   "👑 ROYALTY 7",
   "💰 INVEST",
   "📈 EARN",
   "🚀 GROW",
   "⚡ INSTANT PLAN START",
   "🗓️ MON–FRI PAYOUTS",
-  "🪙 USDT BEP20 + TRC20",
-  "🤝 7-LEVEL REWARDS",
   "💎 ROI WALLET",
+];
+
+const TICKER_BOTTOM = [
+  "🪙 USDT BEP20 LIVE",
+  "⚡ USDT TRC20 LIVE",
+  "🤝 7-LEVEL TEAM BONUS",
   "🎁 REFERRAL WALLET",
+  "🔥 ZERO WAITING",
+  "✨ 100% LIVE TRACKING",
 ];
 
 const FAQS = [
   {
     q: "How fast can I start?",
-    a: "Under a minute. Sign up, verify your email, deposit USDT on BEP20 or TRC20, and activate any open plan instantly — no waiting for approval.",
+    a: "Under a minute. Sign up, verify your email, deposit USDT on BEP20 or TRC20, and activate any open plan instantly — no waiting for manual approval.",
   },
   {
     q: "What are the ROI Wallet and Referral Wallet?",
-    a: "Two separate wallets so your money stays crystal clear: plan returns land in your ROI Wallet, team bonuses land in your Referral Wallet. Withdraw from either anytime.",
+    a: "Two separate wallets so your money stays crystal clear: plan returns land in your ROI Wallet, and team bonuses land in your Referral Wallet. Withdraw from either anytime.",
   },
   {
     q: "When do payouts happen?",
-    a: "Monday to Friday only. No interest on Saturday or Sunday — simple and predictable.",
+    a: "Monday to Friday only. No interest accrues on Saturdays or Sundays — clean, simple, and predictable.",
   },
   {
     q: "Which networks are supported?",
-    a: "USDT on BNB Smart Chain (BEP20) and TRON (TRC20). Low fees, fast confirmations, tracked automatically.",
+    a: "USDT on BNB Smart Chain (BEP20) and TRON (TRC20). Low fees, fast confirmations, tracked automatically with live QR codes.",
   },
   {
     q: "Are returns guaranteed?",
-    a: "No. Crypto carries market risk and returns are never guaranteed. Please read each plan's terms and our Risk Disclosure first.",
+    a: "No. Crypto involves market risk and returns are never guaranteed. Please review each plan's terms and our Risk Disclosure before investing.",
   },
 ];
 
 export default async function HomePage() {
-  const { approvedProducts, activeReferralLevels } = await getPublicSiteData();
+  const { approvedProducts, networks, activeReferralLevels } = await getPublicSiteData();
 
   return (
     <PublicShell>
-      {/* ============ HERO ============ */}
-      <section className="meme-hero overflow-hidden border-b-2 border-[#0a0a14] dark:border-amber-400/60">
+      {/* ============ 1. VIRAL MEME-COIN HERO ============ */}
+      <section className="meme-hero overflow-hidden">
         <div className="meme-dots">
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
-            <div className="space-y-7 lg:col-span-7">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-12 lg:px-8 lg:pt-16 lg:pb-24">
+            <div className="space-y-6 lg:col-span-7">
               <div className="flex flex-wrap gap-2.5">
                 <span className="meme-sticker bg-yellow-300 text-[#0a0a14]">👑 ROYALTY 7</span>
-                <span className="meme-sticker bg-emerald-300 text-[#0a0a14]">🟢 LIVE NOW</span>
-                <span className="meme-sticker bg-pink-300 text-[#0a0a14]">⚡ INSTANT START</span>
+                <span className="meme-sticker bg-emerald-300 text-[#0a0a14]">🟢 BEP20 + TRC20 LIVE</span>
+                <span className="meme-sticker bg-pink-300 text-[#0a0a14]">⚡ 1-CLICK START</span>
               </div>
 
-              <h1 className="font-display text-5xl font-extrabold leading-[0.95] tracking-tight text-heading sm:text-6xl lg:text-7xl">
+              <h1 className="font-display text-5xl font-extrabold leading-[0.94] tracking-tight text-heading sm:text-6xl lg:text-[4.6rem]">
                 Stack Your USDT.
                 <br />
-                <span className="meme-gradient-text">Earn Every Weekday.</span>
+                <span className="meme-gradient-text">Earn Mon–Fri.</span>
                 <br />
-                <span className="meme-stroke">Grow Like Royalty.</span>
+                <span className="meme-stroke">Rule Like Royalty.</span>
               </h1>
 
-              <p className="max-w-xl text-lg font-medium leading-relaxed text-body">
+              <p className="max-w-xl text-lg font-semibold leading-relaxed text-body">
                 Deposit USDT, tap <strong className="text-heading">Invest</strong>, and watch your{" "}
-                <span className="rounded-md bg-yellow-200 px-1.5 font-bold text-[#0a0a14]">ROI Wallet</span>{" "}
-                fill up Monday to Friday. Invite friends and earn on{" "}
-                <span className="rounded-md bg-violet-200 px-1.5 font-bold text-[#0a0a14]">7 levels</span>.
+                <span className="rounded-lg border border-[#0a0a14] bg-emerald-200 px-2 py-0.5 font-extrabold text-[#0a0a14]">
+                  ROI Wallet
+                </span>{" "}
+                grow weekdays while your{" "}
+                <span className="rounded-lg border border-[#0a0a14] bg-violet-200 px-2 py-0.5 font-extrabold text-[#0a0a14]">
+                  7-Level Team
+                </span>{" "}
+                fills your Referral Wallet.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 pt-1">
                 <Link href="/register" className="meme-btn meme-btn-yellow text-base">
-                  <Rocket className="h-5 w-5" /> Start Earning Free
+                  <Rocket className="h-5 w-5" /> Launch Free Account
                 </Link>
+                <a href="#calculator" className="meme-btn meme-btn-purple text-base">
+                  🧮 Try Live Calculator
+                </a>
                 <Link href="/products" className="meme-btn meme-btn-white text-base">
-                  See Plans <ArrowRight className="h-5 w-5" />
+                  Plans <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
-              <div className="flex flex-wrap gap-6 pt-2">
-                {[
-                  ["⚡", "Instant", "Plan activation"],
-                  ["🗓️", "Mon–Fri", "Payout days"],
-                  ["🤝", "7 Levels", "Team rewards"],
-                ].map(([emoji, big, small]) => (
-                  <div key={big} className="flex items-center gap-2.5">
-                    <span className="text-3xl">{emoji}</span>
-                    <div>
-                      <p className="font-display text-xl font-extrabold text-heading">{big}</p>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{small}</p>
-                    </div>
-                  </div>
-                ))}
+              {/* Classic Meme-Coin Contract Copier Bar */}
+              <div className="pt-2">
+                <NetworkBar
+                  bep20Contract={
+                    networks?.BEP20.contract ?? "0x55d398326f99059fF775485246999027B3197955"
+                  }
+                  trc20Contract={
+                    networks?.TRC20.contract ?? "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+                  }
+                  bep20Confirmations={networks?.BEP20.requiredConfirmations ?? 15}
+                  trc20Confirmations={networks?.TRC20.requiredConfirmations ?? 19}
+                />
               </div>
             </div>
 
-            {/* Bouncing mascot logo */}
-            <div className="relative flex justify-center lg:col-span-5">
-              <div className="absolute inset-0 m-auto h-72 w-72 rounded-full bg-gradient-to-tr from-yellow-300 via-pink-300 to-violet-400 opacity-70 blur-3xl dark:opacity-40" />
-              <div className="meme-spin-slow absolute inset-0 m-auto h-80 w-80 rounded-full border-4 border-dashed border-[#0a0a14]/20 dark:border-yellow-300/30" />
-              <span className="meme-bounce absolute left-2 top-6 text-5xl" style={{ animationDelay: "0.3s" }}>🪙</span>
-              <span className="meme-bounce absolute right-4 top-1/3 text-4xl" style={{ animationDelay: "1.1s" }}>🚀</span>
-              <span className="meme-bounce absolute bottom-6 left-10 text-4xl" style={{ animationDelay: "0.7s" }}>💰</span>
-              <span className="meme-bounce absolute bottom-2 right-12 text-5xl" style={{ animationDelay: "1.6s" }}>💎</span>
-              <div className="meme-bounce relative">
-                <div className="meme-card rounded-[2.5rem] p-8">
+            {/* Shiny 3D Gold-Rimmed Mascot Stage */}
+            <div className="relative flex items-center justify-center py-8 lg:col-span-5">
+              {/* Comic Starburst SVG behind mascot */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 240 240"
+                className="meme-spin-slow pointer-events-none absolute h-[340px] w-[340px] text-yellow-300/75 dark:text-amber-400/25 sm:h-[400px] sm:w-[400px]"
+              >
+                <polygon
+                  fill="currentColor"
+                  points="120,4 140,46 184,22 178,68 228,68 198,104 236,130 194,144 214,188 168,176 164,226 128,194 100,234 90,188 44,208 58,162 12,158 46,124 14,90 62,84 52,36 96,54"
+                />
+              </svg>
+
+              {/* Floating Orbit Stickers */}
+              <span
+                className="meme-sticker meme-bounce absolute left-0 top-4 z-20 bg-emerald-300 text-[#0a0a14]"
+                style={{ animationDelay: "0.2s" }}
+              >
+                💚 ROI WALLET
+              </span>
+              <span
+                className="meme-sticker meme-bounce absolute right-0 top-10 z-20 bg-pink-300 text-[#0a0a14]"
+                style={{ animationDelay: "0.9s" }}
+              >
+                🔥 INSTANT START
+              </span>
+              <span
+                className="meme-sticker meme-bounce absolute bottom-6 left-2 z-20 bg-violet-400 text-white"
+                style={{ animationDelay: "0.5s" }}
+              >
+                🤝 7 LEVELS
+              </span>
+              <span
+                className="meme-sticker meme-bounce absolute bottom-2 right-2 z-20 bg-yellow-300 text-[#0a0a14]"
+                style={{ animationDelay: "1.3s" }}
+              >
+                🗓️ MON–FRI
+              </span>
+
+              {/* Main Glossy Coin Card */}
+              <div className="meme-bounce relative z-10">
+                <div className="meme-card r7-coin-sheen relative overflow-hidden rounded-[2.6rem] bg-gradient-to-br from-white via-yellow-50 to-violet-50 p-8 sm:p-10 dark:from-[#0f1330] dark:via-[#151238] dark:to-[#1d1633]">
                   <RoyaltyLogo priority className="h-52 w-auto sm:h-60" />
+                  <div className="mt-4 flex items-center justify-center gap-2">
+                    <span className="rounded-full border-2 border-[#0a0a14] bg-yellow-300 px-3 py-1 font-mono-tabular text-xs font-extrabold text-[#0a0a14]">
+                      INVEST • EARN • GROW
+                    </span>
+                  </div>
                 </div>
-                <span className="meme-sticker meme-wiggle absolute -top-4 -right-4 bg-yellow-300 text-[#0a0a14]">
-                  💎 ROI WALLET
-                </span>
-                <span className="meme-sticker meme-wiggle absolute -bottom-4 -left-4 bg-violet-400 text-white" style={{ animationDelay: "0.6s" }}>
-                  🎁 7-LEVEL BONUS
-                </span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ============ TICKER ============ */}
-      <div className="overflow-hidden border-b-2 border-[#0a0a14] bg-yellow-300 py-3.5 text-[#0a0a14] dark:border-amber-400/60">
-        <div className="meme-marquee-track font-display text-lg font-extrabold">
-          {[0, 1].map((i) => (
-            <div key={i} className="flex gap-12 pr-12">
-              {TICKER.map((t) => <span key={t + i}>{t}</span>)}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ============ WHY ============ */}
-      <section className="bg-canvas py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <span className="meme-sticker bg-pink-300 text-[#0a0a14]"><Sparkles className="h-3.5 w-3.5" /> WHY ROYALTY 7</span>
-            <h2 className="font-display text-4xl font-extrabold text-heading sm:text-5xl">
-              Simple. Fast. <span className="meme-gradient-text">Actually Fun.</span>
-            </h2>
-            <p className="text-base text-body">No boring dashboards. No confusing words. Just clear money moves.</p>
-          </div>
-
-          <div className="mt-14 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { emoji: "💎", title: "2 Wallets", desc: "ROI Wallet for returns, Referral Wallet for team bonuses. Never mixed up.", bg: "bg-yellow-200" },
-              { emoji: "⚡", title: "1-Click Invest", desc: "Got USDT? Tap Invest and your plan starts right now. Zero waiting.", bg: "bg-violet-200" },
-              { emoji: "🗓️", title: "Mon–Fri Pay", desc: "Returns credit every weekday. Weekends off. Easy to track.", bg: "bg-emerald-200" },
-              { emoji: "👀", title: "See Everything", desc: "Every deposit, payout and withdrawal shows up live in your history.", bg: "bg-pink-200" },
-            ].map((f, idx) => (
-              <div key={f.title} className="meme-card p-6" style={{ transform: `rotate(${idx % 2 === 0 ? -1.2 : 1.2}deg)` }}>
-                <div className={`mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#0a0a14] text-3xl ${f.bg}`}>
-                  {f.emoji}
-                </div>
-                <h3 className="font-display text-2xl font-extrabold text-heading">{f.title}</h3>
-                <p className="mt-2 text-sm font-medium leading-relaxed text-body">{f.desc}</p>
+      {/* ============ 2. ICONIC X-CROSSED DOUBLE MARQUEE RIBBONS ============ */}
+      <div className="relative overflow-hidden bg-canvas py-6">
+        <div className="-mx-6 -rotate-1 overflow-hidden border-y-2 border-[#0a0a14] bg-yellow-300 py-3 text-[#0a0a14] shadow-md dark:border-amber-400/70">
+          <div className="meme-marquee-track font-display text-lg font-extrabold tracking-wide">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex gap-10 pr-10">
+                {TICKER_TOP.map((t) => (
+                  <span key={t + i}>{t}</span>
+                ))}
               </div>
             ))}
           </div>
         </div>
+        <div className="-mx-6 -mt-1 rotate-1 overflow-hidden border-y-2 border-[#0a0a14] bg-violet-600 py-3 text-white shadow-md dark:border-amber-400/70">
+          <div className="meme-marquee-reverse font-display text-lg font-extrabold tracking-wide">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex gap-10 pr-10">
+                {TICKER_BOTTOM.map((t) => (
+                  <span key={t + i}>{t}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ============ 3. INTERACTIVE LIVE CALCULATOR + MONEY FLOW ============ */}
+      <section id="calculator" className="bg-canvas py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-2xl space-y-3 text-center">
+            <span className="meme-sticker bg-pink-300 text-[#0a0a14]">
+              <Sparkles className="h-3.5 w-3.5" /> PLAY WITH THE NUMBERS
+            </span>
+            <h2 className="font-display text-4xl font-extrabold text-heading sm:text-5xl">
+              See How <span className="meme-gradient-text">Royalty 7</span> Flows
+            </h2>
+            <p className="text-base font-medium text-body">
+              Slide the estimator below to preview weekday payouts and team bonuses in real time.
+            </p>
+          </div>
+
+          <div className="mt-12 grid items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <ProfitCalculator activeLevels={activeReferralLevels} />
+            </div>
+
+            {/* Visual Money Flow Stack */}
+            <div className="space-y-4 lg:col-span-5">
+              <div className="meme-card bg-sky-200 p-5 text-[#0a0a14] dark:bg-[#101c3a] dark:text-white">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full border-2 border-[#0a0a14] bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#0a0a14]">
+                    STEP 1
+                  </span>
+                  <span className="text-2xl">🪙</span>
+                </div>
+                <h3 className="font-display mt-2 text-xl font-extrabold">
+                  Deposit USDT (BEP20 or TRC20)
+                </h3>
+                <p className="mt-1 text-sm font-medium opacity-85">
+                  Scan your live QR code. Confirmations update automatically into your Main Wallet.
+                </p>
+              </div>
+
+              <div className="flex justify-center">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0a0a14] bg-yellow-300 text-[#0a0a14]">
+                  <ArrowDown className="h-5 w-5" />
+                </span>
+              </div>
+
+              <div className="meme-card bg-yellow-200 p-5 text-[#0a0a14] dark:bg-[#231e0e] dark:text-white">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full border-2 border-[#0a0a14] bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#0a0a14]">
+                    STEP 2
+                  </span>
+                  <span className="text-2xl">⚡</span>
+                </div>
+                <h3 className="font-display mt-2 text-xl font-extrabold">
+                  Tap Invest — Instant Activation
+                </h3>
+                <p className="mt-1 text-sm font-medium opacity-85">
+                  Zero waiting for manual approval. Your plan starts running immediately.
+                </p>
+              </div>
+
+              <div className="flex justify-center">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0a0a14] bg-emerald-300 text-[#0a0a14]">
+                  <ArrowDown className="h-5 w-5" />
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="meme-card bg-emerald-300 p-4 text-[#0a0a14]">
+                  <p className="text-2xl">💎</p>
+                  <p className="font-display mt-1 text-lg font-extrabold">ROI Wallet</p>
+                  <p className="mt-0.5 text-xs font-bold">Mon–Fri returns</p>
+                </div>
+                <div className="meme-card bg-violet-500 p-4 text-white">
+                  <p className="text-2xl">🎁</p>
+                  <p className="font-display mt-1 text-lg font-extrabold">Referral Wallet</p>
+                  <p className="mt-0.5 text-xs font-bold text-violet-100">7-Level rewards</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* ============ PLANS ============ */}
+      {/* ============ 4. COLORFUL BENTO TOKENOMICS / MECHANICS GRID ============ */}
       <section className="meme-hero border-y-2 border-[#0a0a14] py-20 dark:border-amber-400/60">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-2xl space-y-2 text-center">
+            <span className="meme-sticker bg-yellow-300 text-[#0a0a14]">✨ PLATFORM PERKS</span>
+            <h2 className="font-display text-4xl font-extrabold text-heading sm:text-5xl">
+              Everything Built to <span className="meme-gradient-text">Pop &amp; Perform</span>
+            </h2>
+          </div>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-12">
+            {/* Big Emerald ROI Bento */}
+            <div className="meme-card bg-emerald-200 p-7 text-[#0a0a14] md:col-span-7 dark:bg-[#0d221c] dark:text-white">
+              <span className="rounded-full border-2 border-[#0a0a14] bg-white px-3 py-1 text-xs font-extrabold text-[#0a0a14]">
+                💎 DUAL WALLET SYSTEM
+              </span>
+              <h3 className="font-display mt-4 text-3xl font-extrabold">
+                ROI Wallet + Referral Wallet
+              </h3>
+              <p className="mt-2 max-w-lg text-sm font-semibold opacity-85">
+                Never mix up your profits and team commissions. Track both live and withdraw
+                directly to your BEP20 or TRC20 address whenever you want.
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border-2 border-[#0a0a14] bg-white p-4 text-[#0a0a14]">
+                  <p className="text-xs font-extrabold uppercase text-emerald-700">ROI Wallet</p>
+                  <p className="font-mono-tabular mt-1 text-2xl font-extrabold">Mon–Fri</p>
+                  <p className="text-xs font-semibold text-slate-600">Weekday returns</p>
+                </div>
+                <div className="rounded-2xl border-2 border-[#0a0a14] bg-white p-4 text-[#0a0a14]">
+                  <p className="text-xs font-extrabold uppercase text-violet-700">Referral Wallet</p>
+                  <p className="font-mono-tabular mt-1 text-2xl font-extrabold">7 Tiers</p>
+                  <p className="text-xs font-semibold text-slate-600">Team bonuses</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Electric Violet 7-Level Staircase Bento */}
+            <div className="meme-card flex flex-col justify-between bg-violet-600 p-7 text-white md:col-span-5">
+              <div>
+                <span className="rounded-full border-2 border-[#0a0a14] bg-yellow-300 px-3 py-1 text-xs font-extrabold text-[#0a0a14]">
+                  🤝 7-LEVEL LADDER
+                </span>
+                <h3 className="font-display mt-4 text-3xl font-extrabold">
+                  Grow Your Squad, Stack Bonuses
+                </h3>
+                <p className="mt-2 text-sm font-medium text-violet-100">
+                  Share your link and earn across up to 7 levels deep.
+                </p>
+              </div>
+              <div className="mt-6 flex items-end justify-between gap-2 pt-2">
+                {[1, 2, 3, 4, 5, 6, 7].map((lvl) => {
+                  const found = activeReferralLevels.find((a) => a.level === lvl);
+                  const heights = ["h-28", "h-24", "h-20", "h-16", "h-14", "h-12", "h-10"];
+                  return (
+                    <div key={lvl} className="flex flex-1 flex-col items-center gap-1">
+                      <span className="font-mono-tabular text-[11px] font-extrabold text-yellow-300">
+                        {found ? `${Number(found.approved_percentage)}%` : "★"}
+                      </span>
+                      <div
+                        className={`w-full rounded-t-xl border-2 border-[#0a0a14] bg-yellow-300 ${heights[lvl - 1]}`}
+                      />
+                      <span className="text-[11px] font-extrabold">L{lvl}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Bottom 2 Wide Pastel Tiles */}
+            <div className="meme-card bg-yellow-200 p-6 text-[#0a0a14] md:col-span-6 dark:bg-[#221d0c] dark:text-white">
+              <div className="flex items-start gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#0a0a14] bg-white text-3xl">
+                  ⚡
+                </div>
+                <div>
+                  <h3 className="font-display text-2xl font-extrabold">1-Click Instant Plans</h3>
+                  <p className="mt-1 text-sm font-semibold opacity-85">
+                    Pick any open plan, enter your USDT amount, and activate immediately—zero manual admin wait.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="meme-card bg-pink-200 p-6 text-[#0a0a14] md:col-span-6 dark:bg-[#241020] dark:text-white">
+              <div className="flex items-start gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#0a0a14] bg-white text-3xl">
+                  📲
+                </div>
+                <div>
+                  <h3 className="font-display text-2xl font-extrabold">Live QR USDT Gateway</h3>
+                  <p className="mt-1 text-sm font-semibold opacity-85">
+                    Scan &amp; send USDT on BEP20 or TRC20 with automatic blockchain confirmation tracking.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ 5. HOT OPEN PLANS ============ */}
+      <section className="bg-canvas py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="space-y-2">
               <span className="meme-sticker bg-emerald-300 text-[#0a0a14]">🔥 HOT PLANS</span>
-              <h2 className="font-display text-4xl font-extrabold text-heading sm:text-5xl">Pick a Plan. Hit Invest.</h2>
+              <h2 className="font-display text-4xl font-extrabold text-heading sm:text-5xl">
+                Pick a Plan. Hit Invest.
+              </h2>
             </div>
-            <Link href="/products" className="meme-btn meme-btn-white">All Plans <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/products" className="meme-btn meme-btn-white">
+              All Plans <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
 
           <div className="mt-12">
             {approvedProducts.length === 0 ? (
               <div className="meme-card flex flex-col items-start justify-between gap-6 bg-yellow-200 p-8 sm:flex-row sm:items-center dark:bg-[#141526]">
                 <div>
-                  <p className="font-display text-3xl font-extrabold text-[#0a0a14] dark:text-white">🚀 New plans dropping soon!</p>
-                  <p className="mt-2 font-medium text-[#0a0a14]/80 dark:text-slate-300">Create your account now so you&apos;re first in line.</p>
+                  <p className="font-display text-3xl font-extrabold text-[#0a0a14] dark:text-white">
+                    🚀 New plans dropping soon!
+                  </p>
+                  <p className="mt-2 font-semibold text-[#0a0a14]/80 dark:text-slate-300">
+                    Create your free account now so your wallet &amp; referral link are ready first.
+                  </p>
                 </div>
-                <Link href="/register" className="meme-btn meme-btn-purple">Get Early Access <ArrowRight className="h-4 w-4" /></Link>
+                <Link href="/register" className="meme-btn meme-btn-purple">
+                  Get Early Access <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
             ) : (
               <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
@@ -192,9 +415,13 @@ export default async function HomePage() {
                   const heads = ["bg-yellow-300", "bg-violet-400", "bg-emerald-300", "bg-pink-300"];
                   return (
                     <div key={p.id} className="meme-card flex flex-col overflow-hidden">
-                      <div className={`border-b-2 border-[#0a0a14] p-6 text-[#0a0a14] ${heads[idx % heads.length]}`}>
+                      <div
+                        className={`border-b-2 border-[#0a0a14] p-6 text-[#0a0a14] ${heads[idx % heads.length]}`}
+                      >
                         <div className="flex items-center justify-between">
-                          <span className="rounded-full border-2 border-[#0a0a14] bg-white px-3 py-0.5 text-xs font-extrabold">OPEN NOW</span>
+                          <span className="rounded-full border-2 border-[#0a0a14] bg-white px-3 py-0.5 text-xs font-extrabold">
+                            OPEN NOW
+                          </span>
                           <span className="text-2xl">🔥</span>
                         </div>
                         <h3 className="font-display mt-3 text-2xl font-extrabold">{p.name}</h3>
@@ -213,7 +440,10 @@ export default async function HomePage() {
                             </div>
                           ))}
                         </div>
-                        <Link href="/dashboard/investments" className="meme-btn meme-btn-yellow justify-center">
+                        <Link
+                          href="/dashboard/investments"
+                          className="meme-btn meme-btn-yellow justify-center"
+                        >
                           Invest Now <Rocket className="h-4 w-4" />
                         </Link>
                       </div>
@@ -226,59 +456,15 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ============ HOW (ROADMAP STYLE) ============ */}
-      <section className="bg-canvas py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="space-y-2 text-center">
-            <span className="meme-sticker bg-violet-300 text-[#0a0a14]">🗺️ ROADMAP TO PROFIT</span>
-            <h2 className="font-display text-4xl font-extrabold text-heading sm:text-5xl">4 Steps. That&apos;s It.</h2>
-          </div>
-          <div className="mt-14 grid gap-7 md:grid-cols-2 lg:grid-cols-4">
-            {[
-              ["01", "Sign Up", "Free account in 60 seconds. Get your ID + referral link.", "bg-yellow-300"],
-              ["02", "Deposit USDT", "Scan the QR on BEP20 or TRC20. Balance updates itself.", "bg-emerald-300"],
-              ["03", "Hit Invest", "Pick a plan, enter amount, done. It starts instantly.", "bg-pink-300"],
-              ["04", "Collect & Withdraw", "Mon–Fri returns hit your ROI Wallet. Cash out anytime.", "bg-violet-400"],
-            ].map(([n, t, d, bg]) => (
-              <div key={n} className="meme-card p-6">
-                <span className={`inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#0a0a14] font-display text-2xl font-extrabold text-[#0a0a14] ${bg}`}>{n}</span>
-                <h3 className="font-display mt-4 text-xl font-extrabold text-heading">{t}</h3>
-                <p className="mt-2 text-sm font-medium text-body">{d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ REFERRAL ============ */}
-      <section className="border-y-2 border-[#0a0a14] bg-violet-600 py-20 text-white dark:border-amber-400/60">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-          <div className="space-y-5">
-            <span className="meme-sticker bg-yellow-300 text-[#0a0a14]">🤝 REFER &amp; EARN</span>
-            <h2 className="font-display text-4xl font-extrabold sm:text-5xl">Bring Friends.<br />Earn on 7 Levels. 🎉</h2>
-            <p className="text-lg font-medium text-violet-100">
-              Share your link. Every time your team grows, bonuses drop straight into your Referral Wallet.
-            </p>
-            <Link href="/referral-programme" className="meme-btn meme-btn-yellow">How Referrals Work <ArrowRight className="h-4 w-4" /></Link>
-          </div>
-          <div className="grid grid-cols-4 gap-3 sm:grid-cols-7">
-            {(activeReferralLevels.length > 0
-              ? activeReferralLevels.map((l) => ({ level: l.level, pct: `${Number(l.approved_percentage)}%` }))
-              : Array.from({ length: 7 }, (_, i) => ({ level: i + 1, pct: "★" }))
-            ).map((l) => (
-              <div key={l.level} className="rounded-2xl border-2 border-[#0a0a14] bg-white p-3 text-center text-[#0a0a14] shadow-[4px_4px_0_0_#0a0a14]">
-                <p className="text-xs font-extrabold uppercase">L{l.level}</p>
-                <p className="font-display text-xl font-extrabold">{l.pct}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ FAQ ============ */}
-      <section className="bg-canvas py-20">
+      {/* ============ 6. FAQ ============ */}
+      <section className="meme-hero border-t-2 border-[#0a0a14] py-20 dark:border-amber-400/60">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-center font-display text-4xl font-extrabold text-heading sm:text-5xl">Got Questions? 🤔</h2>
+          <div className="space-y-2 text-center">
+            <span className="meme-sticker bg-sky-200 text-[#0a0a14]">💬 QUICK ANSWERS</span>
+            <h2 className="font-display text-4xl font-extrabold text-heading sm:text-5xl">
+              Got Questions? 🤔
+            </h2>
+          </div>
           <div className="mt-10 space-y-4">
             {FAQS.map((f, i) => (
               <details key={f.q} open={i === 0} className="meme-card group p-5">
@@ -293,16 +479,30 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ============ FINAL CTA ============ */}
-      <section className="bg-canvas pb-20">
+      {/* ============ 7. STARBURST FINAL CTA ============ */}
+      <section className="bg-canvas py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="meme-card relative overflow-hidden bg-yellow-300 p-10 text-center text-[#0a0a14] sm:p-14 dark:bg-yellow-300">
-            <Image src="/royalty7-mark.png" alt="" width={120} height={120} className="meme-bounce mx-auto h-24 w-24 object-contain" />
-            <h2 className="font-display mt-4 text-4xl font-extrabold sm:text-5xl">Ready to Join the Royalty? 👑</h2>
-            <p className="mx-auto mt-3 max-w-xl text-lg font-semibold">Free account. Instant plans. Weekday payouts. Let&apos;s go.</p>
+            <Image
+              src="/royalty7-mark.png"
+              alt="Royalty 7"
+              width={120}
+              height={120}
+              className="meme-bounce mx-auto h-24 w-24 object-contain"
+            />
+            <h2 className="font-display mt-4 text-4xl font-extrabold sm:text-5xl">
+              Ready to Join the Royalty? 👑
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-lg font-semibold">
+              Free account. Instant plans. Mon–Fri payouts. 7-Level team rewards. Let&apos;s go!
+            </p>
             <div className="mt-7 flex flex-wrap justify-center gap-4">
-              <Link href="/register" className="meme-btn meme-btn-purple text-base"><Rocket className="h-5 w-5" /> Create Free Account</Link>
-              <Link href="/login" className="meme-btn meme-btn-white text-base">Sign In</Link>
+              <Link href="/register" className="meme-btn meme-btn-purple text-base">
+                <Rocket className="h-5 w-5" /> Create Free Account
+              </Link>
+              <Link href="/login" className="meme-btn meme-btn-white text-base">
+                Sign In
+              </Link>
             </div>
           </div>
         </div>
