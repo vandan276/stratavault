@@ -4,76 +4,56 @@ import { BrandMark } from "@/components/layout/brand-mark";
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-amber-400/20 bg-[#050a1b] text-slate-300">
+    <footer className="border-t-2 border-[#0a0a14] bg-white text-muted dark:border-amber-400/60 dark:bg-[#05060f]">
+      {/* Footer marquee */}
+      <div className="overflow-hidden border-b-2 border-[#0a0a14] bg-violet-600 py-2.5 text-white dark:border-amber-400/60">
+        <div className="meme-marquee-track gap-10 text-sm font-extrabold uppercase tracking-wider">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="flex gap-10 pr-10">
+              <span>👑 Royalty 7</span><span>💰 Invest</span><span>📈 Earn</span><span>🚀 Grow</span>
+              <span>🪙 USDT BEP20</span><span>⚡ USDT TRC20</span><span>🗓️ Mon–Fri Payouts</span><span>🤝 7-Level Rewards</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
-            <BrandMark subtitle="Invest • Earn • Grow" inverted />
-            <p className="text-xs leading-relaxed text-slate-400">
-              Simple, transparent USDT wealth management with instant plan
-              activation, dedicated ROI &amp; Referral wallets, and automatic
-              BEP20 &amp; TRC20 deposit tracking.
+            <BrandMark subtitle="Invest • Earn • Grow" />
+            <p className="text-sm leading-relaxed">
+              The fun, simple way to grow USDT — instant plans, ROI &amp; Referral
+              wallets, and fast BEP20/TRC20 transfers.
             </p>
           </div>
-
-          <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Explore
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-300">
-              <li><Link href="/products" className="hover:text-amber-300 transition-colors">Investment Plans</Link></li>
-              <li><Link href="/how-it-works" className="hover:text-amber-300 transition-colors">How It Works</Link></li>
-              <li><Link href="/referral-programme" className="hover:text-amber-300 transition-colors">Refer &amp; Earn</Link></li>
-              <li><Link href="/about" className="hover:text-amber-300 transition-colors">About Royalty 7</Link></li>
-              <li><Link href="/contact" className="hover:text-amber-300 transition-colors">Help &amp; Contact</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Policies
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-300">
-              <li><Link href="/risk-disclosure" className="hover:text-amber-300 transition-colors">Risk Disclosure</Link></li>
-              <li><Link href="/terms" className="hover:text-amber-300 transition-colors">Terms of Use</Link></li>
-              <li><Link href="/privacy" className="hover:text-amber-300 transition-colors">Privacy Policy</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Member Portal
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-300">
-              <li><Link href="/register" className="hover:text-amber-300 transition-colors">Create Free Account</Link></li>
-              <li><Link href="/login" className="hover:text-amber-300 transition-colors">Sign In</Link></li>
-              <li><Link href="/dashboard" className="hover:text-amber-300 transition-colors">My Dashboard</Link></li>
-              <li><Link href="/forgot-password" className="hover:text-amber-300 transition-colors">Reset Password</Link></li>
-            </ul>
-          </div>
+          {[
+            { title: "Explore", links: [["/products", "Plans"], ["/how-it-works", "How It Works"], ["/referral-programme", "Refer & Earn"], ["/about", "About"], ["/contact", "Contact"]] },
+            { title: "Policies", links: [["/risk-disclosure", "Risk Disclosure"], ["/terms", "Terms of Use"], ["/privacy", "Privacy Policy"]] },
+            { title: "Members", links: [["/register", "Create Account"], ["/login", "Sign In"], ["/dashboard", "My Dashboard"], ["/forgot-password", "Reset Password"]] },
+          ].map((col) => (
+            <div key={col.title}>
+              <h4 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-heading">{col.title}</h4>
+              <ul className="space-y-2 text-sm">
+                {col.links.map(([href, label]) => (
+                  <li key={href}>
+                    <Link href={href ?? "/"} className="font-medium hover:text-violet-600 dark:hover:text-yellow-300">{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
-        <div className="mt-10 rounded-xl border border-white/10 bg-white/5 p-3.5 text-[11px] leading-relaxed text-slate-300">
-          <div className="flex items-start gap-2">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-            <p>
-              <span className="font-semibold text-white">Risk Note:</span>{" "}
-              Digital asset plans carry market risk and returns are not guaranteed.
-              Please review the plan terms and{" "}
-              <Link href="/risk-disclosure" className="text-amber-300 underline hover:text-amber-200">
-                Risk Disclosure
-              </Link>{" "}
-              before investing.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Royalty 7. All rights reserved.</p>
-          <p className="font-mono-tabular text-slate-400">
-            USDT Networks: BEP20 &amp; TRC20 · Mon–Fri Payout Schedule
+        <div className="mt-10 flex items-start gap-2 rounded-2xl border-2 border-dashed border-hairline p-4 text-xs leading-relaxed">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-violet-600 dark:text-yellow-300" />
+          <p>
+            <span className="font-bold text-heading">Risk Note:</span> Crypto plans carry market
+            risk and returns are not guaranteed. Please read the{" "}
+            <Link href="/risk-disclosure" className="underline">Risk Disclosure</Link> before investing.
           </p>
         </div>
+
+        <p className="mt-6 text-xs">© {new Date().getFullYear()} Royalty 7. All rights reserved.</p>
       </div>
     </footer>
   );

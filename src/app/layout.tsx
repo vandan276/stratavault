@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Cinzel, JetBrains_Mono, Manrope, Outfit } from "next/font/google";
+import { Bricolage_Grotesque, Cinzel, JetBrains_Mono, Manrope } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SplashScreen } from "@/components/layout/splash-screen";
 import "./globals.css";
+import "./meme.css";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -11,7 +12,7 @@ const manrope = Manrope({
   display: "swap",
 });
 
-const outfit = Outfit({
+const outfit = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: ["500", "600", "700", "800"],
   variable: "--font-heading",

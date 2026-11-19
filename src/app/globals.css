@@ -4,13 +4,13 @@
 
 :root {
   color-scheme: light;
-  --sv-canvas: #eef2fb;
+  --sv-canvas: #ffffff;
   --sv-surface: #ffffff;
-  --sv-subtle: #e4ecfa;
-  --sv-heading: #0a1026;
-  --sv-body: #2c3852;
-  --sv-muted: #5b6b8a;
-  --sv-border: #d4def3;
+  --sv-subtle: #f5f6fb;
+  --sv-heading: #0a0a14;
+  --sv-body: #2a2f45;
+  --sv-muted: #5f6680;
+  --sv-border: #e6e8f0;
   --sv-card-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 18px 36px -18px rgba(37, 99, 235, 0.16);
   --sv-hero-glow: radial-gradient(80% 65% at 50% 0%, rgba(79, 70, 229, 0.18) 0%, rgba(37, 99, 235, 0.1) 42%, rgba(245, 158, 11, 0.12) 72%, transparent 100%);
 }

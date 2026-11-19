@@ -89,9 +89,9 @@ function RegisterFormContent() {
   }
 
   return (
-    <div className="royal-hero-canvas min-h-[calc(100vh-10rem)] py-14">
+    <div className="meme-hero min-h-[calc(100vh-10rem)] py-14">
       <div className="mx-auto max-w-xl px-4 sm:px-6">
-        <Card className="border-t-2 border-t-amber-400 shadow-2xl shadow-black/40">
+        <Card className="meme-card">
           <CardHeader className="text-center">
             <div className="flex justify-center pb-2">
               <RoyaltyLogo priority className="h-24 w-auto" />
