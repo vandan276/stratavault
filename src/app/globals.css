@@ -4,28 +4,28 @@
 
 :root {
   color-scheme: light;
-  --sv-canvas: #f8fafc;
+  --sv-canvas: #f6f8fc;
   --sv-surface: #ffffff;
-  --sv-subtle: #f1f5f9;
-  --sv-heading: #0b1224;
+  --sv-subtle: #eff3fa;
+  --sv-heading: #0a1026;
   --sv-body: #334155;
   --sv-muted: #64748b;
-  --sv-border: #e2e8f0;
-  --sv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -16px rgba(30, 41, 59, 0.12);
-  --sv-hero-glow: radial-gradient(68% 58% at 50% 0%, rgba(79, 70, 229, 0.1) 0%, rgba(245, 158, 11, 0.06) 45%, transparent 100%);
+  --sv-border: #e2e8f4;
+  --sv-card-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 14px 32px -18px rgba(37, 99, 235, 0.14);
+  --sv-hero-glow: radial-gradient(75% 60% at 50% 0%, rgba(79, 70, 229, 0.14) 0%, rgba(37, 99, 235, 0.08) 38%, rgba(245, 158, 11, 0.08) 65%, transparent 100%);
 }
 
 .dark {
   color-scheme: dark;
-  --sv-canvas: #050914;
-  --sv-surface: #0b1326;
-  --sv-subtle: #111c36;
+  --sv-canvas: #040814;
+  --sv-surface: #0a1226;
+  --sv-subtle: #111d38;
   --sv-heading: #f8fafc;
   --sv-body: #cbd5e1;
   --sv-muted: #94a3b8;
   --sv-border: rgba(148, 163, 184, 0.16);
-  --sv-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -20px rgba(0, 0, 0, 0.72);
-  --sv-hero-glow: radial-gradient(68% 58% at 50% 0%, rgba(99, 102, 241, 0.18) 0%, rgba(245, 158, 11, 0.07) 48%, transparent 100%);
+  --sv-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 20px 44px -22px rgba(0, 0, 0, 0.8);
+  --sv-hero-glow: radial-gradient(75% 60% at 50% 0%, rgba(79, 70, 229, 0.24) 0%, rgba(37, 99, 235, 0.14) 40%, rgba(245, 158, 11, 0.1) 68%, transparent 100%);
 }
 
 @theme inline {
@@ -72,11 +72,36 @@ h3,
   background-color: var(--sv-surface);
   border: 1px solid var(--sv-border);
   box-shadow: var(--sv-card-shadow);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.fintech-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 10px 30px -12px rgba(79, 70, 229, 0.22);
+}
+
+.dark .fintech-card-hover:hover {
+  border-color: rgba(251, 191, 36, 0.32);
+  box-shadow: 0 14px 36px -14px rgba(37, 99, 235, 0.35);
 }
 
 .fintech-hero-glow {
   background-image: var(--sv-hero-glow);
+}
+
+.royal-banner {
+  background: linear-gradient(135deg, #0b1330 0%, #172554 45%, #312e81 85%, #1e1b4b 100%);
+  position: relative;
+}
+
+.royal-grid-bg {
+  background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .royal-grid-bg {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
 }
 
 .royalty-accent {

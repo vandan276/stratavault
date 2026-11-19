@@ -100,31 +100,38 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3.5">
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-white/95 p-1.5 shadow-sm ring-1 ring-amber-400/30 dark:bg-slate-900/95 sm:flex">
-            <Image
-              src="/royalty7-mark.png"
-              alt="Royalty 7"
-              width={44}
-              height={44}
-              className="h-9 w-9 object-contain"
-            />
+      <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-indigo-600/10 via-surface to-amber-500/10 p-5 shadow-sm dark:from-indigo-950/50 dark:via-surface dark:to-amber-950/20">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5">
+            <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-white/95 p-1.5 shadow-sm ring-1 ring-amber-400/35 dark:bg-slate-900/95 sm:flex">
+              <Image
+                src="/royalty7-mark.png"
+                alt="Royalty 7"
+                width={44}
+                height={44}
+                className="h-9 w-9 object-contain"
+              />
+            </div>
+            <div>
+              <h1 className="font-display text-2xl font-bold text-heading">
+                Welcome back, {session.fullName}
+              </h1>
+              <p className="text-sm text-muted">
+                Here&apos;s your live Royalty 7 summary across your Main, ROI, and Referral wallets.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-display text-2xl font-bold text-heading">Account Overview</h1>
-            <p className="text-sm text-muted">
-              All balances and activity metrics are computed from verified double-entry ledger entries.
-            </p>
+          <div className="flex flex-wrap gap-2.5">
+            <Button size="sm" asChild>
+              <Link href="/dashboard/deposit">Deposit USDT</Link>
+            </Button>
+            <Button size="sm" variant="gold" asChild>
+              <Link href="/dashboard/investments">Invest Now</Link>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/dashboard/withdraw">Withdraw</Link>
+            </Button>
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <Button size="sm" asChild>
-            <Link href="/dashboard/deposit">Deposit USDT</Link>
-          </Button>
-          <Button size="sm" variant="outline" asChild>
-            <Link href="/dashboard/withdraw">Withdraw</Link>
-          </Button>
         </div>
       </div>
 
@@ -149,7 +156,7 @@ export default async function DashboardOverviewPage() {
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {primaryCards.map((m) => (
-            <Card key={m.label}>
+            <Card key={m.label} className="fintech-card-hover">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {m.label}
@@ -157,7 +164,7 @@ export default async function DashboardOverviewPage() {
                 <m.icon className={`h-4 w-4 ${m.accent}`} />
               </CardHeader>
               <CardContent>
-                <p className="font-mono-tabular text-xl font-semibold text-heading">
+                <p className="font-mono-tabular text-xl font-bold text-heading">
                   {m.value}
                 </p>
               </CardContent>
@@ -167,7 +174,7 @@ export default async function DashboardOverviewPage() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {secondaryCards.map((m) => (
-            <Card key={m.label}>
+            <Card key={m.label} className="fintech-card-hover">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {m.label}
@@ -209,20 +216,20 @@ export default async function DashboardOverviewPage() {
 
       {/* Wallet, Referral & Account Verification Summary */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card>
+        <Card className="fintech-card-hover">
           <CardHeader>
-            <CardTitle>Wallet Overview</CardTitle>
-            <CardDescription>Segregated USDT ledger sub-accounts</CardDescription>
+            <CardTitle>Your USDT Wallets</CardTitle>
+            <CardDescription>Live balance breakdown</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <div className="flex justify-between border-b border-hairline pb-2.5">
-              <span className="text-muted">Total Ledger Equity</span>
+              <span className="text-muted">Total Account Value</span>
               <span className="font-mono-tabular font-semibold text-heading">
                 {dashboard.metrics.totalWalletBalance} USDT
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">Available</span>
+              <span className="text-muted">Main Available</span>
               <span className="font-mono-tabular font-medium text-emerald-700 dark:text-emerald-400">
                 {dashboard.metrics.availableWalletBalance} USDT
               </span>
@@ -234,28 +241,28 @@ export default async function DashboardOverviewPage() {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">Restricted (Withdrawal Holds)</span>
+              <span className="text-muted">Reserved for Withdrawal</span>
               <span className="font-mono-tabular text-body">
                 {dashboard.metrics.restrictedBalance} USDT
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">Active Invested Principal</span>
+              <span className="text-muted">Active Invested Amount</span>
               <span className="font-mono-tabular text-blue-700 dark:text-blue-300">
                 {dashboard.metrics.activeInvestmentValue} USDT
               </span>
             </div>
             <Button variant="outline" size="sm" className="w-full mt-2" asChild>
-              <Link href="/dashboard/wallet">Inspect Ledger Entries</Link>
+              <Link href="/dashboard/wallet">View My Wallets</Link>
             </Button>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="fintech-card-hover">
           <CardHeader>
-            <CardTitle>Referral Performance</CardTitle>
+            <CardTitle>My Referral Team</CardTitle>
             <CardDescription>
-              {referral.programActive ? "Approved Tiers Active" : "Tiers Pending Legal Approval"}
+              {referral.programActive ? "7-Level Rewards Active" : "Share your link & build your team"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
@@ -270,25 +277,25 @@ export default async function DashboardOverviewPage() {
               <span className="font-mono-tabular text-heading">{referral.directReferrals}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">7-Level Network Size</span>
+              <span className="text-muted">Total 7-Level Team</span>
               <span className="font-mono-tabular text-heading">{referral.totalNetworkMembers}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">Approved Rewards</span>
+              <span className="text-muted">Total Referral Earnings</span>
               <span className="font-mono-tabular font-medium text-emerald-700 dark:text-emerald-400">
                 {referral.approvedRewardsTotal} USDT
               </span>
             </div>
             <Button variant="outline" size="sm" className="w-full mt-2" asChild>
-              <Link href="/dashboard/referrals">Open 7-Level Tree</Link>
+              <Link href="/dashboard/referrals">Open Refer &amp; Earn</Link>
             </Button>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="fintech-card-hover">
           <CardHeader>
-            <CardTitle>Account &amp; Verification Status</CardTitle>
-            <CardDescription>Compliance &amp; session posture</CardDescription>
+            <CardTitle>Account Status</CardTitle>
+            <CardDescription>Your Royalty 7 profile details</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <div className="flex items-center justify-between">

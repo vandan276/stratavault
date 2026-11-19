@@ -49,45 +49,43 @@ export default function ContactPage() {
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mb-8 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-            Support &amp; Compliance Desk
+          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+            Help &amp; Support
           </p>
           <h1 className="font-display text-4xl font-bold text-heading">Contact Us</h1>
           <p className="text-sm text-muted">
-            Reach our client support, institutional custody, or AML compliance
-            teams. Never share passwords, 2FA backup codes, or private keys.
+            Have a question about deposits, investment plans, or your account? Send us a message anytime.
           </p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="space-y-4">
-            <Card>
+            <Card className="fintech-card-hover">
               <CardHeader>
-                <Mail className="mb-1 h-5 w-5 text-blue-600 dark:text-blue-400" />
-                <CardTitle className="text-sm">Compliance &amp; Support</CardTitle>
+                <Mail className="mb-1 h-5 w-5 text-indigo-600 dark:text-amber-400" />
+                <CardTitle className="text-sm">Member Support</CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-body space-y-1.5">
-                <p>compliance@royalty7.local</p>
-                <p>support@royalty7.local</p>
+                <p>support@royalty7.online</p>
+                <p>info@royalty7.online</p>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="fintech-card-hover">
               <CardHeader>
                 <ShieldCheck className="mb-1 h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                <CardTitle className="text-sm">Security Notice</CardTitle>
+                <CardTitle className="text-sm">Stay Safe</CardTitle>
               </CardHeader>
               <CardContent className="text-xs leading-relaxed text-muted">
-                Royalty 7 personnel will never ask for your password or email
-                verification links.
+                Royalty 7 support will never ask for your password or private wallet keys.
               </CardContent>
             </Card>
           </div>
 
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Send an Inquiry</CardTitle>
+              <CardTitle>Send Us a Message</CardTitle>
               <CardDescription>
-                All inquiries are logged with an auditable timestamp.
+                Fill out the form below and our team will get back to you promptly.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -137,11 +135,11 @@ export default function ContactPage() {
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
                   >
-                    <option value="general">General Platform Inquiry</option>
-                    <option value="compliance_kyc">KYC &amp; Compliance Review</option>
+                    <option value="general">General Question</option>
                     <option value="deposits_withdrawals">USDT Deposits &amp; Withdrawals</option>
-                    <option value="institutional">Institutional Governance</option>
-                    <option value="security">Security &amp; Account Recovery</option>
+                    <option value="institutional">Investment Plans &amp; Referrals</option>
+                    <option value="security">Account &amp; Password Help</option>
+                    <option value="compliance_kyc">Other / Policy Question</option>
                   </Select>
                 </div>
 

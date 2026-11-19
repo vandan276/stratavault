@@ -62,23 +62,24 @@ export default function LoginPage() {
 
   return (
     <PublicShell>
-      <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-16 sm:px-6">
-        <Card className="border-t-2 border-t-indigo-600 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/30">
-          <CardHeader className="space-y-1.5">
-            <div className="flex justify-center pb-2">
-              <RoyaltyLogo priority className="h-24 w-auto" />
-            </div>
-            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
-              <ShieldCheck className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase tracking-widest">
-                Royalty 7 Portal Access
-              </span>
-            </div>
-            <CardTitle className="text-2xl">Sign In to Royalty 7</CardTitle>
-            <CardDescription>
-              Protected by brute-force locking, encrypted sessions, and device audit logging.
-            </CardDescription>
-          </CardHeader>
+      <div className="fintech-hero-glow min-h-[calc(100vh-10rem)] py-16">
+        <div className="mx-auto flex max-w-md flex-col justify-center px-4 sm:px-6">
+          <Card className="border-t-2 border-t-indigo-600 shadow-xl shadow-indigo-950/10 dark:shadow-indigo-950/40">
+            <CardHeader className="space-y-1.5 text-center">
+              <div className="flex justify-center pb-2">
+                <RoyaltyLogo priority className="h-24 w-auto" />
+              </div>
+              <div className="flex items-center justify-center gap-1.5 text-indigo-600 dark:text-amber-400">
+                <ShieldCheck className="h-4 w-4" />
+                <span className="text-xs font-semibold uppercase tracking-widest">
+                  Member Portal
+                </span>
+              </div>
+              <CardTitle className="text-2xl">Welcome Back</CardTitle>
+              <CardDescription>
+                Sign in to view your USDT wallets, weekday ROI, and team rewards.
+              </CardDescription>
+            </CardHeader>
           <CardContent>
             {error && (
               <Alert variant="destructive" className="mb-4">
@@ -164,6 +165,7 @@ export default function LoginPage() {
             </p>
           </CardContent>
         </Card>
+        </div>
       </div>
     </PublicShell>
   );

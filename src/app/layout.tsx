@@ -27,11 +27,11 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Royalty 7 — Institutional Digital Asset & Custody Platform",
+    default: "Royalty 7 — Invest, Earn & Grow with Transparent USDT Plans",
     template: "%s | Royalty 7",
   },
   description:
-    "Compliant cryptocurrency custody, double-entry ledger accounting, structured product governance, and multi-network USDT operations.",
+    "Deposit USDT via BEP20 or TRC20, activate structured plans instantly, track Mon–Fri ROI in your ROI Wallet, and earn across 7 referral levels.",
 };
 
 const THEME_INIT_SCRIPT = `

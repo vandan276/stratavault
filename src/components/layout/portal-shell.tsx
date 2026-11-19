@@ -36,16 +36,16 @@ export interface PortalUserSummary {
 }
 
 const USER_NAV = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/wallet", label: "Wallet & Ledger", icon: Wallet },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard/wallet", label: "My Wallets", icon: Wallet },
   { href: "/dashboard/deposit", label: "Deposit USDT", icon: ArrowDownToLine },
   { href: "/dashboard/deposit-history", label: "Deposit History", icon: ReceiptText },
   { href: "/dashboard/withdraw", label: "Withdraw USDT", icon: ArrowUpFromLine },
-  { href: "/dashboard/investments", label: "Investments", icon: TrendingUp },
-  { href: "/dashboard/referrals", label: "Referrals", icon: Users },
-  { href: "/dashboard/transactions", label: "All Transactions", icon: History },
+  { href: "/dashboard/investments", label: "Investment Plans", icon: TrendingUp },
+  { href: "/dashboard/referrals", label: "Refer & Earn", icon: Users },
+  { href: "/dashboard/transactions", label: "Activity History", icon: History },
   { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
-  { href: "/dashboard/profile", label: "Profile & Security", icon: UserCog },
+  { href: "/dashboard/profile", label: "Account Settings", icon: UserCog },
 ];
 
 export function PortalShell({
@@ -158,7 +158,7 @@ export function PortalShell({
               />
             </Link>
             <span className="hidden text-xs font-medium text-muted sm:inline">
-              Royalty 7 · Dual-Wallet &amp; Verified USDT Double-Entry Ledger
+              Royalty 7 · Invest • Earn • Grow
             </span>
           </div>
 

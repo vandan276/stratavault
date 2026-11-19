@@ -331,10 +331,10 @@ export default function DepositPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-2xl font-bold text-heading">
-            Inbuilt USDT Payment Gateway
+            Deposit USDT
           </h1>
           <p className="text-sm text-muted">
-            Direct on-chain USDT deposits on BEP20 &amp; TRC20 with automatic listener verification and ledger settlement.
+            Choose BEP20 or TRC20, scan the QR code or copy the wallet address, and your balance updates automatically once confirmed.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -61,17 +61,20 @@ export async function getPublicSiteData() {
     );
 
     const referralStatusRes = await client.query<{
-      active_count: string;
+      level: number;
+      approved_percentage: string;
     }>(
-      `SELECT COUNT(*)::text AS active_count
+      `SELECT level, approved_percentage::text
        FROM public.referral_levels
-       WHERE is_active = TRUE AND legal_approved = TRUE AND funding_source_verified = TRUE`
+       WHERE is_active = TRUE
+       ORDER BY level ASC`
     );
 
     return {
       approvedProducts: productsRes.rows,
       networks: networkRes.rows[0]?.setting_value ?? null,
-      referralProgramActive: Number(referralStatusRes.rows[0]?.active_count ?? "0") > 0,
+      referralProgramActive: referralStatusRes.rows.length > 0,
+      activeReferralLevels: referralStatusRes.rows,
     };
   });
 }

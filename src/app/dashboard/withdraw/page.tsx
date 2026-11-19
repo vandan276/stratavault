@@ -142,7 +142,7 @@ export default function WithdrawPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Withdraw USDT</h1>
         <p className="text-sm text-muted">
-          Protected by allowlist cooling-off windows, sanctions screening, and treasury approval.
+          Withdraw from your Main, ROI, or Referral wallet directly to your saved BEP20 or TRC20 address.
         </p>
       </div>
 

@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { Scale, ShieldAlert, Users } from "lucide-react";
+import { ArrowRight, Award, Crown, Gift, Users, Wallet } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,90 +9,103 @@ import { getPublicSiteData } from "@/lib/data/public-queries";
 export const dynamic = "force-dynamic";
 
 export default async function ReferralProgrammePage() {
-  const { referralProgramActive } = await getPublicSiteData();
+  const { referralProgramActive, activeReferralLevels } = await getPublicSiteData();
 
   return (
     <PublicShell>
-      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-              Partner Governance
-            </p>
-            <Badge variant={referralProgramActive ? "verified" : "warning"}>
-              {referralProgramActive ? "Approved & Active" : "Pending Compliance Activation"}
+      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-50/90 px-3.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+              <Crown className="h-3.5 w-3.5 text-amber-500" /> Refer &amp; Earn
+            </span>
+            <Badge variant={referralProgramActive ? "verified" : "violet"}>
+              {referralProgramActive ? "Active Rewards Live" : "7-Level Program"}
             </Badge>
           </div>
           <h1 className="font-display text-4xl font-bold text-heading">
-            Referral Programme Framework
+            Build Your 7-Level Team &amp; Earn Extra USDT
           </h1>
-          <p className="text-base leading-relaxed text-body">
-            Royalty 7 maintains a strict, compliance-governed referral
-            attribution system designed to prohibit recruitment-only payouts
-            and prevent principal dilution.
+          <p className="max-w-3xl text-base leading-relaxed text-body">
+            Share your personal Royalty 7 invite link with friends and partners.
+            As your community grows across up to 7 levels, your referral rewards
+            go straight into your dedicated{" "}
+            <strong className="font-semibold text-heading">Referral Wallet</strong>.
           </p>
         </div>
 
-        <Alert variant="warning">
-          <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4" />
-            Mandatory Referral Compliance Rules
-          </AlertTitle>
-          <AlertDescription className="mt-1 space-y-1 text-sm">
-            <p>
-              1. Proposed referral reward tiers remain strictly inactive until
-              independently approved by legal counsel and compliance governance.
-            </p>
-            <p>
-              2. No rewards are ever paid solely for user recruitment or registration.
-            </p>
-            <p>
-              3. Rewards cannot be funded from another client&apos;s deposited
-              investment principal or deposits unless expressly permitted by an
-              independently funded, legally approved model.
-            </p>
-          </AlertDescription>
-        </Alert>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card>
+        {activeReferralLevels.length > 0 && (
+          <Card className="border-indigo-500/25 bg-gradient-to-br from-indigo-50/60 via-surface to-amber-50/30 dark:from-indigo-950/35 dark:to-amber-950/15">
             <CardHeader>
-              <Users className="mb-2 h-5 w-5 text-blue-600 dark:text-blue-400" />
-              <CardTitle>7-Level Privacy-Protected Attribution</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Award className="h-5 w-5 text-amber-500" /> Current Active Reward Levels
+              </CardTitle>
               <CardDescription>
-                Every registered user receives a unique referral code and URL.
+                Live reward percentages credited directly to your Referral Wallet
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm leading-relaxed text-body">
-              Downstream referral trees enforce strict personal data minimization:
-              participants only view anonymized identifiers, level tiers, and
-              verified activity eligibility without exposing private KYC or
-              contact details of downstream users.
+            <CardContent>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                {activeReferralLevels.map((lvl) => (
+                  <div
+                    key={lvl.level}
+                    className="rounded-xl border border-indigo-500/20 bg-surface p-3.5 text-center shadow-xs"
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      Level {lvl.level}
+                    </p>
+                    <p className="font-mono-tabular mt-1 text-xl font-bold text-indigo-700 dark:text-amber-300">
+                      {Number(lvl.approved_percentage)}%
+                    </p>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
+        )}
 
-          <Card>
-            <CardHeader>
-              <Scale className="mb-2 h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-              <CardTitle>Independent Revenue Funding Source</CardTitle>
-              <CardDescription>
-                Every reward ledger entry references a verified platform revenue pool.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-sm leading-relaxed text-body">
-              When eligible referral tiers are activated by Compliance and Super
-              Admin governance, payouts debit strictly from the audited{" "}
-              <code className="rounded bg-subtle px-1.5 py-0.5 font-mono-tabular text-xs text-heading">
-                platform_referral_funding_pool
-              </code>{" "}
-              and carry explicit activity and funding references.
-            </CardContent>
-          </Card>
+        <div className="grid gap-6 md:grid-cols-3">
+          {[
+            {
+              icon: Gift,
+              title: "1. Share Your Personal Link",
+              body: "Every member receives a unique referral code and link inside their dashboard right after signing up.",
+            },
+            {
+              icon: Users,
+              title: "2. Grow Up to 7 Levels Deep",
+              body: "Track your direct referrals and multi-level network cleanly on your interactive team tree—while keeping member privacy protected.",
+            },
+            {
+              icon: Wallet,
+              title: "3. Paid Into Your Referral Wallet",
+              body: "All referral commissions land in your dedicated Referral Wallet, separate from your main balance and ready to withdraw in USDT.",
+            },
+          ].map((card) => (
+            <Card key={card.title} className="fintech-card-hover">
+              <CardHeader>
+                <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600/10 text-indigo-600 dark:bg-amber-400/15 dark:text-amber-400">
+                  <card.icon className="h-5 w-5" />
+                </div>
+                <CardTitle className="text-base">{card.title}</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm leading-relaxed text-muted">
+                {card.body}
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
-        <Button asChild>
-          <Link href="/register">Open Account to Generate Your Referral Link</Link>
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button size="lg" asChild>
+            <Link href="/register">
+              Get Your Personal Referral Link <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+          <Button size="lg" variant="outline" asChild>
+            <Link href="/dashboard/referrals">Open My Referral Dashboard</Link>
+          </Button>
+        </div>
       </div>
     </PublicShell>
   );

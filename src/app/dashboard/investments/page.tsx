@@ -124,9 +124,9 @@ export default function InvestmentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-heading">Investment Management</h1>
+        <h1 className="font-display text-2xl font-bold text-heading">Investment Plans</h1>
         <p className="text-sm text-muted">
-          Browse legally approved products, review risk disclosures, and track active or matured positions. Distributions accrue Mon–Fri (no Saturday or Sunday interest).
+          Pick an open USDT plan and activate immediately—returns accrue Monday through Friday (no Saturday or Sunday interest) directly into your ROI Wallet.
         </p>
       </div>
 
@@ -142,15 +142,14 @@ export default function InvestmentsPage() {
       )}
 
       <div className="space-y-4">
-        <h2 className="font-display text-lg font-semibold text-heading">Eligible Approved Products</h2>
+        <h2 className="font-display text-lg font-semibold text-heading">Available USDT Plans</h2>
         {products.length === 0 ? (
           <Alert variant="info">
             <AlertTitle className="flex items-center gap-2">
-              <Scale className="h-4 w-4" /> No Products Currently Active
+              <Scale className="h-4 w-4" /> No Plans Currently Open
             </AlertTitle>
             <AlertDescription>
-              Proposed investment concepts are retained as inactive drafts until licensed
-              legal, financial sustainability, and verified external funding approvals are recorded.
+              Check back shortly—new USDT plans will appear here automatically as soon as they open.
             </AlertDescription>
           </Alert>
         ) : (

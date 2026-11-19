@@ -10,11 +10,10 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/about", label: "About" },
-  { href: "/products", label: "Products" },
+  { href: "/products", label: "Investment Plans" },
   { href: "/how-it-works", label: "How It Works" },
-  { href: "/referral-programme", label: "Referrals" },
-  { href: "/risk-disclosure", label: "Risk Disclosure" },
+  { href: "/referral-programme", label: "Refer & Earn" },
+  { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -23,10 +22,10 @@ export function PublicNavbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-surface/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-hairline bg-surface/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/">
-          <BrandMark subtitle="Wealth & Custody" />
+          <BrandMark subtitle="Invest • Earn • Grow" />
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex">
@@ -35,9 +34,9 @@ export function PublicNavbar() {
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
                 pathname === item.href
-                  ? "bg-subtle text-heading"
+                  ? "bg-indigo-600/10 text-indigo-700 dark:bg-indigo-500/15 dark:text-amber-300"
                   : "text-body hover:bg-subtle/70 hover:text-heading"
               )}
             >
@@ -51,8 +50,8 @@ export function PublicNavbar() {
           <Button variant="ghost" asChild>
             <Link href="/login">Sign In</Link>
           </Button>
-          <Button asChild>
-            <Link href="/register">Open Account</Link>
+          <Button className="ring-1 ring-amber-400/35" asChild>
+            <Link href="/register">Get Started Free</Link>
           </Button>
         </div>
 

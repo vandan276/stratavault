@@ -79,29 +79,27 @@ export default function ReferralsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-heading">Referral Programme</h1>
+        <h1 className="font-display text-2xl font-bold text-heading">Refer &amp; Earn</h1>
         <p className="text-sm text-muted">
-          Privacy-protected 7-level network tracking and independently funded revenue reward ledger.
+          Share your personal link to grow your 7-level team and receive rewards straight into your Referral Wallet.
         </p>
       </div>
 
       {data && !data.programActive && (
-        <Alert variant="warning">
+        <Alert variant="info">
           <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4" /> Referral Tiers Pending Legal &amp; Funding Approval
+            <ShieldAlert className="h-4 w-4" /> Referral Link Ready to Share
           </AlertTitle>
           <AlertDescription>
-            Referral reward tiers remain inactive until independent legal approval and
-            verified external revenue funding sources are attested. Network attribution is
-            recorded cleanly, and zero recruitment-only or principal-sourced rewards are ever paid.
+            Share your link anytime to grow your 7-level team. Reward percentages will activate automatically as configured by the Royalty 7 team.
           </AlertDescription>
         </Alert>
       )}
 
-      <Card>
+      <Card className="border-indigo-500/25 bg-gradient-to-r from-indigo-50/50 via-surface to-amber-50/30 dark:from-indigo-950/30 dark:to-amber-950/15">
         <CardHeader>
-          <CardTitle>Your Referral Credentials</CardTitle>
-          <CardDescription>Share your personal attribution link</CardDescription>
+          <CardTitle>Your Personal Referral Link</CardTitle>
+          <CardDescription>Copy and share with friends to grow your team</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">

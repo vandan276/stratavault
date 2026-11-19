@@ -89,24 +89,25 @@ function RegisterFormContent() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
-      <Card className="border-t-2 border-t-indigo-600 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/30">
-        <CardHeader>
-          <div className="flex justify-center pb-2">
-            <RoyaltyLogo priority className="h-24 w-auto" />
-          </div>
-          <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
-            <ShieldCheck className="h-5 w-5" />
-            <span className="text-xs font-semibold uppercase tracking-widest">
-              Royalty 7 Onboarding
-            </span>
-          </div>
-          <CardTitle className="text-2xl">Open a Royalty 7 Account</CardTitle>
-          <CardDescription>
-            Each account receives a unique Member ID, referral code, and dual
-            ROI &amp; Referral USDT ledger accounts.
-          </CardDescription>
-        </CardHeader>
+    <div className="fintech-hero-glow py-14">
+      <div className="mx-auto max-w-xl px-4 sm:px-6">
+        <Card className="border-t-2 border-t-indigo-600 shadow-xl shadow-indigo-950/10 dark:shadow-indigo-950/40">
+          <CardHeader className="text-center">
+            <div className="flex justify-center pb-2">
+              <RoyaltyLogo priority className="h-24 w-auto" />
+            </div>
+            <div className="flex items-center justify-center gap-1.5 text-indigo-600 dark:text-amber-400">
+              <ShieldCheck className="h-4 w-4" />
+              <span className="text-xs font-semibold uppercase tracking-widest">
+                Join Royalty 7 Free
+              </span>
+            </div>
+            <CardTitle className="text-2xl">Create Your Free Account</CardTitle>
+            <CardDescription>
+              Sign up in under a minute to unlock your Member ID, referral link,
+              and dedicated ROI &amp; Referral USDT wallets.
+            </CardDescription>
+          </CardHeader>
         <CardContent>
           {created ? (
             <div className="space-y-4">
@@ -273,6 +274,7 @@ function RegisterFormContent() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

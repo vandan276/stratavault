@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { FileText, Scale, ShieldAlert } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Info, Sparkles, Zap } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,64 +16,55 @@ export default async function ProductsPage() {
     <PublicShell>
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-            Investment Product Registry
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
+            <Sparkles className="h-3.5 w-3.5" /> Investment Plans
           </p>
           <h1 className="font-display text-4xl font-bold text-heading">
-            Approved Investment Products
+            Simple, Transparent USDT Plans
           </h1>
           <p className="max-w-3xl text-base leading-relaxed text-body">
-            Only investment products that have passed formal legal, financial
-            sustainability, and independent revenue-funding model approvals are
-            listed for client subscription.
+            Choose an open plan, activate immediately with your USDT balance, and
+            track Monday–Friday returns straight inside your ROI Wallet.
           </p>
         </div>
 
-        <Alert variant="warning">
-          <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4" />
-            Non-Guarantee &amp; Principal Risk Notice
-          </AlertTitle>
-          <AlertDescription className="mt-1">
-            Royalty 7 does not offer guaranteed or risk-free returns. Draft or
-            proposed product concepts are withheld from active distribution until
-            approved by licensed legal and compliance officers.
-          </AlertDescription>
-        </Alert>
-
         {approvedProducts.length === 0 ? (
-          <Card>
+          <Card className="border-indigo-500/20">
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2">
-                  <Scale className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                  No Products Currently Open for Public Subscription
+                <CardTitle className="flex items-center gap-2 text-xl">
+                  <CalendarDays className="h-5 w-5 text-indigo-600 dark:text-amber-400" />
+                  New Plans Opening Soon
                 </CardTitle>
-                <Badge variant="warning">Governance Review Active</Badge>
+                <Badge variant="violet">Early Access Open</Badge>
               </div>
               <CardDescription>
-                All proposed product templates are currently stored as inactive
-                internal drafts awaiting independent legal, financial, and
-                external funding verification.
+                Create your free Royalty 7 account today so your wallet and referral link
+                are ready as soon as the next plan opens.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-body">
-              <p>
-                Before any product appears in this registry, Royalty 7 enforces a
-                database-level activation gate requiring:
-              </p>
-              <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted">
-                <li>Signed licensed legal review and jurisdictional eligibility verification.</li>
-                <li>Independent financial sustainability modeling and risk classification.</li>
-                <li>Attested external revenue funding pool (principal recycling strictly forbidden).</li>
-                <li>Published Product Risk Disclosure document requiring explicit investor acknowledgment.</li>
-              </ul>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  "Instant self-service activation once a plan is live",
+                  "Predictable Monday–Friday payout schedule (no weekends)",
+                  "Separate ROI Wallet & Referral Wallet for clear tracking",
+                  "Fast BEP20 & TRC20 USDT deposits and withdrawals",
+                ].map((point) => (
+                  <div key={point} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>{point}</span>
+                  </div>
+                ))}
+              </div>
               <div className="pt-2 flex flex-wrap gap-3">
                 <Button asChild>
-                  <Link href="/register">Open &amp; Verify Account</Link>
+                  <Link href="/register">
+                    Create Free Account <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link href="/risk-disclosure">Read Full Risk Disclosure</Link>
+                  <Link href="/how-it-works">See How It Works</Link>
                 </Button>
               </div>
             </CardContent>
@@ -82,57 +72,71 @@ export default async function ProductsPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {approvedProducts.map((product) => (
-              <Card key={product.id}>
+              <Card
+                key={product.id}
+                className="fintech-card-hover overflow-hidden border-t-2 border-t-indigo-600"
+              >
                 <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <Badge variant="verified">Approved &amp; Active</Badge>
-                    <Badge variant="secondary" className="uppercase">
-                      Risk: {product.risk_classification}
-                    </Badge>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="verified">Open Now · Instant Start</Badge>
+                    <Badge variant="warning">Mon–Fri Schedule</Badge>
                   </div>
                   <CardTitle className="pt-2 text-xl">{product.name}</CardTitle>
                   <CardDescription>{product.description}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3 text-sm">
+                <CardContent className="space-y-4 text-sm">
                   <div className="grid grid-cols-2 gap-3 rounded-xl border border-hairline bg-subtle/60 p-4">
                     <div>
-                      <p className="text-xs text-muted">Minimum / Maximum</p>
-                      <p className="font-mono-tabular mt-0.5 font-medium text-heading">
-                        {formatUsdt(product.minimum_investment)} – {formatUsdt(product.maximum_investment)} {product.currency}
+                      <p className="text-xs text-muted">Minimum – Maximum</p>
+                      <p className="font-mono-tabular mt-0.5 font-semibold text-heading">
+                        {formatUsdt(product.minimum_investment)} –{" "}
+                        {formatUsdt(product.maximum_investment)} {product.currency}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted">Duration &amp; Cadence</p>
-                      <p className="mt-0.5 text-heading">
+                      <p className="text-xs text-muted">Duration &amp; Payouts</p>
+                      <p className="mt-0.5 font-semibold text-heading capitalize">
                         {product.duration_days} Days · {product.distribution_frequency}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted">Principal Policy</p>
-                      <p className="mt-0.5 text-heading capitalize">
+                      <p className="text-xs text-muted">Principal Return</p>
+                      <p className="mt-0.5 font-medium text-heading capitalize">
                         {product.principal_repayment_policy.replace(/_/g, " ")}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted">Return Methodology</p>
-                      <p className="mt-0.5 text-heading">{product.approved_return_methodology}</p>
+                      <p className="text-xs text-muted">Activation</p>
+                      <p className="mt-0.5 flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                        <Zap className="h-3.5 w-3.5" /> Immediate
+                      </p>
                     </div>
                   </div>
-                  <div className="rounded-xl border border-hairline p-3.5 text-xs text-muted">
-                    <p className="mb-1 flex items-center gap-1.5 font-semibold text-heading">
-                      <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                      {product.disclosure_document_title}
-                    </p>
-                    <p className="leading-relaxed">{product.disclosure_document_text}</p>
-                  </div>
-                  <Button className="w-full" asChild>
-                    <Link href="/dashboard/investments">Apply via Client Portal</Link>
+                  <Button size="lg" className="w-full" asChild>
+                    <Link href="/dashboard/investments">
+                      Invest Now in Portal <ArrowRight className="h-4 w-4" />
+                    </Link>
                   </Button>
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
+
+        <div className="rounded-2xl border border-hairline bg-subtle/60 p-4 text-xs leading-relaxed text-muted">
+          <div className="flex items-start gap-2.5">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-amber-400" />
+            <p>
+              <span className="font-semibold text-heading">Transparency Note:</span>{" "}
+              Cryptocurrency plans involve market risk and returns are not guaranteed.
+              Please review our{" "}
+              <Link href="/risk-disclosure" className="underline hover:text-heading">
+                Risk Disclosure
+              </Link>{" "}
+              before allocating funds.
+            </p>
+          </div>
+        </div>
       </div>
     </PublicShell>
   );

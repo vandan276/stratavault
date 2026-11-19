@@ -74,9 +74,9 @@ export default function WalletPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display text-2xl font-bold text-heading">Wallet &amp; Double-Entry Ledger</h1>
+          <h1 className="font-display text-2xl font-bold text-heading">My USDT Wallets</h1>
           <p className="text-sm text-muted">
-            Balances are derived from immutable ledger entries. Historical entries cannot be altered.
+            Track your Main, ROI, and Referral balances along with your full transaction history.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -169,9 +169,9 @@ export default function WalletPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Double-Entry Account Ledger Entries</CardTitle>
+          <CardTitle>Complete Wallet Activity</CardTitle>
           <CardDescription>
-            Every debit and credit leg recorded on your segregated USDT sub-accounts
+            Every deposit, plan activation, ROI payout, referral bonus, and withdrawal in real time
           </CardDescription>
         </CardHeader>
         <CardContent>
