@@ -241,19 +241,21 @@ export async function submitWithdrawalRequest(input: {
     const riskScore = highValue ? 65 : 15;
     const initialStatus = highValue ? "Under Review" : "Pending";
 
-    // 5. Lock source wallet balance (available, ROI, or referral) -> restricted balance via double-entry ledger!
-    const sourceWallet = input.sourceWallet ?? "available";
-    const sourceCategory =
-      sourceWallet === "roi"
-        ? "user_roi_wallet"
-        : sourceWallet === "referral"
-        ? "user_referral_available"
-        : "user_available";
+    // 5. Lock source wallet balance -> restricted balance via double-entry ledger.
+    // Deposits (principal) are non-refundable: only ROI and Referral profits may be withdrawn.
+    const sourceWallet = input.sourceWallet ?? "roi";
+    if (sourceWallet !== "roi" && sourceWallet !== "referral") {
+      throw new AppError(
+        "Deposits are non-refundable. Only profits in your ROI Wallet or Referral Wallet can be withdrawn.",
+        400,
+        "PRINCIPAL_NOT_WITHDRAWABLE"
+      );
+    }
+    const sourceCategory = sourceWallet === "roi" ? "user_roi_wallet" : "user_referral_available";
     const sourceAcc = await getUserLedgerAccountId(client, input.userId, sourceCategory);
     const userRestrictedAcc = await getUserLedgerAccountId(client, input.userId, "user_restricted");
 
     await lockAndAdjustWallet(client, input.userId, "USDT", {
-      availableDelta: sourceWallet === "available" ? amount.negated() : undefined,
       roiDelta: sourceWallet === "roi" ? amount.negated() : undefined,
       referralDelta: sourceWallet === "referral" ? amount.negated() : undefined,
       restrictedDelta: amount,
@@ -263,8 +265,8 @@ export async function submitWithdrawalRequest(input: {
       `INSERT INTO public.crypto_withdrawals (
         user_id, currency, network, amount, fee_amount, net_amount,
         destination_address, allowlisted_address_id, mfa_verified_at,
-        sanctions_check_status, risk_score, status
-      ) VALUES ($1, 'USDT', $2, $3, $4, $5, $6, $7, NOW(), 'clear', $8, $9)
+        sanctions_check_status, risk_score, status, source_wallet
+      ) VALUES ($1, 'USDT', $2, $3, $4, $5, $6, $7, NOW(), 'clear', $8, $9, $10)
       RETURNING id`,
       [
         input.userId,
@@ -276,6 +278,7 @@ export async function submitWithdrawalRequest(input: {
         allowlisted.id,
         riskScore,
         initialStatus,
+        sourceWallet,
       ]
     );
     const withdrawalId = wRes.rows[0]!.id;
@@ -382,8 +385,9 @@ export async function adminReviewWithdrawal(input: {
       network: "BEP20" | "TRC20";
       amount: string;
       status: string;
+      source_wallet: "available" | "roi" | "referral";
     }>(
-      `SELECT id, user_id, network, amount::text, status
+      `SELECT id, user_id, network, amount::text, status, source_wallet
        FROM public.crypto_withdrawals WHERE id = $1 FOR UPDATE`,
       [input.withdrawalId]
     );
@@ -396,12 +400,21 @@ export async function adminReviewWithdrawal(input: {
     const amount = d(wd.amount);
 
     if (input.decision === "reject") {
+      // Return funds to the same wallet they came from (profits stay withdrawable)
+      const releaseCategory =
+        wd.source_wallet === "roi"
+          ? "user_roi_wallet"
+          : wd.source_wallet === "referral"
+          ? "user_referral_available"
+          : "user_available";
       const userRestrictedAcc = await getUserLedgerAccountId(client, wd.user_id, "user_restricted");
-      const userAvailAcc = await getUserLedgerAccountId(client, wd.user_id, "user_available");
+      const userAvailAcc = await getUserLedgerAccountId(client, wd.user_id, releaseCategory);
 
       await lockAndAdjustWallet(client, wd.user_id, "USDT", {
         restrictedDelta: amount.negated(),
-        availableDelta: amount,
+        availableDelta: wd.source_wallet === "available" ? amount : undefined,
+        roiDelta: wd.source_wallet === "roi" ? amount : undefined,
+        referralDelta: wd.source_wallet === "referral" ? amount : undefined,
       });
 
       await postLedgerTransaction(client, {

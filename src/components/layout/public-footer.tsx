@@ -22,9 +22,19 @@ export function PublicFooter() {
           <div className="space-y-3">
             <BrandMark subtitle="Invest • Earn • Grow" />
             <p className="text-sm leading-relaxed">
-              The fun, simple way to grow USDT — instant plans, ROI &amp; Referral
-              wallets, and fast BEP20/TRC20 transfers.
+              Your USDT, put to work in crypto and international commodity markets — with
+              Mon–Fri profit credits and separate ROI &amp; Referral wallets.
             </p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {["BTC", "ETH", "GOLD", "SILVER", "CRUDE OIL"].map((t) => (
+                <span
+                  key={t}
+                  className="rounded-full border border-hairline bg-subtle px-2.5 py-0.5 font-mono-tabular text-[10px] font-bold text-heading"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
           </div>
           {[
             { title: "Explore", links: [["/products", "Plans"], ["/how-it-works", "How It Works"], ["/referral-programme", "Refer & Earn"], ["/about", "About"], ["/contact", "Contact"]] },
@@ -47,9 +57,11 @@ export function PublicFooter() {
         <div className="mt-10 flex items-start gap-2 rounded-2xl border-2 border-dashed border-hairline p-4 text-xs leading-relaxed">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-violet-600 dark:text-yellow-300" />
           <p>
-            <span className="font-bold text-heading">Risk Note:</span> Crypto plans carry market
-            risk and returns are not guaranteed. Please read the{" "}
-            <Link href="/risk-disclosure" className="underline">Risk Disclosure</Link> before investing.
+            <span className="font-bold text-heading">Risk Note:</span> Trading in crypto and
+            commodities carries market risk and returns are not guaranteed. Deposits are
+            non-refundable — only profits can be withdrawn. Please read the{" "}
+            <Link href="/risk-disclosure" className="underline">Risk Disclosure</Link> and{" "}
+            <Link href="/privacy" className="underline">Privacy Policy</Link> before investing.
           </p>
         </div>
 

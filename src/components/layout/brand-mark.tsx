@@ -8,17 +8,17 @@ export function BrandMark({
   inverted?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-gradient-to-br from-slate-900 to-indigo-950 p-1 shadow-md shadow-indigo-950/20 ring-1 ring-indigo-500/30">
-        <Image
-          src="/royalty7-mark.png"
-          alt="Royalty 7 Emblem"
-          width={658}
-          height={658}
-          priority
-          className="h-8 w-8 object-contain"
-        />
-      </div>
+    <div className="flex items-center gap-2.5">
+      <Image
+        src="/royalty7-mark.png"
+        alt="Royalty 7 Emblem"
+        width={658}
+        height={658}
+        priority
+        className={`h-11 w-11 shrink-0 object-contain ${
+          inverted ? "" : "drop-shadow-[0_4px_10px_rgba(37,99,235,0.25)] dark:drop-shadow-[0_4px_12px_rgba(251,191,36,0.25)]"
+        }`}
+      />
       <div className="flex flex-col leading-tight">
         <span
           className={`font-display text-lg font-extrabold leading-none tracking-tight ${

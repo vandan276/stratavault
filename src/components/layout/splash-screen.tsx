@@ -36,7 +36,7 @@ export function SplashScreen() {
       role="status"
       aria-label="Loading Royalty 7"
       onClick={() => setPhase("hidden")}
-      className={`fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-[#040814] transition-all duration-500 ${
+      className={`fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-white transition-all duration-500 dark:bg-[#040814] ${
         phase === "fading" ? "pointer-events-none scale-[1.02] opacity-0" : "opacity-100"
       }`}
     >
@@ -57,21 +57,30 @@ export function SplashScreen() {
             className="absolute -inset-6 rounded-full bg-gradient-to-tr from-indigo-500/20 via-amber-400/15 to-blue-500/20 blur-2xl"
           />
           <Image
-            src="/royalty7-logo-light.png"
+            src="/royalty7-logo.png"
             alt="Royalty 7 — Invest • Earn • Grow"
             width={1006}
             height={759}
             priority
-            className="relative h-44 w-auto object-contain drop-shadow-[0_14px_40px_rgba(37,99,235,0.35)] sm:h-56"
+            className="relative block h-44 w-auto object-contain drop-shadow-[0_14px_30px_rgba(37,99,235,0.2)] sm:h-56 dark:hidden"
+          />
+          <Image
+            src="/royalty7-logo-light.png"
+            alt=""
+            aria-hidden="true"
+            width={1006}
+            height={759}
+            priority
+            className="relative hidden h-44 w-auto object-contain drop-shadow-[0_14px_40px_rgba(37,99,235,0.35)] sm:h-56 dark:block"
           />
         </div>
 
-        <div className="w-48 overflow-hidden rounded-full bg-white/10 p-0.5 sm:w-56">
+        <div className="w-48 overflow-hidden rounded-full bg-slate-200 p-0.5 sm:w-56 dark:bg-white/10">
           <div className="r7-splash-bar h-1 rounded-full bg-gradient-to-r from-indigo-500 via-amber-400 to-blue-500" />
         </div>
 
-        <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-slate-400">
-          Institutional Wealth &amp; Custody · Tap to continue
+        <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">
+          Invest • Earn • Grow · Tap to continue
         </p>
       </div>
     </div>

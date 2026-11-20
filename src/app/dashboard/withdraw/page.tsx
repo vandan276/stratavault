@@ -52,7 +52,7 @@ export default function WithdrawPage() {
   const [limits, setLimits] = useState<Record<string, unknown>>({});
 
   const [network, setNetwork] = useState<"BEP20" | "TRC20">("BEP20");
-  const [sourceWallet, setSourceWallet] = useState<"available" | "roi" | "referral">("available");
+  const [sourceWallet, setSourceWallet] = useState<"roi" | "referral">("roi");
   const [amount, setAmount] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
 
@@ -177,17 +177,17 @@ export default function WithdrawPage() {
           <CardContent>
             <form onSubmit={handleWithdraw} className="space-y-4">
               <div className="space-y-1.5">
-                <Label>Source Wallet</Label>
+                <Label>Withdraw From</Label>
                 <Select
                   value={sourceWallet}
-                  onChange={(e) =>
-                    setSourceWallet(e.target.value as "available" | "roi" | "referral")
-                  }
+                  onChange={(e) => setSourceWallet(e.target.value as "roi" | "referral")}
                 >
-                  <option value="available">Main Available Wallet</option>
-                  <option value="roi">ROI Wallet (Yield Distributions)</option>
-                  <option value="referral">Referral Wallet (Referral Rewards)</option>
+                  <option value="roi">ROI Wallet (Trading Profits)</option>
+                  <option value="referral">Referral Wallet (Team Rewards)</option>
                 </Select>
+                <p className="text-[11px] text-muted">
+                  Deposits are non-refundable — only your profits can be withdrawn.
+                </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">

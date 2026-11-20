@@ -111,6 +111,22 @@ export default async function HomePage() {
                 </div>
               </div>
 
+              {/* Quick trust highlights */}
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-heading">
+                {[
+                  "Start from 10 USDT",
+                  "Crypto + Commodities trading",
+                  "Mon–Fri profit credits",
+                ].map((t) => (
+                  <li key={t} className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[11px] text-white">
+                      ✓
+                    </span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+
               {/* Classic Meme-Coin Contract Copier Bar */}
               <div className="min-w-0 pt-1 sm:pt-2">
                 <NetworkBar
@@ -385,6 +401,19 @@ export default async function HomePage() {
                 <p className="font-display mt-1 text-3xl font-extrabold">{val}</p>
               </div>
             ))}
+          </div>
+
+          <div className="meme-card mt-6 flex flex-col gap-3 bg-violet-600 p-5 text-white sm:flex-row sm:items-center sm:gap-5 sm:p-6">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#0a0a14] bg-yellow-300 text-2xl">
+              🔐
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-xl font-extrabold">Deposits are non-refundable</p>
+              <p className="mt-1 text-sm font-medium text-violet-100">
+                Your deposit is committed to the trading program and can&apos;t be withdrawn. Only the
+                profits you earn — in your ROI Wallet and Referral Wallet — are withdrawable.
+              </p>
+            </div>
           </div>
 
           <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -668,6 +697,19 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      {/* Sticky mobile CTA */}
+      <div className="h-20 sm:hidden" aria-hidden="true" />
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#0a0a14] bg-white/95 px-4 py-3 backdrop-blur-md sm:hidden dark:border-amber-400/60 dark:bg-[#05060f]/95">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-sm font-extrabold text-heading">Start from 10 USDT</p>
+            <p className="text-[11px] font-medium text-muted">Mon–Fri profits · 7-level rewards</p>
+          </div>
+          <Link href="/register" className="meme-btn meme-btn-yellow shrink-0 !px-4 !py-2 !text-sm">
+            <Rocket className="h-4 w-4" /> Join Free
+          </Link>
+        </div>
+      </div>
     </PublicShell>
   );
 }

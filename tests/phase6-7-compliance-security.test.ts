@@ -380,18 +380,26 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
       await client.query(`UPDATE public.user_profiles SET kyc_status = 'verified' WHERE user_id = $1`, [
         downline.userId,
       ]);
-      const treasuryAcc = await getSystemLedgerAccountId(client, "platform_treasury_bep20");
-      const availAcc = await getUserLedgerAccountId(client, downline.userId, "user_available");
-      await lockAndAdjustWallet(client, downline.userId, "USDT", { availableDelta: "300" });
+      // Seed 300 USDT of withdrawable profit into the ROI Wallet (principal is non-refundable)
+      const yieldPoolAcc = await getSystemLedgerAccountId(client, "platform_yield_funding_pool");
+      const roiAcc = await getUserLedgerAccountId(client, downline.userId, "user_roi_wallet");
+      await recordVerifiedFundingPoolInjection(client, {
+        referenceId: `WD_YIELD_POOL:${downline.userId}`,
+        poolCategory: "platform_yield_funding_pool",
+        amount: "300",
+        fundingSourceReference: "TEST-TRADING-PROFIT",
+        adminUserId: downline.userId,
+      });
+      await lockAndAdjustWallet(client, downline.userId, "USDT", { roiDelta: "300" });
       await postLedgerTransaction(client, {
         referenceId: `WD_SEED:${downline.userId}`,
         userId: downline.userId,
-        transactionType: "deposit_credited",
+        transactionType: "distribution_payout",
         amount: "300",
-        description: "Withdrawal test balance",
+        description: "Withdrawal test ROI profit",
         legs: [
-          { accountId: treasuryAcc, entryType: "DEBIT", amount: "300" },
-          { accountId: availAcc, userId: downline.userId, entryType: "CREDIT", amount: "300" },
+          { accountId: yieldPoolAcc, entryType: "DEBIT", amount: "300" },
+          { accountId: roiAcc, userId: downline.userId, entryType: "CREDIT", amount: "300" },
         ],
       });
     });
@@ -423,6 +431,18 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
         [allow.addressId]
       );
     });
+
+    // Deposits/principal (Main wallet) are non-refundable and cannot be withdrawn
+    await expect(
+      submitWithdrawalRequest({
+        userId: downline.userId,
+        network: "BEP20",
+        amount: "100",
+        destinationAddress: destAddr,
+        totpCode: totp.generate(),
+        sourceWallet: "available",
+      })
+    ).rejects.toThrow(/non-refundable/i);
 
     const wd1 = await submitWithdrawalRequest({
       userId: downline.userId,

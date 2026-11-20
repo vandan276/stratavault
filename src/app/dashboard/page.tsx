@@ -103,7 +103,7 @@ export default async function DashboardOverviewPage() {
       <div className="meme-card overflow-hidden bg-violet-600 p-6 text-white dark:bg-violet-700">
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-slate-950/70 p-2 shadow-lg ring-1 ring-white/15 sm:flex">
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300 bg-white p-2 shadow-lg sm:flex">
               <Image
                 src="/royalty7-mark.png"
                 alt="Royalty 7"
