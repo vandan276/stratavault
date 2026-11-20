@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import ExcelJS from "exceljs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closePool, withSystemContext, withUserContext } from "@/lib/db/pool";
-import { registerUser, verifyEmailToken } from "@/lib/auth/service";
+import { loginUser, registerUser, verifyEmailToken } from "@/lib/auth/service";
 import type { AuthenticatedSession } from "@/lib/auth/session";
 import { recordVerifiedFundingPoolInjection } from "@/lib/ledger/engine";
 import {
@@ -62,7 +62,11 @@ async function createVerifiedUser(params: {
       confirmPassword: "Royalty7Password123!",
       referralCode: params.referralCode ?? "",
     },
-    { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    {
+      ipAddress: "127.0.0.1",
+      userAgent: "vitest",
+      allowRootRegistration: !params.referralCode,
+    }
   );
   await verifyEmailToken(res.devVerificationToken!);
   return res;
@@ -559,5 +563,79 @@ describe("Royalty 7 — Referral Matching System & Complete Hierarchy Management
     expect(excelEmails).toContain(rootU.email);
     expect(excelEmails).toContain(childU.email);
     expect(excelEmails).toContain(grandChildU.email);
+  });
+
+  it("Scenario 13: enforces mandatory valid referral code on public signup and auto-activates accounts without email verification", async () => {
+    const sponsor = await createVerifiedUser({ fullName: "Invite Sponsor" });
+
+    // 1. Missing referral code must be rejected on public signup
+    await expect(
+      registerUser(
+        {
+          fullName: "No Ref User",
+          email: `noref-${crypto.randomUUID()}@example.com`,
+          phoneNumber: "+12025550171",
+          country: "US",
+          password: "Royalty7Password123!",
+          confirmPassword: "Royalty7Password123!",
+          referralCode: "",
+        },
+        { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      )
+    ).rejects.toThrow(/referral code is required/i);
+
+    // 2. Unknown / invalid referral code must be rejected
+    await expect(
+      registerUser(
+        {
+          fullName: "Bad Ref User",
+          email: `badref-${crypto.randomUUID()}@example.com`,
+          phoneNumber: "+12025550172",
+          country: "US",
+          password: "Royalty7Password123!",
+          confirmPassword: "Royalty7Password123!",
+          referralCode: "INVALID999",
+        },
+        { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      )
+    ).rejects.toThrow(/invalid or inactive/i);
+
+    // 3. Valid referral code immediately creates an active, verified account without calling verifyEmailToken
+    const invitedEmail = `invited-${crypto.randomUUID()}@example.com`;
+    const invited = await registerUser(
+      {
+        fullName: "Invited Instant Active",
+        email: invitedEmail,
+        phoneNumber: "+12025550173",
+        country: "US",
+        password: "Royalty7Password123!",
+        confirmPassword: "Royalty7Password123!",
+        referralCode: sponsor.referralCode,
+      },
+      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    );
+
+    const dbUser = await withSystemContext(async (client) => {
+      const r = await client.query<{
+        status: string;
+        email_verified: boolean;
+        email_verified_at: Date | null;
+      }>(
+        `SELECT status, email_verified, email_verified_at FROM public.users WHERE id = $1`,
+        [invited.userId]
+      );
+      return r.rows[0]!;
+    });
+    expect(dbUser.status).toBe("active");
+    expect(dbUser.email_verified).toBe(true);
+    expect(dbUser.email_verified_at).not.toBeNull();
+
+    // User can sign in immediately without any email verification step
+    const loginRes = await loginUser(
+      { email: invitedEmail, password: "Royalty7Password123!" },
+      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    );
+    expect(loginRes.requiresMfa).toBe(false);
+    expect("session" in loginRes && Boolean(loginRes.session?.sessionId)).toBe(true);
   });
 });

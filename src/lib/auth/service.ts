@@ -24,20 +24,36 @@ import { AppError } from "@/lib/security/http";
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 30;
 
-export const registerSchema = z
-  .object({
-    fullName: z.string().trim().min(2).max(120),
-    email: z.string().trim().email().max(254),
-    phoneNumber: z.string().trim().min(6).max(30),
-    country: z.string().trim().length(2).transform((c) => c.toUpperCase()),
-    password: z
+const baseRegisterObject = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(254),
+  phoneNumber: z.string().trim().min(6).max(30),
+  country: z.string().trim().length(2).transform((c) => c.toUpperCase()),
+  password: z
+    .string()
+    .min(10, "Password must be at least 10 characters.")
+    .max(128)
+    .regex(/[A-Z]/, "Password must include an uppercase letter.")
+    .regex(/[a-z]/, "Password must include a lowercase letter.")
+    .regex(/[0-9]/, "Password must include a digit."),
+  confirmPassword: z.string(),
+});
+
+export const registerSchema = baseRegisterObject
+  .extend({
+    referralCode: z
       .string()
-      .min(10, "Password must be at least 10 characters.")
-      .max(128)
-      .regex(/[A-Z]/, "Password must include an uppercase letter.")
-      .regex(/[a-z]/, "Password must include a lowercase letter.")
-      .regex(/[0-9]/, "Password must include a digit."),
-    confirmPassword: z.string(),
+      .trim()
+      .min(1, "A valid referral code is required to create an account.")
+      .max(32),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });
+
+const rootRegisterSchema = baseRegisterObject
+  .extend({
     referralCode: z.string().trim().max(32).optional().or(z.literal("")),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -75,10 +91,10 @@ async function provisionUserLedgerAccounts(client: PoolClient, userId: string): 
 }
 
 export async function registerUser(
-  rawInput: z.infer<typeof registerSchema>,
-  meta: { ipAddress?: string; userAgent?: string }
+  rawInput: z.infer<typeof rootRegisterSchema>,
+  meta: { ipAddress?: string; userAgent?: string; allowRootRegistration?: boolean }
 ) {
-  const input = registerSchema.parse(rawInput);
+  const input = (meta.allowRootRegistration ? rootRegisterSchema : registerSchema).parse(rawInput);
   const email = input.email.toLowerCase();
   const env = getEnv();
 
@@ -116,13 +132,22 @@ export async function registerUser(
       throw new AppError("An account with this email already exists.", 409, "EMAIL_EXISTS");
     }
 
-    // 3. Optional referral code lookup
+    // 3. Mandatory referral code lookup (new accounts require a valid active referral code)
     let sponsorUserId: string | null = null;
     let sponsorCodeId: string | null = null;
     let sponsorCode: string | null = null;
 
-    if (input.referralCode && input.referralCode.trim().length > 0) {
-      const refCodeNormalized = input.referralCode.trim().toUpperCase();
+    const trimmedRef = input.referralCode?.trim() ?? "";
+    if (!trimmedRef && !meta.allowRootRegistration) {
+      throw new AppError(
+        "A valid referral code is required to create an account.",
+        400,
+        "REFERRAL_CODE_REQUIRED"
+      );
+    }
+
+    if (trimmedRef.length > 0) {
+      const refCodeNormalized = trimmedRef.toUpperCase();
       const refRes = await client.query<{ id: string; user_id: string; code: string }>(
         `SELECT id, user_id, code FROM public.referral_codes
          WHERE code = $1 AND is_active = TRUE`,
@@ -136,11 +161,11 @@ export async function registerUser(
       sponsorCode = refRes.rows[0].code;
     }
 
-    // 4. Create user + profile + wallet + ledger accounts + referral code
+    // 4. Create user + profile + wallet + ledger accounts + referral code (immediately active — no verification required)
     const passwordHash = await hashPassword(input.password);
     const userInsert = await client.query<{ id: string }>(
-      `INSERT INTO public.users (email, password_hash, status, email_verified)
-       VALUES ($1, $2, 'pending_verification', FALSE)
+      `INSERT INTO public.users (email, password_hash, status, email_verified, email_verified_at)
+       VALUES ($1, $2, 'active', TRUE, NOW())
        RETURNING id`,
       [email, passwordHash]
     );
@@ -213,12 +238,10 @@ export async function registerUser(
       userId,
       templateCode: "account_registered",
       category: "auth",
-      fallbackTitle: "Welcome to Royalty 7 — Verify Your Email",
+      fallbackTitle: "Welcome to Royalty 7",
       fallbackMessage:
-        "Your Royalty 7 account has been created. Complete email verification before requesting withdrawals or applying to approved products.",
-      metadata: {
-        verificationUrl: `${env.NEXT_PUBLIC_APP_URL}/api/auth/verify-email?token=${verificationToken}`,
-      },
+        "Your Royalty 7 account is active and ready to use. Sign in to deposit USDT, invest, and share your referral link.",
+      metadata: {},
     });
 
     await recordAuditLog(client, {

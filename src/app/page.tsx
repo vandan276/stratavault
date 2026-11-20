@@ -32,7 +32,7 @@ const TICKER_BOTTOM = [
 const FAQS = [
   {
     q: "How fast can I start?",
-    a: "Under a minute. Sign up, verify your email, deposit USDT on BEP20 or TRC20, and activate any open plan instantly — no waiting for manual approval.",
+    a: "Under a minute. Sign up with your referral code, deposit USDT on BEP20 or TRC20, and activate any open plan instantly — no verification or manual approval required.",
   },
   {
     q: "What are the ROI Wallet and Referral Wallet?",

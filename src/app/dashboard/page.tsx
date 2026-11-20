@@ -6,7 +6,6 @@ import {
   ArrowUpFromLine,
   Award,
   Clock,
-  ShieldAlert,
   TrendingUp,
   Users,
   Wallet,
@@ -17,7 +16,6 @@ import { getUserReferralDashboard } from "@/lib/referrals/service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Table,
   TableBody,
@@ -147,23 +145,6 @@ export default async function DashboardOverviewPage() {
           </div>
         </div>
       </div>
-
-      {/* G. Account Verification Status Banner */}
-      {!session.emailVerified && (
-        <Alert variant="warning">
-          <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4" /> Verify Your Email Address
-          </AlertTitle>
-          <AlertDescription className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
-            <span>
-              Confirm your registered email address to keep account notifications and withdrawals active.
-            </span>
-            <Button size="sm" variant="secondary" asChild>
-              <Link href="/dashboard/profile">Account Settings</Link>
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
 
       {/* Symmetrical 4 + 3 KPI Card Grid */}
       <div className="space-y-4">
@@ -331,8 +312,8 @@ export default async function DashboardOverviewPage() {
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted">Email Verification</span>
-              <StatusBadge status={session.emailVerified ? "verified" : "pending"} />
+              <span className="text-muted">Account Status</span>
+              <StatusBadge status={session.status} />
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted">Jurisdiction ({session.countryCode})</span>

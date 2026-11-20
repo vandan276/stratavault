@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        message: "Account registered successfully. Please verify your email address.",
+        message: "Account created successfully. You can sign in right away.",
         ...result,
       },
       { status: 201 }

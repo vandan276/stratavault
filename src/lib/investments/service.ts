@@ -224,8 +224,8 @@ export async function submitInvestmentApplication(
     );
     const u = userRes.rows[0];
     if (!u) throw new AppError("User account not found.", 404, "USER_NOT_FOUND");
-    if (!u.email_verified || u.status !== "active") {
-      throw new AppError("Email verification and active account status are required.", 403, "ACCOUNT_NOT_ACTIVE");
+    if (u.status === "suspended" || u.status === "locked" || u.status === "closed") {
+      throw new AppError("Account is not active.", 403, "ACCOUNT_NOT_ACTIVE");
     }
     if (u.jurisdiction_status !== "allowed") {
       throw new AppError("Your jurisdiction is not eligible for investment products.", 403, "JURISDICTION_INELIGIBLE");

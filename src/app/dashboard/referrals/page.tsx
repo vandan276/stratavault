@@ -548,7 +548,7 @@ export default function ReferralsPage() {
                                   ├── {n.memberIdentifier}
                                 </span>
                                 <span className="text-[10px] text-muted">
-                                  {n.kycVerified ? "Verified" : "Active"}
+                                  Active
                                 </span>
                               </div>
                             ))}
@@ -582,7 +582,7 @@ export default function ReferralsPage() {
                   <TableRow>
                     <TableHead>Member Code</TableHead>
                     <TableHead>Joined</TableHead>
-                    <TableHead>Verification</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead>Branch Members</TableHead>
                     <TableHead>Branch Activity</TableHead>
                     <TableHead>Matching Role</TableHead>
@@ -598,7 +598,7 @@ export default function ReferralsPage() {
                         {formatUtcDate(d.joinedAt)}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={d.kycVerified ? "verified" : "active"} />
+                        <StatusBadge status="active" />
                       </TableCell>
                       <TableCell className="font-mono-tabular text-xs">{d.branchMembers}</TableCell>
                       <TableCell className="font-mono-tabular text-xs">{d.branchActivityCount}</TableCell>

@@ -153,7 +153,7 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
           confirmPassword: "GatewayPassword123!",
           referralCode: "",
         },
-        { ipAddress: "127.0.0.1", userAgent: "vitest" }
+        { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
       );
       await verifyEmailToken(user.devVerificationToken!);
 
@@ -348,7 +348,7 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
           confirmPassword: "BlockedPassword123!",
           referralCode: "",
         },
-        { ipAddress: "127.0.0.1", userAgent: "vitest" }
+        { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
       );
       await verifyEmailToken(blockedUser.devVerificationToken!);
       await withSystemContext((client) =>
@@ -468,7 +468,7 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
         confirmPassword: "WalletPassword123!",
         referralCode: "",
       },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
     );
     await verifyEmailToken(tester.devVerificationToken!);
 

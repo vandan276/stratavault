@@ -181,7 +181,7 @@ describe("Phase 4 & 5 — Double-Entry Ledger, Blockchain Verification & Deposit
         confirmPassword: "LedgerPassword123!",
         referralCode: "",
       },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
     );
     await verifyEmailToken(reg.devVerificationToken!);
 

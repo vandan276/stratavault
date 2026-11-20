@@ -117,8 +117,8 @@ export async function submitWithdrawalRequest(input: {
     );
     const u = userRes.rows[0];
     if (!u) throw new AppError("User not found.", 404, "USER_NOT_FOUND");
-    if (u.status !== "active" || !u.email_verified) {
-      throw new AppError("Account must be active and email-verified.", 403, "ACCOUNT_INACTIVE");
+    if (u.status === "suspended" || u.status === "locked" || u.status === "closed") {
+      throw new AppError("Account is restricted and cannot request withdrawals.", 403, "ACCOUNT_INACTIVE");
     }
     if (u.jurisdiction_status !== "allowed") {
       throw new AppError("Withdrawals blocked under jurisdictional policy.", 403, "JURISDICTION_RESTRICTED");
@@ -148,7 +148,7 @@ export async function submitWithdrawalRequest(input: {
     const allowlisted = allowRes.rows[0];
     if (!allowlisted) {
       throw new AppError(
-        "Destination address must be allowlisted via 2FA before requesting a withdrawal.",
+        "Destination address must be allowlisted before requesting a withdrawal.",
         403,
         "ADDRESS_NOT_ALLOWLISTED"
       );

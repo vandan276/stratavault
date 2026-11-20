@@ -51,11 +51,14 @@ function RegisterFormContent() {
     email: string;
     referralCode: string;
     referralUrl: string;
-    devVerificationToken?: string;
   } | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!referralCode.trim()) {
+      setError("A valid referral code is required to create an account.");
+      return;
+    }
     if (password.length < 10) {
       setError("Password must be at least 10 characters long.");
       return;
@@ -118,8 +121,8 @@ function RegisterFormContent() {
             </div>
             <CardTitle className="text-2xl">Create Your Free Account</CardTitle>
             <CardDescription>
-              Sign up in under a minute to unlock your Member ID, referral link,
-              and dedicated ROI &amp; Referral USDT wallets.
+              Invite-only registration — enter your sponsor&apos;s referral code to unlock your
+              Member ID, personal link, and dedicated ROI &amp; Referral USDT wallets.
             </CardDescription>
           </CardHeader>
         <CardContent>
@@ -127,26 +130,18 @@ function RegisterFormContent() {
             <div className="space-y-4">
               <Alert variant="verified">
                 <AlertTitle className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4" /> Account Created — Email Verification Required
+                  <CheckCircle2 className="h-4 w-4" /> Account Created — Ready to Sign In
                 </AlertTitle>
                 <AlertDescription className="mt-1 space-y-2">
                   <p>
-                    Registered <span className="font-semibold">{created.email}</span>.
+                    Registered <span className="font-semibold">{created.email}</span>. Your account
+                    is active immediately — no verification required.
                   </p>
                   <div className="rounded-lg border border-hairline bg-surface p-3 font-mono-tabular text-xs text-heading space-y-1">
                     <p>User ID: {created.userId}</p>
                     <p>Referral Code: {created.referralCode}</p>
                     <p className="break-all">Referral URL: {created.referralUrl}</p>
                   </div>
-                  {created.devVerificationToken && (
-                    <div className="pt-1">
-                      <Button size="sm" variant="success" asChild>
-                        <Link href={`/verify-email?token=${created.devVerificationToken}`}>
-                          Verify Email Now (Local Dev Token)
-                        </Link>
-                      </Button>
-                    </div>
-                  )}
                 </AlertDescription>
               </Alert>
               <Button className="w-full" asChild>
@@ -211,12 +206,15 @@ function RegisterFormContent() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="referralCode">Referral Code (Optional)</Label>
+                    <Label htmlFor="referralCode">
+                      Referral Code <span className="text-red-500">*</span>
+                    </Label>
                     <Input
                       id="referralCode"
                       value={referralCode}
                       onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                      placeholder="SVXXXXXXXX"
+                      placeholder="Required (e.g. SVXXXXXXXX)"
+                      required
                     />
                   </div>
                 </div>

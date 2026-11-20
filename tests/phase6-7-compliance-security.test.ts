@@ -70,7 +70,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
         confirmPassword: "AdminPassword123!",
         referralCode: "",
       },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
     );
     await verifyEmailToken(admin.devVerificationToken!);
 
@@ -150,7 +150,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
         confirmPassword: "InvestorPassword123!",
         referralCode: "",
       },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
     );
     await verifyEmailToken(investor.devVerificationToken!);
 
@@ -255,7 +255,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
         confirmPassword: "SponsorPassword123!",
         referralCode: "",
       },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
     );
     await verifyEmailToken(sponsor.devVerificationToken!);
 
@@ -535,7 +535,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
         confirmPassword: "RegularPassword123!",
         referralCode: "",
       },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
     );
 
     await withUserContext(regular.userId, "user", async (client) => {

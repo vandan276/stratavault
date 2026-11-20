@@ -131,7 +131,7 @@ describe("Phase 1 — Precision Math, Cryptography, Auth & RLS Foundation", () =
           confirmPassword: "ValidPassword123!",
           referralCode: "",
         },
-        { ipAddress: "127.0.0.1", userAgent: "vitest" }
+        { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
       )
     ).rejects.toThrow(/restricted/i);
 
@@ -148,7 +148,7 @@ describe("Phase 1 — Precision Math, Cryptography, Auth & RLS Foundation", () =
         confirmPassword: "StrongPassword123!",
         referralCode: "",
       },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
     );
 
     const regB = await registerUser(

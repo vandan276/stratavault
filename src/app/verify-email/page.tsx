@@ -13,10 +13,12 @@ function VerifyEmailInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const [status, setStatus] = useState<"loading" | "verified" | "error">(() =>
-    token ? "loading" : "error"
+    token ? "loading" : "verified"
   );
   const [message, setMessage] = useState(() =>
-    token ? "Verifying email token..." : "Verification token is missing."
+    token
+      ? "Verifying email token..."
+      : "No verification is required — your Royalty 7 account is active immediately after registration."
   );
 
   useEffect(() => {
