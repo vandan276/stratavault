@@ -289,6 +289,9 @@ export async function submitInvestmentApplication(
     }
 
     const amount = d(input.amount);
+    if (lt(amount, "10")) {
+      throw new AppError("Minimum investment is 10 USDT.", 400, "BELOW_MIN_INVESTMENT");
+    }
     if (lt(amount, prod.minimum_investment) || gt(amount, prod.maximum_investment)) {
       throw new AppError(
         `Amount must be between ${prod.minimum_investment} and ${prod.maximum_investment} USDT.`,

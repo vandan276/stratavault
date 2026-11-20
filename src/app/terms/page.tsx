@@ -16,12 +16,12 @@ export default function TermsPage() {
       body: "Only USDT via officially supported BEP20 or TRC20 smart contracts and verified deposit addresses should be transferred. Deposits on unsupported chains, invalid contracts, or discrepant amounts are placed Under Review and may be unrecoverable.",
     },
     {
-      title: "4. Investment Products & Non-Guarantee",
-      body: "Access to investment products requires formal acceptance of each product's disclosure document. Nothing on Royalty 7 constitutes financial, legal, or tax advice, nor a guarantee of return.",
+      title: "4. Investment Products, Source of Returns & Non-Guarantee",
+      body: "The minimum investment is 10 USDT. Invested funds are deployed by the Royalty 7 trading desk in cryptocurrency and international commodity markets (such as gold, silver and crude oil), and returns are generated from that trading activity. Trading carries market risk; returns are variable and not guaranteed. Nothing on Royalty 7 constitutes financial, legal, or tax advice.",
     },
     {
-      title: "5. Withdrawals, Limits & Compliance Holds",
-      body: "Withdrawals are subject to verified KYC status, TOTP verification, address allowlist cooling-off windows, sanctions screening, daily limits, and administrative compliance clearance.",
+      title: "5. Withdrawals, Fees, Limits & Compliance Holds",
+      body: "The minimum withdrawal is 10 USDT. Withdrawals may only be requested in round steps: 10, 20, 30 … 90, then 100, 200, 300 … 900, then 1,000, 2,000, 3,000 … 9,000, then 10,000, 20,000 and so on. A 10% withdrawal fee is deducted from every withdrawal amount (e.g. withdraw 100 USDT, receive 90 USDT). Withdrawals are also subject to address allowlist cooling-off windows, sanctions screening, daily limits, and administrative compliance clearance.",
     },
     {
       title: "6. Ledger Finality & Reversals",

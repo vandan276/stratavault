@@ -455,7 +455,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
     const wd2 = await submitWithdrawalRequest({
       userId: downline.userId,
       network: "BEP20",
-      amount: "150",
+      amount: "100",
       destinationAddress: destAddr,
       totpCode: totp.generate(),
     });

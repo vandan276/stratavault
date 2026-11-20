@@ -22,6 +22,7 @@ import { dispatchNotification } from "@/lib/notifications/service";
 import { recordPaymentAuditLog } from "@/lib/gateway/processor";
 import { getGatewayNetworkConfig } from "@/lib/gateway/networks";
 import { AppError } from "@/lib/security/http";
+import { WITHDRAWAL_FEE_PERCENT, isAllowedWithdrawalAmount } from "@/lib/withdrawals/rules";
 
 export async function addAllowlistedWithdrawalAddress(input: {
   userId: string;
@@ -196,14 +197,22 @@ export async function submitWithdrawalRequest(input: {
     }
 
     const amount = d(input.amount);
-    const minWithdraw = limitsCfg.minWithdrawalUsdt ?? "20.00";
+    const minWithdraw = "10.00";
     const dailyLimit = limitsCfg.dailyLimitUsdt ?? "25000.00";
     const reviewThreshold = limitsCfg.singleTxReviewThresholdUsdt ?? "5000.00";
-    const fee = d(limitsCfg.networkFeeUsdt?.[input.network] ?? (input.network === "BEP20" ? "1.00" : "2.00"));
 
     if (lt(amount, minWithdraw)) {
       throw new AppError(`Minimum withdrawal is ${minWithdraw} USDT.`, 400, "BELOW_MIN_WITHDRAWAL");
     }
+    if (!isAllowedWithdrawalAmount(amount.toString())) {
+      throw new AppError(
+        "Withdrawals must be in allowed steps: 10, 20 … 90, 100, 200 … 900, 1000, 2000 … 9000, 10000 and so on.",
+        400,
+        "INVALID_WITHDRAWAL_STEP"
+      );
+    }
+    // 10% platform withdrawal fee
+    const fee = d(amount).mul(WITHDRAWAL_FEE_PERCENT).div(100);
     const netAmount = sub(amount, fee);
     if (!gt(netAmount, 0)) {
       throw new AppError("Withdrawal amount must exceed network fee.", 400, "AMOUNT_BELOW_FEE");

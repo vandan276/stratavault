@@ -19,6 +19,11 @@ import {
 } from "@/components/ui/table";
 import { formatUtcDate, truncateMiddle } from "@/lib/utils";
 import { formatUsdt } from "@/lib/math/decimal";
+import {
+  allowedWithdrawalOptions,
+  computeWithdrawalFee,
+  isAllowedWithdrawalAmount,
+} from "@/lib/withdrawals/rules";
 
 interface WithdrawalRecord {
   id: string;
@@ -165,7 +170,7 @@ export default function WithdrawPage() {
               Submit Withdrawal Request
             </CardTitle>
             <CardDescription>
-              Min: {String(limits.minWithdrawalUsdt ?? "20.00")} USDT · 24h Limit:{" "}
+              Min: 10 USDT · Steps: 10, 20 … 100, 200 … 1000, 2000 … · Fee: 10% · 24h Limit:{" "}
               {String(limits.dailyLimitUsdt ?? "25000.00")} USDT
             </CardDescription>
           </CardHeader>
@@ -197,14 +202,24 @@ export default function WithdrawPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Amount (USDT)</Label>
-                  <Input
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="100.00"
-                    required
-                  />
+                  <Select value={amount} onChange={(e) => setAmount(e.target.value)} required>
+                    <option value="">Choose amount...</option>
+                    {allowedWithdrawalOptions(100000).map((v) => (
+                      <option key={v} value={String(v)}>
+                        {v.toLocaleString()} USDT
+                      </option>
+                    ))}
+                  </Select>
                 </div>
               </div>
+
+              {amount && isAllowedWithdrawalAmount(amount) && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                  Requested: <strong>{Number(amount).toLocaleString()} USDT</strong> · 10% fee:{" "}
+                  <strong>{computeWithdrawalFee(Number(amount)).fee.toFixed(2)} USDT</strong> · You receive:{" "}
+                  <strong>{computeWithdrawalFee(Number(amount)).net.toFixed(2)} USDT</strong>
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label>Allowlisted Destination Address</Label>

@@ -289,6 +289,156 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ============ 3B. WHERE YOUR RETURNS COME FROM ============ */}
+      <section className="meme-hero border-y-2 border-[#0a0a14] py-14 sm:py-20 dark:border-amber-400/60">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl space-y-3 text-center">
+            <span className="meme-sticker bg-emerald-300 text-[#0a0a14]">📈 HOW RETURNS ARE MADE</span>
+            <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl lg:text-5xl">
+              Your USDT Goes to <span className="meme-gradient-text">Work in Real Markets</span>
+            </h2>
+            <p className="text-sm font-medium text-body sm:text-base">
+              Your investment is put to work by our trading desk in crypto and international commodity
+              markets. Profits from that trading are what pay your Mon–Fri returns.
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2">
+            <div className="meme-card min-w-0 bg-yellow-200 p-5 text-[#0a0a14] sm:p-7 dark:bg-[#221d0c] dark:text-white">
+              <div className="text-3xl">🪙</div>
+              <h3 className="font-display mt-3 text-2xl font-extrabold">Crypto Trading</h3>
+              <p className="mt-2 text-sm font-semibold opacity-85">
+                Active trading in major digital assets like Bitcoin, Ethereum, BNB and other liquid coins —
+                capturing price moves around the clock.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {["BTC", "ETH", "BNB", "SOL", "XRP"].map((t) => (
+                  <span key={t} className="rounded-full border-2 border-[#0a0a14] bg-white px-3 py-0.5 font-mono-tabular text-xs font-extrabold text-[#0a0a14]">
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="meme-card min-w-0 bg-sky-200 p-5 text-[#0a0a14] sm:p-7 dark:bg-[#101c3a] dark:text-white">
+              <div className="text-3xl">🛢️</div>
+              <h3 className="font-display mt-3 text-2xl font-extrabold">International Commodities</h3>
+              <p className="mt-2 text-sm font-semibold opacity-85">
+                Trading global commodity markets such as gold, silver and crude oil — real-world assets that
+                help balance crypto price swings.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {["GOLD", "SILVER", "CRUDE OIL", "NATURAL GAS"].map((t) => (
+                  <span key={t} className="rounded-full border-2 border-[#0a0a14] bg-white px-3 py-0.5 font-mono-tabular text-xs font-extrabold text-[#0a0a14]">
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            {[
+              ["1", "💵", "You invest USDT", "Start from just 10 USDT."],
+              ["2", "📊", "We trade the markets", "Crypto + international commodities."],
+              ["3", "💎", "Profits pay your returns", "Credited Mon–Fri to your ROI Wallet."],
+            ].map(([n, icon, title, desc]) => (
+              <div key={n} className="meme-card min-w-0 bg-white p-5 dark:bg-[#0d1024]">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full border-2 border-[#0a0a14] bg-yellow-300 px-2.5 py-0.5 text-xs font-extrabold text-[#0a0a14]">
+                    STEP {n}
+                  </span>
+                  <span className="text-2xl">{icon}</span>
+                </div>
+                <p className="font-display mt-3 text-lg font-extrabold text-heading">{title}</p>
+                <p className="mt-1 text-sm font-medium text-body">{desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-6 text-center text-xs text-muted">
+            Trading involves market risk. Returns depend on trading performance and are not guaranteed.
+          </p>
+        </div>
+      </section>
+
+      {/* ============ 3C. KEY TERMS ============ */}
+      <section className="bg-canvas py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-2xl space-y-3 text-center">
+            <span className="meme-sticker bg-pink-300 text-[#0a0a14]">📜 SIMPLE TERMS</span>
+            <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl lg:text-5xl">
+              Key Terms &amp; Conditions
+            </h2>
+          </div>
+
+          <div className="mt-8 grid gap-5 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["💰", "Minimum Investment", "10 USDT", "bg-emerald-200"],
+              ["🏧", "Minimum Withdrawal", "10 USDT", "bg-yellow-200"],
+              ["🔢", "Withdrawal Steps", "In tens", "bg-sky-200"],
+              ["🧾", "Withdrawal Fee", "10%", "bg-pink-200"],
+            ].map(([icon, label, val, bg]) => (
+              <div key={label} className={`meme-card min-w-0 p-5 text-[#0a0a14] ${bg}`}>
+                <div className="text-3xl">{icon}</div>
+                <p className="mt-2 text-xs font-extrabold uppercase tracking-wider opacity-75">{label}</p>
+                <p className="font-display mt-1 text-3xl font-extrabold">{val}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            <div className="meme-card min-w-0 bg-white p-5 sm:p-6 dark:bg-[#0d1024]">
+              <h3 className="font-display text-xl font-extrabold text-heading">Allowed withdrawal amounts</h3>
+              <p className="mt-1 text-sm text-body">
+                Withdrawals are made in round steps only:
+              </p>
+              <div className="mt-3 space-y-2 font-mono-tabular text-xs font-bold">
+                {[
+                  [10, 20, 30, 40, 50, 60, 70, 80, 90],
+                  [100, 200, 300, 400, 500, 600, 700, 800, 900],
+                  [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000],
+                ].map((row) => (
+                  <div key={row[0]} className="flex flex-wrap gap-1.5">
+                    {row.map((v) => (
+                      <span key={v} className="rounded-md border border-hairline bg-subtle px-2 py-0.5 text-heading">
+                        {v.toLocaleString()}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+                <p className="text-muted">…then 10,000, 20,000 and so on.</p>
+              </div>
+            </div>
+
+            <div className="meme-card min-w-0 bg-white p-5 sm:p-6 dark:bg-[#0d1024]">
+              <h3 className="font-display text-xl font-extrabold text-heading">10% withdrawal fee example</h3>
+              <table className="mt-3 w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase text-muted">
+                    <th className="pb-2">You withdraw</th>
+                    <th className="pb-2">Fee (10%)</th>
+                    <th className="pb-2">You receive</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono-tabular font-bold text-heading">
+                  {[10, 100, 500, 1000].map((v) => (
+                    <tr key={v} className="border-t border-hairline">
+                      <td className="py-1.5">{v.toLocaleString()} USDT</td>
+                      <td className="py-1.5 text-red-600 dark:text-red-400">−{(v * 0.1).toLocaleString()} USDT</td>
+                      <td className="py-1.5 text-emerald-700 dark:text-emerald-400">{(v * 0.9).toLocaleString()} USDT</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-3 text-xs text-muted">
+                Full details in our <Link href="/terms" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">Terms &amp; Conditions</Link>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ============ 4. COLORFUL BENTO TOKENOMICS / MECHANICS GRID ============ */}
       <section className="meme-hero border-y-2 border-[#0a0a14] py-14 sm:py-20 dark:border-amber-400/60">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
