@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import type { PoolClient } from "pg";
 import { withSystemContext } from "@/lib/db/pool";
 import { d, sumDecimals } from "@/lib/math/decimal";
+import { getEnv } from "@/lib/env";
 import { recordAdminAction } from "@/lib/audit/logger";
 import { AppError } from "@/lib/security/http";
 import type { ReferralAdminCapabilities } from "@/lib/referrals/permissions";
@@ -1488,6 +1489,456 @@ export async function changeUserSponsorAuthorized(input: {
       previousSponsorId,
       newSponsorUserId: input.newSponsorUserId,
       recalculatedAncestors: affectedIds.size,
+    };
+  });
+}
+
+// ============================================================================
+// USER-SCOPED TEAM HIERARCHY (Strictly own downline subtree — zero contact PII)
+// ============================================================================
+
+export interface UserTeamHierarchyNode {
+  userId: string;
+  memberId: string;
+  fullName: string;
+  countryCode: string;
+  referralCode: string | null;
+  registeredAt: string;
+  sponsorUserId: string | null;
+  sponsorMemberId: string | null;
+  relativeLevel: number;
+  directReferralCount: number;
+  eligibleDirectReferralCount: number;
+  totalDownlineCount: number;
+  eligibleActivityCount: number;
+  matchingRequirement: number;
+  matchingQualificationStatus: MatchingQualificationStatus;
+  accountStatus: string;
+  hasChildren: boolean;
+  pathFromYou?: Array<{
+    userId: string;
+    memberId: string;
+    fullName: string;
+    relativeLevel: number;
+  }>;
+}
+
+export interface UserTeamHierarchyAnalytics {
+  totalTeamMembers: number;
+  directReferrals: number;
+  activeMembers: number;
+  qualifiedMembers: number;
+  partiallyQualifiedMembers: number;
+  totalEligibleActivities: number;
+  deepestLevel: number;
+  membersByLevel: Array<{
+    level: number;
+    label: string;
+    memberCount: number;
+    eligibleActivityCount: number;
+  }>;
+}
+
+interface RawUserTeamNodeRow {
+  user_id: string;
+  member_id: string;
+  full_name: string;
+  country_code: string;
+  referral_code: string | null;
+  registered_at: string;
+  sponsor_user_id: string | null;
+  sponsor_member_id: string | null;
+  relative_level: number;
+  direct_referral_count: number;
+  eligible_direct_referral_count: number;
+  total_downline_count: number;
+  eligible_activity_count: number;
+  matching_requirement: number;
+  matching_qualification_status: MatchingQualificationStatus;
+  account_status: string;
+}
+
+function mapUserTeamNode(row: RawUserTeamNodeRow): UserTeamHierarchyNode {
+  return {
+    userId: row.user_id,
+    memberId: row.member_id,
+    fullName: row.full_name,
+    countryCode: row.country_code,
+    referralCode: row.referral_code,
+    registeredAt: row.registered_at,
+    sponsorUserId: row.sponsor_user_id,
+    sponsorMemberId: row.sponsor_member_id,
+    relativeLevel: Number(row.relative_level ?? 0),
+    directReferralCount: Number(row.direct_referral_count ?? 0),
+    eligibleDirectReferralCount: Number(row.eligible_direct_referral_count ?? 0),
+    totalDownlineCount: Number(row.total_downline_count ?? 0),
+    eligibleActivityCount: Number(row.eligible_activity_count ?? 0),
+    matchingRequirement: Number(row.matching_requirement ?? 0),
+    matchingQualificationStatus: row.matching_qualification_status ?? "Not Qualified",
+    accountStatus: row.account_status,
+    hasChildren: Number(row.direct_referral_count ?? 0) > 0,
+  };
+}
+
+const USER_TEAM_SELECT_COLS = `
+  u.id AS user_id,
+  u.member_id,
+  p.full_name,
+  p.country_code,
+  rc.code AS referral_code,
+  u.created_at::text AS registered_at,
+  p.referred_by_user_id AS sponsor_user_id,
+  sp.member_id AS sponsor_member_id,
+  c.depth::int AS relative_level,
+  COALESCE(tree_counts.direct_cnt, 0)::int AS direct_referral_count,
+  COALESCE(mp.eligible_direct_referral_count, 0)::int AS eligible_direct_referral_count,
+  COALESCE(tree_counts.downline_cnt, 0)::int AS total_downline_count,
+  COALESCE(mp.eligible_downline_activity_count, 0)::int AS eligible_activity_count,
+  COALESCE(mp.matching_requirement, 0)::int AS matching_requirement,
+  COALESCE(mp.matching_qualification_status, 'Not Qualified') AS matching_qualification_status,
+  u.status AS account_status
+`;
+
+const USER_TEAM_JOINS = `
+  JOIN public.users u ON u.id = c.descendant_user_id
+  JOIN public.user_profiles p ON p.user_id = u.id
+  LEFT JOIN public.users sp ON sp.id = p.referred_by_user_id
+  LEFT JOIN public.referral_codes rc ON rc.user_id = u.id
+  LEFT JOIN public.referral_matching_progress mp ON mp.user_id = u.id
+  LEFT JOIN LATERAL (
+    SELECT
+      COUNT(*) FILTER (WHERE ch.depth = 1)::int AS direct_cnt,
+      COUNT(*) FILTER (WHERE ch.depth >= 1)::int AS downline_cnt
+    FROM public.referral_closure ch
+    WHERE ch.ancestor_user_id = u.id
+  ) tree_counts ON TRUE
+`;
+
+async function assertInUserSubtree(
+  client: PoolClient,
+  viewerUserId: string,
+  targetUserId: string
+): Promise<void> {
+  if (viewerUserId === targetUserId) return;
+  const checkRes = await client.query<{ depth: number }>(
+    `SELECT depth FROM public.referral_closure
+     WHERE ancestor_user_id = $1 AND descendant_user_id = $2 AND depth >= 1
+     LIMIT 1`,
+    [viewerUserId, targetUserId]
+  );
+  if (!checkRes.rows[0]) {
+    throw new AppError(
+      "You can only view members within your own downline hierarchy.",
+      403,
+      "FORBIDDEN_SUBTREE"
+    );
+  }
+}
+
+async function fetchRelativePathFromViewer(
+  client: PoolClient,
+  viewerUserId: string,
+  targetUserId: string
+): Promise<Array<{ userId: string; memberId: string; fullName: string; relativeLevel: number }>> {
+  const res = await client.query<{
+    user_id: string;
+    member_id: string;
+    full_name: string;
+    relative_level: number;
+  }>(
+    `SELECT
+       u.id AS user_id,
+       u.member_id,
+       p.full_name,
+       c_from_viewer.depth::int AS relative_level
+     FROM public.referral_closure c_to_target
+     JOIN public.referral_closure c_from_viewer
+       ON c_from_viewer.ancestor_user_id = $1
+      AND c_from_viewer.descendant_user_id = c_to_target.ancestor_user_id
+     JOIN public.users u ON u.id = c_to_target.ancestor_user_id
+     JOIN public.user_profiles p ON p.user_id = u.id
+     WHERE c_to_target.descendant_user_id = $2
+       AND c_to_target.depth > 0
+     ORDER BY c_from_viewer.depth ASC`,
+    [viewerUserId, targetUserId]
+  );
+  return res.rows.map((r) => ({
+    userId: r.user_id,
+    memberId: r.member_id,
+    fullName: r.full_name,
+    relativeLevel: Number(r.relative_level),
+  }));
+}
+
+export async function getUserTeamHierarchy(params: {
+  viewerUserId: string;
+  parentUserId?: string | null;
+  search?: string;
+  level?: number | "8+" | null;
+  matchingStatus?: string;
+  accountStatus?: string;
+  page?: number;
+  limit?: number;
+  includeAnalytics?: boolean;
+}) {
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(100, Math.max(1, params.limit ?? 25));
+  const offset = (page - 1) * limit;
+  const env = getEnv();
+
+  return withSystemContext(async (client) => {
+    // 1. Validate parentUserId is strictly inside the viewer's own downline (or self)
+    const targetParentId = params.parentUserId?.trim() || params.viewerUserId;
+    await assertInUserSubtree(client, params.viewerUserId, targetParentId);
+
+    // 2. Fetch the viewer's own root node (relativeLevel = 0)
+    const rootRes = await client.query<RawUserTeamNodeRow>(
+      `SELECT ${USER_TEAM_SELECT_COLS}
+       FROM public.referral_closure c
+       ${USER_TEAM_JOINS}
+       WHERE c.ancestor_user_id = $1 AND c.descendant_user_id = $1 AND c.depth = 0
+       LIMIT 1`,
+      [params.viewerUserId]
+    );
+    const rootNode = rootRes.rows[0] ? mapUserTeamNode(rootRes.rows[0]) : null;
+    const referralCode = rootNode?.referralCode ?? "";
+    const referralUrl = referralCode ? `${env.NEXT_PUBLIC_APP_URL}/register?ref=${referralCode}` : "";
+
+    // 3. Determine whether we are in search/filter mode across full downline or lazy child mode
+    const hasFilters = Boolean(
+      (params.search && params.search.trim().length > 0) ||
+        params.level ||
+        params.matchingStatus ||
+        params.accountStatus
+    );
+
+    const conditions: string[] = [`c.ancestor_user_id = $1`, `c.depth >= 1`];
+    const values: unknown[] = [params.viewerUserId];
+    let idx = 2;
+
+    if (params.parentUserId?.trim()) {
+      conditions.push(`p.referred_by_user_id = $${idx++}`);
+      values.push(targetParentId);
+    } else if (!hasFilters) {
+      // Default tree view: Level 1 directs of the viewer
+      conditions.push(`p.referred_by_user_id = $${idx++}`);
+      values.push(params.viewerUserId);
+    }
+
+    if (params.search && params.search.trim().length > 0) {
+      const pattern = `%${params.search.trim()}%`;
+      conditions.push(`(
+        u.member_id ILIKE $${idx}
+        OR p.full_name ILIKE $${idx}
+        OR COALESCE(rc.code, '') ILIKE $${idx}
+        OR COALESCE(sp.member_id, '') ILIKE $${idx}
+      )`);
+      values.push(pattern);
+      idx += 1;
+    }
+
+    if (params.level === "8+") {
+      conditions.push(`c.depth >= 8`);
+    } else if (typeof params.level === "number" && params.level >= 1) {
+      conditions.push(`c.depth = $${idx++}`);
+      values.push(params.level);
+    }
+
+    if (params.matchingStatus) {
+      conditions.push(
+        `COALESCE(mp.matching_qualification_status, 'Not Qualified') = $${idx++}`
+      );
+      values.push(params.matchingStatus);
+    }
+
+    if (params.accountStatus) {
+      conditions.push(`u.status = $${idx++}`);
+      values.push(params.accountStatus);
+    }
+
+    const whereSql = `WHERE ${conditions.join(" AND ")}`;
+
+    const countRes = await client.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+       FROM public.referral_closure c
+       ${USER_TEAM_JOINS}
+       ${whereSql}`,
+      values
+    );
+    const total = Number(countRes.rows[0]?.cnt ?? 0);
+
+    const listValues = [...values, limit, offset];
+    const rowsRes = await client.query<RawUserTeamNodeRow>(
+      `SELECT ${USER_TEAM_SELECT_COLS}
+       FROM public.referral_closure c
+       ${USER_TEAM_JOINS}
+       ${whereSql}
+       ORDER BY c.depth ASC, u.created_at DESC
+       LIMIT $${idx} OFFSET $${idx + 1}`,
+      listValues
+    );
+
+    const nodes = rowsRes.rows.map(mapUserTeamNode);
+
+    if (hasFilters && !params.parentUserId) {
+      for (const n of nodes) {
+        n.pathFromYou = await fetchRelativePathFromViewer(client, params.viewerUserId, n.userId);
+      }
+    }
+
+    let analytics: UserTeamHierarchyAnalytics | undefined;
+    if (params.includeAnalytics) {
+      const ovRes = await client.query<{
+        total_team_members: number;
+        direct_referrals: number;
+        active_members: number;
+        qualified_members: number;
+        partially_qualified_members: number;
+        deepest_level: number;
+      }>(
+        `SELECT
+           COUNT(*)::int AS total_team_members,
+           COUNT(*) FILTER (WHERE c.depth = 1)::int AS direct_referrals,
+           COUNT(*) FILTER (WHERE u.status = 'active')::int AS active_members,
+           COUNT(*) FILTER (WHERE COALESCE(mp.matching_qualification_status, 'Not Qualified') = 'Qualified')::int AS qualified_members,
+           COUNT(*) FILTER (WHERE COALESCE(mp.matching_qualification_status, 'Not Qualified') = 'Partially Qualified')::int AS partially_qualified_members,
+           COALESCE(MAX(c.depth), 0)::int AS deepest_level
+         FROM public.referral_closure c
+         JOIN public.users u ON u.id = c.descendant_user_id
+         LEFT JOIN public.referral_matching_progress mp ON mp.user_id = u.id
+         WHERE c.ancestor_user_id = $1 AND c.depth >= 1`,
+        [params.viewerUserId]
+      );
+
+      const levelCountsRes = await client.query<{
+        level_bucket: number;
+        member_count: number;
+      }>(
+        `SELECT
+           CASE WHEN c.depth >= 8 THEN 8 ELSE c.depth END AS level_bucket,
+           COUNT(*)::int AS member_count
+         FROM public.referral_closure c
+         WHERE c.ancestor_user_id = $1 AND c.depth >= 1
+         GROUP BY 1
+         ORDER BY 1 ASC`,
+        [params.viewerUserId]
+      );
+
+      const actRes = await client.query<{
+        level_bucket: number;
+        activity_count: number;
+      }>(
+        `SELECT
+           CASE WHEN c.depth >= 8 THEN 8 ELSE c.depth END AS level_bucket,
+           COUNT(*)::int AS activity_count
+         FROM public.referral_closure c
+         JOIN public.referral_activity ra
+           ON ra.user_id = c.descendant_user_id
+          AND ra.status = 'eligible'
+          AND ra.is_revenue_backed = TRUE
+         WHERE c.ancestor_user_id = $1 AND c.depth >= 1
+         GROUP BY 1`,
+        [params.viewerUserId]
+      );
+
+      const lvlMap = new Map(levelCountsRes.rows.map((r) => [r.level_bucket, r.member_count]));
+      const actMap = new Map(actRes.rows.map((r) => [r.level_bucket, r.activity_count]));
+      const totalEligibleActivities = actRes.rows.reduce((acc, r) => acc + r.activity_count, 0);
+
+      const membersByLevel = [1, 2, 3, 4, 5, 6, 7, 8].map((lvl) => ({
+        level: lvl,
+        label: lvl === 8 ? "Level 8+" : `Level ${lvl}`,
+        memberCount: lvlMap.get(lvl) ?? 0,
+        eligibleActivityCount: actMap.get(lvl) ?? 0,
+      }));
+
+      const ov = ovRes.rows[0]!;
+      analytics = {
+        totalTeamMembers: ov.total_team_members,
+        directReferrals: ov.direct_referrals,
+        activeMembers: ov.active_members,
+        qualifiedMembers: ov.qualified_members,
+        partiallyQualifiedMembers: ov.partially_qualified_members,
+        totalEligibleActivities,
+        deepestLevel: ov.deepest_level,
+        membersByLevel,
+      };
+    }
+
+    return {
+      mode: params.parentUserId
+        ? "children"
+        : hasFilters
+        ? "search_results"
+        : "tree",
+      rootNode,
+      referralCode,
+      referralUrl,
+      nodes,
+      analytics,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        hasMore: offset + nodes.length < total,
+      },
+    };
+  });
+}
+
+export async function getUserTeamDownline(params: {
+  viewerUserId: string;
+  targetUserId?: string | null;
+  depth?: number | "all";
+  page?: number;
+  limit?: number;
+}) {
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(100, Math.max(1, params.limit ?? 50));
+  const offset = (page - 1) * limit;
+
+  return withSystemContext(async (client) => {
+    const rootId = params.targetUserId?.trim() || params.viewerUserId;
+    await assertInUserSubtree(client, params.viewerUserId, rootId);
+
+    const depthFilter =
+      typeof params.depth === "number" && params.depth >= 1 ? params.depth : null;
+
+    const countRes = await client.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+       FROM public.referral_closure c
+       WHERE c.ancestor_user_id = $1
+         AND c.depth >= 1
+         AND ($2::int IS NULL OR c.depth = $2)`,
+      [rootId, depthFilter]
+    );
+    const total = Number(countRes.rows[0]?.cnt ?? 0);
+
+    const rowsRes = await client.query<RawUserTeamNodeRow>(
+      `SELECT ${USER_TEAM_SELECT_COLS}
+       FROM public.referral_closure c
+       ${USER_TEAM_JOINS}
+       WHERE c.ancestor_user_id = $1
+         AND c.depth >= 1
+         AND ($2::int IS NULL OR c.depth = $2)
+       ORDER BY c.depth ASC, u.created_at DESC
+       LIMIT $3 OFFSET $4`,
+      [rootId, depthFilter, limit, offset]
+    );
+
+    const members = rowsRes.rows.map(mapUserTeamNode);
+
+    return {
+      rootUserId: rootId,
+      members,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        hasMore: offset + members.length < total,
+      },
     };
   });
 }

@@ -8,6 +8,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Bell,
+  FolderTree,
   History,
   LayoutDashboard,
   LogOut,
@@ -17,8 +18,8 @@ import {
   TrendingUp,
   UserCog,
   Users,
-  Wallet,
   X,
+  Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/layout/brand-mark";
@@ -43,6 +44,7 @@ const USER_NAV = [
   { href: "/dashboard/withdraw", label: "Withdraw USDT", icon: ArrowUpFromLine },
   { href: "/dashboard/investments", label: "Investment Plans", icon: TrendingUp },
   { href: "/dashboard/referrals", label: "Referral & Matching", icon: Users },
+  { href: "/dashboard/hierarchy", label: "Team Hierarchy", icon: FolderTree },
   { href: "/dashboard/transactions", label: "Activity History", icon: History },
   { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
   { href: "/dashboard/profile", label: "Account Settings", icon: UserCog },

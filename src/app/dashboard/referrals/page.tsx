@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -7,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  FolderTree,
   GitBranch,
   History,
   Layers,
@@ -191,14 +193,21 @@ export default function ReferralsPage() {
             revenue activity, and approved rewards.
           </p>
         </div>
-        {matching && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="border-blue-300 text-blue-800 dark:border-blue-500/40 dark:text-blue-300">
-              Policy: {matching.policyMode === "cumulative" ? "Cumulative Matching" : "Per-Level Matching"}
-            </Badge>
-            <StatusBadge status={matching.matchingQualificationStatus} />
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/hierarchy">
+              <FolderTree className="h-4 w-4" /> View Team Hierarchy
+            </Link>
+          </Button>
+          {matching && (
+            <>
+              <Badge variant="outline" className="border-blue-300 text-blue-800 dark:border-blue-500/40 dark:text-blue-300">
+                Policy: {matching.policyMode === "cumulative" ? "Cumulative Matching" : "Per-Level Matching"}
+              </Badge>
+              <StatusBadge status={matching.matchingQualificationStatus} />
+            </>
+          )}
+        </div>
       </div>
 
       {data && !data.programActive && (

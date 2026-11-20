@@ -26,6 +26,8 @@ import {
   getAdminHierarchyNodes,
   getAdminUserCompleteDownline,
   getAdminUserHierarchyDetail,
+  getUserTeamDownline,
+  getUserTeamHierarchy,
 } from "@/lib/referrals/hierarchy";
 import {
   assertHierarchyAccess,
@@ -637,5 +639,58 @@ describe("Royalty 7 — Referral Matching System & Complete Hierarchy Management
     );
     expect(loginRes.requiresMfa).toBe(false);
     expect("session" in loginRes && Boolean(loginRes.session?.sessionId)).toBe(true);
+  });
+
+  it("Scenario 14: serves user-scoped team hierarchy tree with lazy expansion, level analytics, zero contact PII, and strict subtree isolation", async () => {
+    const outsider = await createVerifiedUser({ fullName: "Outsider Root" });
+    const leader = await createVerifiedUser({ fullName: "Team Leader" });
+    const l1 = await createVerifiedUser({
+      fullName: "Direct Member L1",
+      referralCode: leader.referralCode,
+    });
+    const l2 = await createVerifiedUser({
+      fullName: "Second Gen Member L2",
+      referralCode: l1.referralCode,
+    });
+
+    // 1. Root tree returns L1 directs + accurate analytics
+    const rootTree = await getUserTeamHierarchy({
+      viewerUserId: leader.userId,
+      includeAnalytics: true,
+    });
+    expect(rootTree.rootNode?.userId).toBe(leader.userId);
+    expect(rootTree.nodes.map((n) => n.userId)).toEqual([l1.userId]);
+    expect(rootTree.nodes[0]?.hasChildren).toBe(true);
+    expect(rootTree.analytics?.totalTeamMembers).toBe(2);
+    expect(rootTree.analytics?.directReferrals).toBe(1);
+    expect(rootTree.analytics?.deepestLevel).toBe(2);
+
+    // 2. Lazy expansion of L1 returns L2 without leaking downline email
+    const childrenRes = await getUserTeamHierarchy({
+      viewerUserId: leader.userId,
+      parentUserId: l1.userId,
+    });
+    expect(childrenRes.nodes.map((n) => n.userId)).toEqual([l2.userId]);
+    expect(childrenRes.nodes[0]?.relativeLevel).toBe(2);
+    const serialized = JSON.stringify({ rootTree, childrenRes });
+    expect(serialized).not.toContain(l1.email);
+    expect(serialized).not.toContain(l2.email);
+
+    // 3. Flat downline returns all 2 descendants with generation filter support
+    const flatAll = await getUserTeamDownline({ viewerUserId: leader.userId });
+    expect(flatAll.members.length).toBe(2);
+    const flatL2 = await getUserTeamDownline({ viewerUserId: leader.userId, depth: 2 });
+    expect(flatL2.members.map((m) => m.userId)).toEqual([l2.userId]);
+
+    // 4. Strict subtree isolation: user cannot inspect outsider OR their own upline
+    await expect(
+      getUserTeamHierarchy({ viewerUserId: leader.userId, parentUserId: outsider.userId })
+    ).rejects.toThrow(/own downline/i);
+    await expect(
+      getUserTeamHierarchy({ viewerUserId: l1.userId, parentUserId: leader.userId })
+    ).rejects.toThrow(/own downline/i);
+    await expect(
+      getUserTeamDownline({ viewerUserId: l1.userId, targetUserId: outsider.userId })
+    ).rejects.toThrow(/own downline/i);
   });
 });
