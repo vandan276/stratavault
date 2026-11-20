@@ -25,8 +25,12 @@ import {
 } from "@/lib/gateway/listener";
 import { adminAdjustUserWallet, runLedgerReconciliation } from "@/lib/ledger/engine";
 import {
+  createDraftInvestmentProduct,
   generateBusinessDayScheduleDates,
   isWeekendUtc,
+  recordProductGovernanceApproval,
+  settleDueDailyRoiDistributions,
+  submitInvestmentApplication,
 } from "@/lib/investments/service";
 import { registerUser, verifyEmailToken } from "@/lib/auth/service";
 import { d } from "@/lib/math/decimal";
@@ -550,5 +554,171 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
     for (const dt of satWeekly) {
       expect(isWeekendUtc(dt)).toBe(false);
     }
+  });
+
+  it("auto-credits daily ROI into user ROI wallet at 12:00 AM IST (Mon-Fri), skips weekends, is idempotent, and preserves ledger parity", async () => {
+    const admin = await registerUser(
+      {
+        fullName: "ROI Cron Admin",
+        email: `roia-${crypto.randomUUID()}@example.com`,
+        phoneNumber: "+12025550166",
+        country: "US",
+        password: "RoiAdminPassword123!",
+        confirmPassword: "RoiAdminPassword123!",
+        referralCode: "",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "vitest", allowRootRegistration: true }
+    );
+
+    const investor = await registerUser(
+      {
+        fullName: "ROI Daily Earner",
+        email: `roiu-${crypto.randomUUID()}@example.com`,
+        phoneNumber: "+12025550167",
+        country: "IN",
+        password: "RoiUserPassword123!",
+        confirmPassword: "RoiUserPassword123!",
+        referralCode: admin.referralCode,
+      },
+      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    );
+
+    const prod = await createDraftInvestmentProduct(admin.userId, {
+      code: `R7-MIDNIGHT-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+      name: "Midnight 7% Daily Plan",
+      description: "Automated 12:00 AM IST Mon-Fri daily ROI plan for integration testing.",
+      minimumInvestment: "10",
+      maximumInvestment: "10000",
+      durationDays: 5,
+      distributionFrequency: "daily",
+      proposedRatePercent: "7",
+      approvedReturnMethodology: "Daily Mon-Fri trading ROI",
+      riskClassification: "moderate",
+      principalRepaymentPolicy: "at_maturity",
+      eligibleJurisdictions: ["ALL_ALLOWED"],
+      excludedJurisdictions: ["KP"],
+      disclosureDocumentTitle: "Midnight ROI Risk Disclosure",
+      disclosureDocumentText: "Returns accrue Mon-Fri at 12:00 AM IST into your ROI wallet.",
+    });
+
+    await recordProductGovernanceApproval({
+      productId: prod.productId,
+      adminUserId: admin.userId,
+      approvalType: "legal",
+      approvalRef: "LEG-ROI-01",
+    });
+    await recordProductGovernanceApproval({
+      productId: prod.productId,
+      adminUserId: admin.userId,
+      approvalType: "financial_and_funding",
+      approvalRef: "FIN-ROI-01",
+      fundingSourcePolicy: "Crypto & Commodities Trading Desk",
+    });
+    await recordProductGovernanceApproval({
+      productId: prod.productId,
+      adminUserId: admin.userId,
+      approvalType: "activate",
+    });
+
+    await withSystemContext(async (client) => {
+      await adminAdjustUserWallet(client, {
+        referenceId: `TEST_ROI_FUND:${investor.userId}`,
+        userId: investor.userId,
+        adminUserId: admin.userId,
+        walletType: "available",
+        operation: "add",
+        amount: "100",
+        reason: "Seed 100 USDT for midnight ROI test",
+      });
+    });
+
+    const app = await submitInvestmentApplication(investor.userId, {
+      productId: prod.productId,
+      amount: "100",
+      disclosureAccepted: true,
+    });
+
+    // Pin schedule dates deterministically: Day 1 = Fri 2026-11-20, Day 2 = Mon 2026-11-23, Days 3..5 later
+    const fixedDates = ["2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26"];
+    await withSystemContext(async (client) => {
+      for (let i = 0; i < fixedDates.length; i++) {
+        await client.query(
+          `UPDATE public.investment_schedules
+           SET scheduled_date = $1::timestamptz
+           WHERE position_id = $2 AND period_number = $3`,
+          [`${fixedDates[i]}T00:00:00Z`, app.positionId, i + 1]
+        );
+      }
+    });
+
+    // 1. Before 12:00 AM IST on Friday (Thu 2026-11-19 23:59 IST = 18:29 UTC) -> 0 payouts
+    const beforeMidnight = await settleDueDailyRoiDistributions({
+      userId: investor.userId,
+      asOfDate: new Date("2026-11-19T18:29:00Z"),
+    });
+    expect(beforeMidnight.settledCount).toBe(0);
+
+    // 2. Exactly at 12:00 AM IST on Friday (2026-11-19T18:30:00Z) -> credits 7.00 USDT!
+    const friMidnight = await settleDueDailyRoiDistributions({
+      userId: investor.userId,
+      asOfDate: new Date("2026-11-19T18:30:00Z"),
+    });
+    expect(friMidnight.settledCount).toBe(1);
+    expect(friMidnight.totalCreditedUsdt).toBe("7.00");
+
+    // 3. Re-running on Friday must be 100% idempotent (0 duplicate credits)
+    const friRepeat = await settleDueDailyRoiDistributions({
+      userId: investor.userId,
+      asOfDate: new Date("2026-11-20T06:00:00Z"),
+    });
+    expect(friRepeat.settledCount).toBe(0);
+
+    // 4. Saturday & Sunday -> 0 weekend profit
+    const satRun = await settleDueDailyRoiDistributions({
+      userId: investor.userId,
+      asOfDate: new Date("2026-11-21T06:00:00Z"),
+    });
+    const sunRun = await settleDueDailyRoiDistributions({
+      userId: investor.userId,
+      asOfDate: new Date("2026-11-22T06:00:00Z"),
+    });
+    expect(satRun.settledCount).toBe(0);
+    expect(sunRun.settledCount).toBe(0);
+
+    // 5. Monday 12:00 AM IST (2026-11-22T18:30:00Z) -> credits Day 2 (7.00 USDT, total 14.00 USDT)
+    const monMidnight = await settleDueDailyRoiDistributions({
+      userId: investor.userId,
+      asOfDate: new Date("2026-11-22T18:30:00Z"),
+    });
+    expect(monMidnight.settledCount).toBe(1);
+    expect(monMidnight.totalCreditedUsdt).toBe("7.00");
+
+    // Verify wallet ROI balance, position paid total, and global double-entry ledger parity
+    await withSystemContext(async (client) => {
+      const w = await client.query<{ roi_balance: string; approved_distributions_total: string }>(
+        `SELECT roi_balance::text, approved_distributions_total::text FROM public.wallets WHERE user_id = $1`,
+        [investor.userId]
+      );
+      expect(d(w.rows[0]!.roi_balance).toNumber()).toBe(14);
+      expect(d(w.rows[0]!.approved_distributions_total).toNumber()).toBe(14);
+
+      const pos = await client.query<{ total_distributions_paid: string }>(
+        `SELECT total_distributions_paid::text FROM public.investment_positions WHERE id = $1`,
+        [app.positionId]
+      );
+      expect(d(pos.rows[0]!.total_distributions_paid).toNumber()).toBe(14);
+
+      const recon = await runLedgerReconciliation(client, admin.userId);
+      expect(recon.ledgerInvariantMatched).toBe(true);
+      expect(recon.walletParityMatched).toBe(true);
+    });
+
+    // Clean up test product
+    await recordProductGovernanceApproval({
+      productId: prod.productId,
+      adminUserId: admin.userId,
+      approvalType: "pause",
+      reason: "Test cleanup",
+    });
   });
 });

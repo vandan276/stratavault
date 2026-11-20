@@ -1,12 +1,19 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth/session";
 import { withUserContext } from "@/lib/db/pool";
+import { settleDueDailyRoiDistributions } from "@/lib/investments/service";
 import { add, d, formatUsdt } from "@/lib/math/decimal";
 import { handleApiError } from "@/lib/security/http";
 
 export async function GET() {
   try {
     const session = await requireSession();
+    try {
+      await settleDueDailyRoiDistributions({ userId: session.userId });
+    } catch (err) {
+      console.error("[api/wallet] Daily ROI catch-up check failed:", err);
+    }
+
     const data = await withUserContext(session.userId, session.primaryRole, async (client) => {
       const walletRes = await client.query<{
         currency: string;

@@ -112,7 +112,13 @@ export default function AdminInvestmentsPage() {
     const data = await res.json();
     if (!res.ok) setError(data.error || "Action failed.");
     else {
-      setNotice("Investment governance action completed.");
+      if (payload.action === "run_daily_roi") {
+        setNotice(
+          `Daily ROI settlement completed: ${data.settledCount ?? 0} payout(s) credited (${data.totalCreditedUsdt ?? "0.00"} USDT total).`
+        );
+      } else {
+        setNotice("Investment governance action completed.");
+      }
       await load();
     }
   }
@@ -144,11 +150,20 @@ export default function AdminInvestmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-heading">Investment Product Governance</h1>
-        <p className="text-sm text-muted">
-          Draft concepts remain strictly inactive until Legal, Financial, and Independent Funding Model approvals are signed.
-        </p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-heading">Investment Product Governance</h1>
+          <p className="text-sm text-muted">
+            Daily ROI payouts credit automatically at 12:00 AM IST (Mon–Fri) directly into users&apos; ROI Wallets.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="success"
+          onClick={() => runAction({ action: "run_daily_roi" })}
+        >
+          Run Due Daily ROI Payouts Now
+        </Button>
       </div>
 
       {error && (

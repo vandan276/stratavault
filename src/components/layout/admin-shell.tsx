@@ -19,7 +19,6 @@ import {
   Menu,
   Network,
   QrCode,
-  Scale,
   Settings,
   TrendingUp,
   Users,
@@ -51,7 +50,6 @@ const ADMIN_NAV = [
   { href: "/admin/referrals/hierarchy", label: "Complete Hierarchy", icon: FolderTree },
   { href: "/admin/referrals/commissions", label: "Commission Management", icon: Coins },
   { href: "/admin/financial", label: "Financial & Ledger", icon: Landmark },
-  { href: "/admin/compliance", label: "AML & Sanctions", icon: Scale },
   { href: "/admin/reports", label: "Reports & Exports", icon: FileSpreadsheet },
   { href: "/admin/settings", label: "Settings & Audit", icon: Settings },
 ];

@@ -824,14 +824,17 @@ export async function processVerifiedInboundTransfer(
   );
 
   const comp = complianceRes.rows[0];
-  const accountBlocked =
-    !comp || comp.user_status !== "active" || comp.jurisdiction_status !== "allowed";
+  const isSuspendedOrClosed =
+    !comp ||
+    comp.user_status === "suspended" ||
+    comp.user_status === "locked" ||
+    comp.user_status === "closed";
+  const accountBlocked = isSuspendedOrClosed || comp.jurisdiction_status !== "allowed";
 
   if (accountBlocked) {
-    const reason =
-      comp?.user_status !== "active"
-        ? `Account status is '${comp?.user_status ?? "unknown"}'`
-        : `Jurisdiction policy is '${comp?.jurisdiction_status}'`;
+    const reason = isSuspendedOrClosed
+      ? `Account status is '${comp?.user_status ?? "unknown"}'`
+      : `Jurisdiction policy is '${comp.jurisdiction_status}'`;
 
     await client.query(
       `UPDATE public.crypto_deposit_requests

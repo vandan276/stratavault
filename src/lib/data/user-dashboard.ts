@@ -1,7 +1,14 @@
 import { withUserContext } from "@/lib/db/pool";
+import { settleDueDailyRoiDistributions } from "@/lib/investments/service";
 import { add, d, formatUsdt } from "@/lib/math/decimal";
 
 export async function getUserDashboardData(userId: string, role: string) {
+  try {
+    await settleDueDailyRoiDistributions({ userId });
+  } catch (err) {
+    console.error("[dashboard] Daily ROI catch-up check failed:", err);
+  }
+
   return withUserContext(userId, role, async (client) => {
     const walletRes = await client.query<{
       available_balance: string;

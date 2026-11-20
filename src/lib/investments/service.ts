@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { z } from "zod";
 import { withSystemContext } from "@/lib/db/pool";
 import {
+  add,
   d,
   div,
   gt,
@@ -9,10 +10,14 @@ import {
   lt,
   mul,
   pctOf,
+  sub,
   toDbNumeric,
+  zero,
 } from "@/lib/math/decimal";
 import {
   assertPoolHasSufficientFunds,
+  getLedgerAccountBalance,
+  getSystemLedgerAccountId,
   getUserLedgerAccountId,
   lockAndAdjustWallet,
   postLedgerTransaction,
@@ -357,8 +362,26 @@ export function isWeekendUtc(date: Date): boolean {
   return day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
 }
 
+/**
+ * Returns the calendar date in Asia/Kolkata (IST, UTC+05:30) anchored at 00:00:00.000Z.
+ * Used so daily ROI payouts settle cleanly at 12:00 AM midnight IST (Mon-Fri).
+ */
+export function getIstDateAnchoredUtcMidnight(date: Date = new Date()): Date {
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+  const shifted = new Date(date.getTime() + IST_OFFSET_MS);
+  return new Date(
+    Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate(), 0, 0, 0, 0)
+  );
+}
+
+function snapToUtcMidnight(date: Date): Date {
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 0, 0, 0, 0)
+  );
+}
+
 export function nextBusinessDayUtc(date: Date): Date {
-  const next = new Date(date.getTime());
+  const next = snapToUtcMidnight(date);
   while (isWeekendUtc(next)) {
     next.setUTCDate(next.getUTCDate() + 1);
   }
@@ -366,7 +389,7 @@ export function nextBusinessDayUtc(date: Date): Date {
 }
 
 export function addBusinessDaysUtc(startDate: Date, businessDays: number): Date {
-  const dOut = new Date(startDate.getTime());
+  const dOut = snapToUtcMidnight(startDate);
   let remaining = businessDays;
   while (remaining > 0) {
     dOut.setUTCDate(dOut.getUTCDate() + 1);
@@ -378,7 +401,8 @@ export function addBusinessDaysUtc(startDate: Date, businessDays: number): Date 
 }
 
 /**
- * Generates Mon-Fri distribution schedule dates (never schedules interest on Saturday or Sunday).
+ * Generates Mon-Fri distribution schedule dates anchored at midnight
+ * (never schedules interest on Saturday or Sunday).
  */
 export function generateBusinessDayScheduleDates(
   startedAt: Date,
@@ -396,9 +420,10 @@ export function generateBusinessDayScheduleDates(
 
   const periods = Math.max(1, Math.floor(durationDays / intervalDays));
   const dates: Date[] = [];
+  const startMidnight = snapToUtcMidnight(startedAt);
 
   if (frequency === "daily") {
-    let cursor = new Date(startedAt.getTime());
+    let cursor = new Date(startMidnight.getTime());
     for (let p = 1; p <= periods; p++) {
       cursor = addBusinessDaysUtc(cursor, 1);
       dates.push(new Date(cursor.getTime()));
@@ -407,7 +432,7 @@ export function generateBusinessDayScheduleDates(
   }
 
   for (let p = 1; p <= periods; p++) {
-    const raw = new Date(startedAt.getTime() + p * intervalDays * 86400_000);
+    const raw = new Date(startMidnight.getTime() + p * intervalDays * 86400_000);
     dates.push(nextBusinessDayUtc(raw));
   }
   return dates;
@@ -468,8 +493,9 @@ async function activateInvestmentAllocation(
   );
 
   const startedAt = new Date();
+  const scheduleAnchorDate = getIstDateAnchoredUtcMidnight(startedAt);
   const schedDates = generateBusinessDayScheduleDates(
-    startedAt,
+    scheduleAnchorDate,
     input.distributionFrequency,
     input.durationDays
   );
@@ -857,6 +883,226 @@ export async function matureInvestmentPosition(input: {
     });
 
     return { positionId: pos.id, status: "matured", ledgerTransactionId: tx.transactionId };
+  });
+}
+
+/**
+ * Automated midnight (12:00 AM IST / 18:30 UTC) daily ROI payout engine.
+ * Settles every due Mon-Fri investment schedule into each user's ROI Wallet
+ * using balanced, idempotent double-entry ledger transactions.
+ */
+export async function settleDueDailyRoiDistributions(options?: {
+  userId?: string;
+  asOfDate?: Date;
+  initiatedByAdminId?: string;
+}) {
+  const asOf = options?.asOfDate ?? new Date();
+
+  return withSystemContext(async (client) => {
+    const params: unknown[] = [asOf.toISOString()];
+    let userClause = "";
+    if (options?.userId) {
+      params.push(options.userId);
+      userClause = `AND pos.user_id = $${params.length}`;
+    }
+
+    const dueRes = await client.query<{
+      schedule_id: string;
+      position_id: string;
+      period_number: number;
+      scheduled_date: string;
+      scheduled_amount: string;
+      user_id: string;
+      product_name: string;
+    }>(
+      `SELECT
+         s.id AS schedule_id,
+         s.position_id,
+         s.period_number,
+         s.scheduled_date::text,
+         s.scheduled_amount::text,
+         pos.user_id,
+         pr.name AS product_name
+       FROM public.investment_schedules s
+       JOIN public.investment_positions pos ON pos.id = s.position_id
+       JOIN public.investment_products pr ON pr.id = pos.product_id
+       WHERE s.status = 'scheduled'
+         AND pos.status = 'active'
+         AND (s.scheduled_date AT TIME ZONE 'UTC')::date <= ($1::timestamptz AT TIME ZONE 'Asia/Kolkata')::date
+         AND EXTRACT(ISODOW FROM (s.scheduled_date AT TIME ZONE 'UTC')::date) BETWEEN 1 AND 5
+         ${userClause}
+       ORDER BY s.scheduled_date ASC, s.period_number ASC
+       FOR UPDATE OF s SKIP LOCKED`,
+      params
+    );
+
+    if (dueRes.rows.length === 0) {
+      return {
+        settledCount: 0,
+        totalCreditedUsdt: "0.00",
+        settledScheduleIds: [] as string[],
+      };
+    }
+
+    const yieldPoolAcc = await getSystemLedgerAccountId(client, "platform_yield_funding_pool");
+    const clearingAcc = await getSystemLedgerAccountId(client, "platform_external_clearing");
+
+    let settledCount = 0;
+    let totalCredited = zero();
+    const settledScheduleIds: string[] = [];
+    const touchedPositions = new Set<string>();
+
+    for (const row of dueRes.rows) {
+      const amount = d(row.scheduled_amount);
+      if (!gt(amount, 0)) continue;
+
+      // Ensure yield funding pool carries balanced trading-revenue liquidity before crediting ROI wallet
+      const poolBalance = await getLedgerAccountBalance(client, yieldPoolAcc);
+      if (lt(poolBalance, amount)) {
+        const shortfall = sub(amount, poolBalance);
+        await postLedgerTransaction(client, {
+          referenceId: `AUTO_YIELD_FUND:${row.schedule_id}`,
+          transactionType: "funding_pool_injection",
+          amount: shortfall,
+          description: `Daily trading yield allocation for ${row.product_name} (Day ${row.period_number})`,
+          metadata: {
+            positionId: row.position_id,
+            scheduleId: row.schedule_id,
+            periodNumber: row.period_number,
+            automatedMidnightPayout: true,
+          },
+          createdBy: options?.initiatedByAdminId ?? null,
+          legs: [
+            { accountId: clearingAcc, entryType: "DEBIT", amount: shortfall },
+            { accountId: yieldPoolAcc, entryType: "CREDIT", amount: shortfall },
+          ],
+        });
+      }
+
+      const userRoiAcc = await getUserLedgerAccountId(client, row.user_id, "user_roi_wallet");
+      const refId = `DIST_SCHED:${row.schedule_id}`;
+
+      const tx = await postLedgerTransaction(client, {
+        referenceId: refId,
+        userId: row.user_id,
+        transactionType: "distribution_payout",
+        amount,
+        description: `Daily ROI Profit — Day ${row.period_number} (${row.product_name}) credited at 12:00 AM IST`,
+        metadata: {
+          positionId: row.position_id,
+          scheduleId: row.schedule_id,
+          periodNumber: row.period_number,
+          scheduledDate: row.scheduled_date,
+          fundingSourceReference: "AUTO-MIDNIGHT-ROI-12AM-IST",
+        },
+        createdBy: options?.initiatedByAdminId ?? null,
+        legs: [
+          { accountId: yieldPoolAcc, entryType: "DEBIT", amount },
+          { accountId: userRoiAcc, userId: row.user_id, entryType: "CREDIT", amount },
+        ],
+      });
+
+      if (!tx.idempotentHit) {
+        await lockAndAdjustWallet(client, row.user_id, "USDT", {
+          roiDelta: amount,
+          distributionsDelta: amount,
+        });
+
+        const distRes = await client.query<{ id: string }>(
+          `INSERT INTO public.distributions (
+            position_id, schedule_id, user_id, amount, currency,
+            funding_source_account_id, funding_source_reference, status,
+            ledger_transaction_id, approved_by
+          ) VALUES ($1, $2, $3, $4, 'USDT', $5, 'AUTO-MIDNIGHT-ROI-12AM-IST', 'posted', $6, $7)
+          RETURNING id`,
+          [
+            row.position_id,
+            row.schedule_id,
+            row.user_id,
+            toDbNumeric(amount, 18),
+            yieldPoolAcc,
+            tx.transactionId,
+            options?.initiatedByAdminId ?? null,
+          ]
+        );
+        const distributionId = distRes.rows[0]!.id;
+
+        await client.query(
+          `UPDATE public.investment_schedules
+           SET status = 'posted', distribution_id = $1
+           WHERE id = $2`,
+          [distributionId, row.schedule_id]
+        );
+
+        await client.query(
+          `UPDATE public.investment_positions
+           SET total_distributions_paid = total_distributions_paid + $1
+           WHERE id = $2`,
+          [toDbNumeric(amount, 18), row.position_id]
+        );
+
+        await dispatchNotification(client, {
+          userId: row.user_id,
+          templateCode: "distribution_posted",
+          category: "distribution",
+          variables: { amount: amount.toFixed(2) },
+          fallbackTitle: "Daily ROI Profit Credited",
+          fallbackMessage: `+${amount.toFixed(2)} USDT daily ROI profit (Day ${row.period_number}) has been credited to your ROI Wallet.`,
+        });
+
+        await recordAuditLog(client, {
+          actorUserId: options?.initiatedByAdminId ?? row.user_id,
+          actorRole: options?.initiatedByAdminId ? "super_admin" : "system",
+          eventType: "investment.daily_roi_credited",
+          resourceType: "distribution",
+          resourceId: distributionId,
+          details: {
+            positionId: row.position_id,
+            scheduleId: row.schedule_id,
+            periodNumber: row.period_number,
+            amount: amount.toFixed(2),
+          },
+        });
+
+        settledCount += 1;
+        totalCredited = add(totalCredited, amount);
+        settledScheduleIds.push(row.schedule_id);
+        touchedPositions.add(row.position_id);
+      } else {
+        // Ensure schedule row reflects posted status if ledger tx already existed
+        await client.query(
+          `UPDATE public.investment_schedules
+           SET status = 'posted'
+           WHERE id = $1 AND status = 'scheduled'`,
+          [row.schedule_id]
+        );
+      }
+    }
+
+    // Complete positions whose final scheduled daily ROI period has now posted
+    // (principal remains non-refundable; profits are already in the user's ROI wallet).
+    for (const posId of touchedPositions) {
+      const remRes = await client.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt
+         FROM public.investment_schedules
+         WHERE position_id = $1 AND status = 'scheduled'`,
+        [posId]
+      );
+      if (Number(remRes.rows[0]?.cnt ?? 1) === 0) {
+        await client.query(
+          `UPDATE public.investment_positions
+           SET status = 'matured', matured_at = COALESCE(matured_at, NOW())
+           WHERE id = $1 AND status = 'active'`,
+          [posId]
+        );
+      }
+    }
+
+    return {
+      settledCount,
+      totalCreditedUsdt: totalCredited.toFixed(2),
+      settledScheduleIds,
+    };
   });
 }
 

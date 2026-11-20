@@ -9,12 +9,18 @@ import {
   matureInvestmentPosition,
   postApprovedDistribution,
   recordProductGovernanceApproval,
+  settleDueDailyRoiDistributions,
 } from "@/lib/investments/service";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
 export async function GET() {
   try {
     await requirePermission("investments.manage");
+    try {
+      await settleDueDailyRoiDistributions();
+    } catch (err) {
+      console.error("[api/admin/investments] Daily ROI catch-up check failed:", err);
+    }
     const data = await withSystemContext(async (client) => {
       const products = await client.query(
         `SELECT id, code, name, description, currency,
@@ -93,6 +99,9 @@ const invActionSchema = z.discriminatedUnion("action", [
     action: z.literal("mature_position"),
     positionId: z.string().uuid(),
   }),
+  z.object({
+    action: z.literal("run_daily_roi"),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
@@ -144,6 +153,14 @@ export async function POST(req: NextRequest) {
         amount: parsed.amount,
         fundingSourceReference: parsed.fundingSourceReference,
         adminUserId: session.userId,
+      });
+      return NextResponse.json(res);
+    }
+
+    if (parsed.action === "run_daily_roi") {
+      const session = await requirePermission("investments.manage");
+      const res = await settleDueDailyRoiDistributions({
+        initiatedByAdminId: session.userId,
       });
       return NextResponse.json(res);
     }

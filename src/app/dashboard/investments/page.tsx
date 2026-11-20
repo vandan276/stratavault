@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Scale, TrendingUp } from "lucide-react";
+import { Award, Clock, Scale, TrendingUp, Wallet } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,10 +58,38 @@ interface PositionRow {
   principal_returned: boolean;
 }
 
+interface DistributionRow {
+  id: string;
+  position_id: string;
+  product_name: string;
+  period_number: number | null;
+  scheduled_date: string | null;
+  amount: string;
+  funding_source_reference: string;
+  status: string;
+  posted_at: string;
+}
+
+interface RoiSummary {
+  roiWalletBalance: string;
+  totalProfitPaid: string;
+  todayProfit: string;
+  nextPayoutDate: string | null;
+  nextPayoutAmount: string;
+}
+
 export default function InvestmentsPage() {
   const [products, setProducts] = useState<ApprovedProduct[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [positions, setPositions] = useState<PositionRow[]>([]);
+  const [distributions, setDistributions] = useState<DistributionRow[]>([]);
+  const [roiSummary, setRoiSummary] = useState<RoiSummary>({
+    roiWalletBalance: "0",
+    totalProfitPaid: "0",
+    todayProfit: "0",
+    nextPayoutDate: null,
+    nextPayoutAmount: "0",
+  });
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [acceptedMap, setAcceptedMap] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
@@ -75,6 +103,8 @@ export default function InvestmentsPage() {
       setProducts(data.approvedProducts);
       setApplications(data.applications);
       setPositions(data.positions);
+      setDistributions(data.distributions ?? []);
+      if (data.roiSummary) setRoiSummary(data.roiSummary);
     }
   }
 
@@ -86,6 +116,8 @@ export default function InvestmentsPage() {
         setProducts(data.approvedProducts);
         setApplications(data.applications);
         setPositions(data.positions);
+        setDistributions(data.distributions ?? []);
+        if (data.roiSummary) setRoiSummary(data.roiSummary);
       }
     });
     return () => {
@@ -124,10 +156,68 @@ export default function InvestmentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-heading">Investment Plans</h1>
+        <h1 className="font-display text-2xl font-bold text-heading">Investment Plans &amp; Daily ROI</h1>
         <p className="text-sm text-muted">
-          Pick an open USDT plan and activate immediately—returns accrue Monday through Friday (no Saturday or Sunday interest) directly into your ROI Wallet.
+          Daily ROI profits are credited automatically at 12:00 AM IST (Mon–Fri) directly into your ROI Wallet. No interest accrues on Saturday or Sunday.
         </p>
+      </div>
+
+      {/* Live Daily ROI Profit Summary */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="bg-emerald-200 text-[#0a0a14] dark:bg-[#0b211a] dark:text-white">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+              ROI Wallet Balance
+            </span>
+            <Wallet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono-tabular text-2xl font-extrabold">
+              {formatUsdt(roiSummary.roiWalletBalance)} USDT
+            </p>
+            <p className="mt-1 text-[11px] opacity-80">
+              Total ROI earned: {formatUsdt(roiSummary.totalProfitPaid)} USDT
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-yellow-200 text-[#0a0a14] dark:bg-[#1b180b] dark:text-white">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+              Today&apos;s ROI Profit
+            </span>
+            <Award className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono-tabular text-2xl font-extrabold">
+              +{formatUsdt(roiSummary.todayProfit)} USDT
+            </p>
+            <p className="mt-1 text-[11px] opacity-80">
+              Auto-credited every night at 12:00 AM IST (Mon–Fri)
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-sky-200 text-[#0a0a14] dark:bg-[#0d1b33] dark:text-white">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+              Next Midnight Payout
+            </span>
+            <Clock className="h-4 w-4 text-sky-700 dark:text-sky-300" />
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono-tabular text-2xl font-extrabold">
+              {roiSummary.nextPayoutDate
+                ? `+${formatUsdt(roiSummary.nextPayoutAmount)} USDT`
+                : "—"}
+            </p>
+            <p className="mt-1 text-[11px] opacity-80">
+              {roiSummary.nextPayoutDate
+                ? `${roiSummary.nextPayoutDate} at 12:00 AM IST`
+                : "Activate a plan to schedule Mon–Fri payouts"}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       {error && (
@@ -193,7 +283,7 @@ export default function InvestmentsPage() {
                       onChange={(e) =>
                         setAmounts((prev) => ({ ...prev, [prod.id]: e.target.value }))
                       }
-                      placeholder={prod.minimum_investment}
+                      placeholder={formatUsdt(prod.minimum_investment)}
                     />
                   </div>
 
@@ -260,6 +350,59 @@ export default function InvestmentsPage() {
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={pos.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Daily ROI Profit History</CardTitle>
+          <CardDescription>
+            Every midnight (12:00 AM IST) profit credit deposited into your ROI Wallet
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {distributions.length === 0 ? (
+            <p className="text-sm text-muted">
+              No daily ROI payouts credited yet. Active investments earn Mon–Fri at 12:00 AM IST.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Plan</TableHead>
+                  <TableHead>Day</TableHead>
+                  <TableHead>Profit Credited</TableHead>
+                  <TableHead>Wallet</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {distributions.map((dist) => (
+                  <TableRow key={dist.id}>
+                    <TableCell className="text-xs font-medium text-heading">
+                      {dist.product_name}
+                    </TableCell>
+                    <TableCell className="font-mono-tabular text-xs text-muted">
+                      {dist.period_number ? `Day ${dist.period_number}` : "—"}
+                    </TableCell>
+                    <TableCell className="font-mono-tabular text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      +{formatUsdt(dist.amount)} USDT
+                    </TableCell>
+                    <TableCell className="text-xs text-body">ROI Wallet</TableCell>
+                    <TableCell className="text-xs text-muted">
+                      {dist.scheduled_date
+                        ? `${dist.scheduled_date.slice(0, 10)} (12:00 AM IST)`
+                        : formatUtcDate(dist.posted_at)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={dist.status} />
                     </TableCell>
                   </TableRow>
                 ))}

@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowDownToLine,
   ArrowUpFromLine,
   Award,
@@ -39,12 +38,6 @@ export default async function AdminOverviewPage() {
     { label: "Pending Transactions", val: String(cards.pendingTransactions), icon: Scale },
     { label: "Referral Rewards", val: `${cards.referralRewards} USDT`, icon: Award },
     { label: "Platform Fee Revenue", val: `${cards.platformRevenue} USDT`, icon: Landmark, cls: "text-emerald-700 dark:text-emerald-400" },
-    {
-      label: "Compliance Alerts",
-      val: String(cards.complianceAlerts),
-      icon: AlertTriangle,
-      cls: cards.complianceAlerts > 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400",
-    },
   ];
 
   return (

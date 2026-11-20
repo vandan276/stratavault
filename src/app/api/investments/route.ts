@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth/session";
 import { withUserContext } from "@/lib/db/pool";
+import { settleDueDailyRoiDistributions } from "@/lib/investments/service";
 import { handleApiError } from "@/lib/security/http";
 
 export async function GET() {
   try {
     const session = await requireSession();
+    try {
+      await settleDueDailyRoiDistributions({ userId: session.userId });
+    } catch (err) {
+      console.error("[api/investments] Daily ROI catch-up check failed:", err);
+    }
+
     const data = await withUserContext(session.userId, session.primaryRole, async (client) => {
       const productsRes = await client.query<{
         id: string;
@@ -80,16 +87,64 @@ export async function GET() {
       const distRes = await client.query<{
         id: string;
         position_id: string;
+        product_name: string;
+        period_number: number | null;
+        scheduled_date: string | null;
         amount: string;
         funding_source_reference: string;
         status: string;
         posted_at: string;
       }>(
-        `SELECT id, position_id, amount::text, funding_source_reference, status, posted_at::text
-         FROM public.distributions
-         WHERE user_id = $1
-         ORDER BY posted_at DESC
+        `SELECT d.id, d.position_id, p.name AS product_name,
+                s.period_number, s.scheduled_date::text,
+                d.amount::text, d.funding_source_reference, d.status, d.posted_at::text
+         FROM public.distributions d
+         JOIN public.investment_positions pos ON pos.id = d.position_id
+         JOIN public.investment_products p ON p.id = pos.product_id
+         LEFT JOIN public.investment_schedules s ON s.id = d.schedule_id
+         WHERE d.user_id = $1
+         ORDER BY d.posted_at DESC
          LIMIT 50`,
+        [session.userId]
+      );
+
+      const walletRes = await client.query<{
+        roi_balance: string;
+        approved_distributions_total: string;
+      }>(
+        `SELECT roi_balance::text, approved_distributions_total::text
+         FROM public.wallets
+         WHERE user_id = $1 AND currency = 'USDT'`,
+        [session.userId]
+      );
+
+      const todayProfitRes = await client.query<{ today_profit: string }>(
+        `SELECT COALESCE(SUM(d.amount), 0)::text AS today_profit
+         FROM public.distributions d
+         LEFT JOIN public.investment_schedules s ON s.id = d.schedule_id
+         WHERE d.user_id = $1
+           AND d.status = 'posted'
+           AND COALESCE(
+                 (s.scheduled_date AT TIME ZONE 'UTC')::date,
+                 (d.posted_at AT TIME ZONE 'Asia/Kolkata')::date
+               ) = (NOW() AT TIME ZONE 'Asia/Kolkata')::date`,
+        [session.userId]
+      );
+
+      const nextSchedRes = await client.query<{
+        scheduled_date: string;
+        total_amount: string;
+      }>(
+        `SELECT (s.scheduled_date AT TIME ZONE 'UTC')::date::text AS scheduled_date,
+                COALESCE(SUM(s.scheduled_amount), 0)::text AS total_amount
+         FROM public.investment_schedules s
+         JOIN public.investment_positions pos ON pos.id = s.position_id
+         WHERE pos.user_id = $1
+           AND pos.status = 'active'
+           AND s.status = 'scheduled'
+         GROUP BY (s.scheduled_date AT TIME ZONE 'UTC')::date
+         ORDER BY (s.scheduled_date AT TIME ZONE 'UTC')::date ASC
+         LIMIT 1`,
         [session.userId]
       );
 
@@ -98,6 +153,13 @@ export async function GET() {
         applications: appsRes.rows,
         positions: posRes.rows,
         distributions: distRes.rows,
+        roiSummary: {
+          roiWalletBalance: walletRes.rows[0]?.roi_balance ?? "0",
+          totalProfitPaid: walletRes.rows[0]?.approved_distributions_total ?? "0",
+          todayProfit: todayProfitRes.rows[0]?.today_profit ?? "0",
+          nextPayoutDate: nextSchedRes.rows[0]?.scheduled_date ?? null,
+          nextPayoutAmount: nextSchedRes.rows[0]?.total_amount ?? "0",
+        },
       };
     });
 
