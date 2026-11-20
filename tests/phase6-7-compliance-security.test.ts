@@ -471,7 +471,7 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
       reason: "Test rejection release",
     });
 
-    // Submit wd2 for 150, approve & settle
+    // Submit wd2 for 100, verify 0% withdrawal fee, approve & settle
     const wd2 = await submitWithdrawalRequest({
       userId: downline.userId,
       network: "BEP20",
@@ -479,6 +479,8 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
       destinationAddress: destAddr,
       totpCode: totp.generate(),
     });
+    expect(wd2.feeAmount).toBe("0");
+    expect(wd2.netAmount).toBe("100");
 
     await adminReviewWithdrawal({
       withdrawalId: wd2.withdrawalId,

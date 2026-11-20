@@ -393,7 +393,7 @@ export default async function HomePage() {
               ["💰", "Minimum Investment", "10 USDT", "bg-emerald-200"],
               ["🏧", "Minimum Withdrawal", "10 USDT", "bg-yellow-200"],
               ["🔢", "Withdrawal Steps", "In tens", "bg-sky-200"],
-              ["🧾", "Withdrawal Fee", "10%", "bg-pink-200"],
+              ["✨", "Withdrawal Fee", "0% Free", "bg-pink-200"],
             ].map(([icon, label, val, bg]) => (
               <div key={label} className={`meme-card min-w-0 p-5 text-[#0a0a14] ${bg}`}>
                 <div className="text-3xl">{icon}</div>
@@ -441,12 +441,12 @@ export default async function HomePage() {
             </div>
 
             <div className="meme-card min-w-0 bg-white p-5 sm:p-6 dark:bg-[#0d1024]">
-              <h3 className="font-display text-xl font-extrabold text-heading">10% withdrawal fee example</h3>
+              <h3 className="font-display text-xl font-extrabold text-heading">Zero withdrawal fees — keep 100%</h3>
               <table className="mt-3 w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs uppercase text-muted">
                     <th className="pb-2">You withdraw</th>
-                    <th className="pb-2">Fee (10%)</th>
+                    <th className="pb-2">Fee</th>
                     <th className="pb-2">You receive</th>
                   </tr>
                 </thead>
@@ -454,8 +454,8 @@ export default async function HomePage() {
                   {[10, 100, 500, 1000].map((v) => (
                     <tr key={v} className="border-t border-hairline">
                       <td className="py-1.5">{v.toLocaleString()} USDT</td>
-                      <td className="py-1.5 text-red-600 dark:text-red-400">−{(v * 0.1).toLocaleString()} USDT</td>
-                      <td className="py-1.5 text-emerald-700 dark:text-emerald-400">{(v * 0.9).toLocaleString()} USDT</td>
+                      <td className="py-1.5 text-muted">0 USDT (0%)</td>
+                      <td className="py-1.5 text-emerald-700 dark:text-emerald-400">{v.toLocaleString()} USDT</td>
                     </tr>
                   ))}
                 </tbody>

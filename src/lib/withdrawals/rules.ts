@@ -4,11 +4,11 @@
  * - Minimum withdrawal: 10 USDT
  * - Allowed withdrawal steps: 10, 20 … 90, 100, 200 … 900, 1000, 2000 … 9000, 10000 …
  *   (a single non-zero leading digit followed only by zeros, at least two digits)
- * - Withdrawal fee: 10% deducted from the requested amount
+ * - Withdrawal fee: 0% (no withdrawal fee — users receive 100% of the requested amount)
  */
 export const MIN_INVESTMENT_USDT = 10;
 export const MIN_WITHDRAWAL_USDT = 10;
-export const WITHDRAWAL_FEE_PERCENT = 10;
+export const WITHDRAWAL_FEE_PERCENT = 0;
 
 export function isAllowedWithdrawalAmount(raw: string | number): boolean {
   const s = String(raw).trim().replace(/\.0+$/, "");

@@ -211,11 +211,11 @@ export async function submitWithdrawalRequest(input: {
         "INVALID_WITHDRAWAL_STEP"
       );
     }
-    // 10% platform withdrawal fee
+    // 0% platform withdrawal fee — users receive 100% of requested withdrawal amount
     const fee = d(amount).mul(WITHDRAWAL_FEE_PERCENT).div(100);
     const netAmount = sub(amount, fee);
     if (!gt(netAmount, 0)) {
-      throw new AppError("Withdrawal amount must exceed network fee.", 400, "AMOUNT_BELOW_FEE");
+      throw new AppError("Withdrawal amount must be greater than zero.", 400, "AMOUNT_BELOW_FEE");
     }
 
     // Check rolling 24h withdrawal usage

@@ -20,8 +20,8 @@ export default function TermsPage() {
       body: "The minimum investment is 10 USDT. Invested funds are deployed by the Royalty 7 trading desk in cryptocurrency and international commodity markets (such as gold, silver and crude oil), and returns are generated from that trading activity. Trading carries market risk; returns are variable and not guaranteed. Nothing on Royalty 7 constitutes financial, legal, or tax advice.",
     },
     {
-      title: "5. Withdrawals, Fees, Limits & Compliance Holds",
-      body: "Deposits are non-refundable: your deposited principal cannot be withdrawn or returned. Only profits credited to your ROI Wallet and approved rewards in your Referral Wallet can be withdrawn. The minimum withdrawal is 10 USDT. Withdrawals may only be requested in round steps: 10, 20, 30 … 90, then 100, 200, 300 … 900, then 1,000, 2,000, 3,000 … 9,000, then 10,000, 20,000 and so on. A 10% withdrawal fee is deducted from every withdrawal amount (e.g. withdraw 100 USDT, receive 90 USDT). Withdrawals are also subject to address allowlist cooling-off windows, sanctions screening, daily limits, and administrative compliance clearance.",
+      title: "5. Withdrawals, Limits & Compliance Holds",
+      body: "Deposits are non-refundable: your deposited principal cannot be withdrawn or returned. Only profits credited to your ROI Wallet and approved rewards in your Referral Wallet can be withdrawn. The minimum withdrawal is 10 USDT. Withdrawals may only be requested in round steps: 10, 20, 30 … 90, then 100, 200, 300 … 900, then 1,000, 2,000, 3,000 … 9,000, then 10,000, 20,000 and so on. There is no withdrawal fee (0%) — you receive 100% of your requested withdrawal amount. Withdrawals are also subject to address allowlist cooling-off windows, sanctions screening, daily limits, and administrative review.",
     },
     {
       title: "6. Ledger Finality & Reversals",

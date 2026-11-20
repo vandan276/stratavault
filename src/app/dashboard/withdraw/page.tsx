@@ -21,7 +21,6 @@ import { formatUtcDate, truncateMiddle } from "@/lib/utils";
 import { formatUsdt } from "@/lib/math/decimal";
 import {
   allowedWithdrawalOptions,
-  computeWithdrawalFee,
   isAllowedWithdrawalAmount,
 } from "@/lib/withdrawals/rules";
 
@@ -147,7 +146,7 @@ export default function WithdrawPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Withdraw USDT</h1>
         <p className="text-sm text-muted">
-          Withdraw from your Main, ROI, or Referral wallet directly to your saved BEP20 or TRC20 address.
+          Withdraw profits from your ROI or Referral wallet directly to your saved BEP20 or TRC20 address — 0% withdrawal fee.
         </p>
       </div>
 
@@ -170,7 +169,7 @@ export default function WithdrawPage() {
               Submit Withdrawal Request
             </CardTitle>
             <CardDescription>
-              Min: 10 USDT · Steps: 10, 20 … 100, 200 … 1000, 2000 … · Fee: 10% · 24h Limit:{" "}
+              Min: 10 USDT · Steps: 10, 20 … 100, 200 … 1000, 2000 … · 0% Fee · 24h Limit:{" "}
               {String(limits.dailyLimitUsdt ?? "25000.00")} USDT
             </CardDescription>
           </CardHeader>
@@ -214,10 +213,10 @@ export default function WithdrawPage() {
               </div>
 
               {amount && isAllowedWithdrawalAmount(amount) && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
-                  Requested: <strong>{Number(amount).toLocaleString()} USDT</strong> · 10% fee:{" "}
-                  <strong>{computeWithdrawalFee(Number(amount)).fee.toFixed(2)} USDT</strong> · You receive:{" "}
-                  <strong>{computeWithdrawalFee(Number(amount)).net.toFixed(2)} USDT</strong>
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200">
+                  Requested: <strong>{Number(amount).toLocaleString()} USDT</strong> · Withdrawal fee:{" "}
+                  <strong>0.00 USDT (0%)</strong> · You receive:{" "}
+                  <strong>{Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT</strong>
                 </div>
               )}
 
@@ -344,9 +343,8 @@ export default function WithdrawPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Network</TableHead>
-                  <TableHead>Gross</TableHead>
-                  <TableHead>Fee</TableHead>
-                  <TableHead>Net Payout</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>You Receive</TableHead>
                   <TableHead>Destination</TableHead>
                   <TableHead>Tx Hash</TableHead>
                   <TableHead>Status</TableHead>
@@ -360,10 +358,7 @@ export default function WithdrawPage() {
                     <TableCell className="font-mono-tabular text-xs">
                       {formatUsdt(wd.amount)} USDT
                     </TableCell>
-                    <TableCell className="font-mono-tabular text-xs text-muted">
-                      {formatUsdt(wd.fee_amount)}
-                    </TableCell>
-                    <TableCell className="font-mono-tabular text-xs font-medium text-heading">
+                    <TableCell className="font-mono-tabular text-xs font-medium text-emerald-700 dark:text-emerald-400">
                       {formatUsdt(wd.net_amount)} USDT
                     </TableCell>
                     <TableCell className="font-mono-tabular text-xs text-body">

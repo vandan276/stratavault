@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
     },
     {
       title: "5. Deposits Are Non-Refundable — Only Profits Are Withdrawable",
-      body: "All USDT deposits made to Royalty 7 are final and non-refundable. Your deposited principal is committed to the trading program and cannot be withdrawn or returned. Only the profits credited to your account — ROI earnings in your ROI Wallet and approved referral rewards in your Referral Wallet — are available for withdrawal, subject to the 10 USDT minimum, round-step amounts, and the 10% withdrawal fee. Please deposit only what you are comfortable committing permanently.",
+      body: "All USDT deposits made to Royalty 7 are final and non-refundable. Your deposited principal is committed to the trading program and cannot be withdrawn or returned. Only the profits credited to your account — ROI earnings in your ROI Wallet and approved referral rewards in your Referral Wallet — are available for withdrawal, subject to the 10 USDT minimum and round-step amounts, with 0% withdrawal fees. Please deposit only what you are comfortable committing permanently.",
     },
   ];
 
