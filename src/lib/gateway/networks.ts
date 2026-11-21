@@ -426,8 +426,44 @@ export async function updateGatewayNetworkConfig(input: {
       ]
     );
 
+    // If treasuryAddress was updated or cleared, retire old shared treasury deposit rows
+    // and immediately sync platform_settings['networks.usdt'].depositAddress so empty clears stick
+    if (cleanTreasury !== undefined) {
+      await client.query(
+        `UPDATE public.crypto_deposit_addresses
+         SET is_active = FALSE
+         WHERE network_code = $1
+           AND address_source = 'treasury_shared'
+           AND is_active = TRUE
+           AND ($2 = '' OR LOWER(address) <> LOWER($2))`,
+        [input.networkCode, cleanTreasury]
+      );
+      await client.query(
+        `UPDATE public.wallet_addresses
+         SET is_active = FALSE
+         WHERE network = $1
+           AND address_purpose = 'deposit'
+           AND is_active = TRUE
+           AND ($2 = '' OR LOWER(address) <> LOWER($2))`,
+        [input.networkCode, cleanTreasury]
+      );
+      await client.query(
+        `UPDATE public.platform_settings
+         SET setting_value = jsonb_set(
+           setting_value,
+           ARRAY[$1::text, 'depositAddress'],
+           to_jsonb($2::text),
+           true
+         )
+         WHERE setting_key = 'networks.usdt'`,
+        [input.networkCode, cleanTreasury]
+      );
+    }
+
     // Sync legacy platform_settings['networks.usdt'] so existing readers stay aligned
     const updatedCfg = await getGatewayNetworkConfig(client, input.networkCode);
+    const effectiveTreasury =
+      cleanTreasury !== undefined ? cleanTreasury : updatedCfg.treasuryAddress;
     await client.query(
       `UPDATE public.platform_settings
        SET setting_value = jsonb_set(
@@ -451,10 +487,78 @@ export async function updateGatewayNetworkConfig(input: {
         updatedCfg.token.contractAddress,
         updatedCfg.requiredConfirmations,
         updatedCfg.token.decimals,
-        updatedCfg.treasuryAddress,
+        effectiveTreasury,
       ]
     );
 
-    return updatedCfg;
+    return {
+      ...updatedCfg,
+      treasuryAddress: effectiveTreasury,
+    };
+  });
+}
+
+export async function removeGatewayDepositAddress(input: {
+  networkCode: "BEP20" | "TRC20";
+  address: string;
+}) {
+  const cleanAddr = input.address.trim();
+  if (!cleanAddr) {
+    throw new AppError("Address is required.", 400, "INVALID_ADDRESS");
+  }
+
+  return withSystemContext(async (client) => {
+    const depRes = await client.query(
+      `UPDATE public.crypto_deposit_addresses
+       SET is_active = FALSE
+       WHERE network_code = $1
+         AND LOWER(address) = LOWER($2)
+         AND is_active = TRUE`,
+      [input.networkCode, cleanAddr]
+    );
+
+    await client.query(
+      `UPDATE public.wallet_addresses
+       SET is_active = FALSE
+       WHERE network = $1
+         AND address_purpose = 'deposit'
+         AND LOWER(address) = LOWER($2)
+         AND is_active = TRUE`,
+      [input.networkCode, cleanAddr]
+    );
+
+    // If this address was the network's configured treasury deposit address, clear it too
+    const netRes = await client.query<{ treasury_address: string | null }>(
+      `SELECT treasury_address FROM public.crypto_networks WHERE code = $1`,
+      [input.networkCode]
+    );
+    const matchedTreasury =
+      (netRes.rows[0]?.treasury_address ?? "").toLowerCase() === cleanAddr.toLowerCase();
+
+    if (matchedTreasury) {
+      await client.query(
+        `UPDATE public.crypto_networks SET treasury_address = '' WHERE code = $1`,
+        [input.networkCode]
+      );
+      await client.query(
+        `UPDATE public.platform_settings
+         SET setting_value = jsonb_set(
+           setting_value,
+           ARRAY[$1::text, 'depositAddress'],
+           to_jsonb(''::text),
+           true
+         )
+         WHERE setting_key = 'networks.usdt'`,
+        [input.networkCode]
+      );
+    }
+
+    return {
+      removed: true,
+      networkCode: input.networkCode,
+      address: cleanAddr,
+      deactivatedAssignments: depRes.rowCount ?? 0,
+      clearedTreasuryFallback: matchedTreasury,
+    };
   });
 }

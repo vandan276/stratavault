@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, CheckCircle2, Network, Play, PlusCircle } from "lucide-react";
+import { Activity, CheckCircle2, Network, Play, PlusCircle, Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,11 +75,30 @@ interface NetworkLogRow {
   created_at: string;
 }
 
+interface ActiveDepositAddressRow {
+  network_code: "BEP20" | "TRC20";
+  address: string;
+  address_source: string;
+  assigned_users: string;
+  latest_created_at: string;
+}
+
+const OFFICIAL_USDT_CONTRACTS: Record<"BEP20" | "TRC20", string> = {
+  BEP20: "0x55d398326f99059fF775485246999027B3197955",
+  TRC20: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+};
+
+function trimNumeric(val: string): string {
+  if (!val || !val.includes(".")) return val;
+  return val.replace(/\.?0+$/, "");
+}
+
 export default function AdminNetworksPage() {
   const [networks, setNetworks] = useState<{
     BEP20: NetworkDetail;
     TRC20: NetworkDetail;
   } | null>(null);
+  const [activeAddresses, setActiveAddresses] = useState<ActiveDepositAddressRow[]>([]);
   const [logs, setLogs] = useState<NetworkLogRow[]>([]);
   const [selected, setSelected] = useState<"BEP20" | "TRC20">("BEP20");
   const [form, setForm] = useState({
@@ -125,12 +144,12 @@ export default function AdminNetworksPage() {
       reorgRollbackBlocks: cfg.reorgRollbackBlocks,
       treasuryAddress: cfg.treasuryAddress,
       hdXpub: cfg.hdXpub,
-      minDeposit: cfg.token.minDeposit,
-      maxDeposit: cfg.token.maxDeposit,
-      underpaymentTolerance: cfg.token.underpaymentTolerance,
-      minWithdrawal: cfg.token.minWithdrawal,
-      maxWithdrawal: cfg.token.maxWithdrawal,
-      withdrawalFee: cfg.token.withdrawalFee,
+      minDeposit: trimNumeric(cfg.token.minDeposit),
+      maxDeposit: trimNumeric(cfg.token.maxDeposit),
+      underpaymentTolerance: trimNumeric(cfg.token.underpaymentTolerance),
+      minWithdrawal: trimNumeric(cfg.token.minWithdrawal),
+      maxWithdrawal: trimNumeric(cfg.token.maxWithdrawal),
+      withdrawalFee: trimNumeric(cfg.token.withdrawalFee),
       isActive: cfg.isActive,
       reason: "",
     });
@@ -141,6 +160,7 @@ export default function AdminNetworksPage() {
     if (res.ok) {
       const data = await res.json();
       setNetworks(data.networks);
+      setActiveAddresses(data.activeAddresses ?? []);
       setLogs(data.logs ?? []);
       const target = pick ?? selected;
       if (data.networks?.[target]) {
@@ -155,6 +175,7 @@ export default function AdminNetworksPage() {
       if (active && res.ok) {
         const data = await res.json();
         setNetworks(data.networks);
+        setActiveAddresses(data.activeAddresses ?? []);
         setLogs(data.logs ?? []);
         if (data.networks?.BEP20) {
           const cfg = data.networks.BEP20 as NetworkDetail;
@@ -172,12 +193,12 @@ export default function AdminNetworksPage() {
             reorgRollbackBlocks: cfg.reorgRollbackBlocks,
             treasuryAddress: cfg.treasuryAddress,
             hdXpub: cfg.hdXpub,
-            minDeposit: cfg.token.minDeposit,
-            maxDeposit: cfg.token.maxDeposit,
-            underpaymentTolerance: cfg.token.underpaymentTolerance,
-            minWithdrawal: cfg.token.minWithdrawal,
-            maxWithdrawal: cfg.token.maxWithdrawal,
-            withdrawalFee: cfg.token.withdrawalFee,
+            minDeposit: trimNumeric(cfg.token.minDeposit),
+            maxDeposit: trimNumeric(cfg.token.maxDeposit),
+            underpaymentTolerance: trimNumeric(cfg.token.underpaymentTolerance),
+            minWithdrawal: trimNumeric(cfg.token.minWithdrawal),
+            maxWithdrawal: trimNumeric(cfg.token.maxWithdrawal),
+            withdrawalFee: trimNumeric(cfg.token.withdrawalFee),
             isActive: cfg.isActive,
             reason: "",
           });
@@ -248,6 +269,35 @@ export default function AdminNetworksPage() {
           `${code} Listener Scan: ${data.error ? `Error: ${data.error}` : `Blocks ${data.fromBlock}..${data.scannedToBlock} (${data.detectedCount} detected, ${data.latencyMs}ms)`}`
         );
       }
+      await load(selected);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRemoveAddress(networkCode: "BEP20" | "TRC20", address: string) {
+    if (!address.trim()) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/networks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "remove_deposit_address",
+          networkCode,
+          address,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to remove address.");
+        return;
+      }
+      setNotice(
+        `Removed ${networkCode} address ${address} (${data.deactivatedAssignments ?? 0} active assignment(s) retired).`
+      );
       await load(selected);
     } finally {
       setBusy(false);
@@ -435,12 +485,32 @@ export default function AdminNetworksPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Verified USDT Token Contract</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Verified USDT Token Contract</Label>
+                    {form.contractAddress.toLowerCase() !==
+                      OFFICIAL_USDT_CONTRACTS[selected].toLowerCase() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((f) => ({
+                            ...f,
+                            contractAddress: OFFICIAL_USDT_CONTRACTS[selected],
+                          }))
+                        }
+                        className="cursor-pointer text-[11px] font-semibold text-amber-700 hover:underline dark:text-amber-300"
+                      >
+                        Reset Official {selected} USDT
+                      </button>
+                    )}
+                  </div>
                   <Input
                     value={form.contractAddress}
                     onChange={(e) => setForm((f) => ({ ...f, contractAddress: e.target.value }))}
                     className="font-mono-tabular"
                   />
+                  <p className="text-[11px] text-muted">
+                    Official {selected} USDT contract — do not enter your personal wallet here.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Primary RPC Endpoint</Label>
@@ -506,13 +576,28 @@ export default function AdminNetworksPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>Treasury Deposit Fallback Address</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Your Receiving Deposit Wallet Address</Label>
+                    {form.treasuryAddress && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleRemoveAddress(selected, form.treasuryAddress)}
+                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-red-600 hover:underline dark:text-red-400"
+                      >
+                        <Trash2 className="h-3 w-3" /> Remove Old Address
+                      </button>
+                    )}
+                  </div>
                   <Input
                     value={form.treasuryAddress}
                     onChange={(e) => setForm((f) => ({ ...f, treasuryAddress: e.target.value }))}
                     placeholder={selected === "BEP20" ? "0x..." : "T..."}
                     className="font-mono-tabular"
                   />
+                  <p className="text-[11px] text-muted">
+                    Users send {selected} USDT deposits here. Replace or remove your old wallet address here and save.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Non-Custodial HD XPUB (Unique User Addresses)</Label>
@@ -587,6 +672,67 @@ export default function AdminNetworksPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Active Deposit Addresses — View & Remove Old Addresses */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Active Deposit Addresses</CardTitle>
+          <CardDescription>
+            View all currently active BEP20 &amp; TRC20 deposit addresses assigned to users or in the custody pool, and remove any old crypto address in one click.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {activeAddresses.length === 0 ? (
+            <p className="text-sm text-muted">No active deposit addresses stored.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Network</TableHead>
+                  <TableHead>Deposit Address</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Users Assigned</TableHead>
+                  <TableHead>Last Assigned</TableHead>
+                  <TableHead>Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {activeAddresses.map((row) => (
+                  <TableRow key={`${row.network_code}-${row.address}-${row.address_source}`}>
+                    <TableCell className="text-xs font-semibold text-heading">
+                      {row.network_code}
+                    </TableCell>
+                    <TableCell className="font-mono-tabular text-xs text-heading">
+                      {row.address}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-[11px]">
+                        {row.address_source.replace(/_/g, " ")}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono-tabular text-xs">
+                      {row.assigned_users}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted">
+                      {formatUtcDate(row.latest_created_at)}
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() => void handleRemoveAddress(row.network_code, row.address)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Listener & RPC Operational Telemetry Feed */}
       <Card>

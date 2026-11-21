@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { withSystemContext } from "@/lib/db/pool";
 import {
   listAllGatewayNetworks,
+  removeGatewayDepositAddress,
   runNetworkHealthCheck,
   updateGatewayNetworkConfig,
 } from "@/lib/gateway/networks";
@@ -32,6 +33,25 @@ export async function GET() {
          FROM public.crypto_deposit_addresses
          GROUP BY network_code`
       );
+      const activeAddrsRes = await client.query<{
+        network_code: "BEP20" | "TRC20";
+        address: string;
+        address_source: string;
+        assigned_users: string;
+        latest_created_at: string;
+      }>(
+        `SELECT
+           network_code,
+           address,
+           address_source,
+           COUNT(DISTINCT user_id)::text AS assigned_users,
+           MAX(created_at)::text AS latest_created_at
+         FROM public.crypto_deposit_addresses
+         WHERE is_active = TRUE
+         GROUP BY network_code, address, address_source
+         ORDER BY MAX(created_at) DESC
+         LIMIT 100`
+      );
       const logsRes = await client.query(
         `SELECT id, network_code, log_type, severity, block_number::text,
                 latency_ms, message, details, created_at::text
@@ -43,6 +63,7 @@ export async function GET() {
       return {
         networks,
         addressStats: addrStatsRes.rows,
+        activeAddresses: activeAddrsRes.rows,
         logs: logsRes.rows,
       };
     });
@@ -92,6 +113,11 @@ const networkPostSchema = z.discriminatedUnion("action", [
     networkCode: z.enum(["BEP20", "TRC20"]),
     addressesText: z.string().trim().min(10),
   }),
+  z.object({
+    action: z.literal("remove_deposit_address"),
+    networkCode: z.enum(["BEP20", "TRC20"]),
+    address: z.string().trim().min(10),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
@@ -125,6 +151,25 @@ export async function POST(req: NextRequest) {
         networkCode: parsed.networkCode,
         addresses,
       });
+      return NextResponse.json(res);
+    }
+
+    if (parsed.action === "remove_deposit_address") {
+      const session = await requirePermission("settings.manage");
+      const res = await removeGatewayDepositAddress({
+        networkCode: parsed.networkCode,
+        address: parsed.address,
+      });
+      await withSystemContext((client) =>
+        recordAdminAction(client, {
+          adminUserId: session.userId,
+          actionType: "gateway_deposit_address_removed",
+          targetType: "crypto_network",
+          targetId: parsed.networkCode,
+          reason: `Removed old ${parsed.networkCode} deposit address ${parsed.address}`,
+          newState: res,
+        })
+      );
       return NextResponse.json(res);
     }
 
