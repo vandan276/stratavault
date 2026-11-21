@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, Plus, ShieldCheck } from "lucide-react";
+import { Award, KeyRound, Lock, Plus, ShieldCheck, Users, Wallet } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,7 +45,24 @@ interface AllowlistRecord {
   cooling_off_until: string | null;
 }
 
+interface WalletBalances {
+  roiBalance: string;
+  referralBalance: string;
+  totalWithdrawable: string;
+  availableBalance: string;
+  investedBalance: string;
+  restrictedBalance: string;
+}
+
 export default function WithdrawPage() {
+  const [balances, setBalances] = useState<WalletBalances>({
+    roiBalance: "0",
+    referralBalance: "0",
+    totalWithdrawable: "0",
+    availableBalance: "0",
+    investedBalance: "0",
+    restrictedBalance: "0",
+  });
   const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>([]);
   const [allowlist, setAllowlist] = useState<AllowlistRecord[]>([]);
   const [limits, setLimits] = useState<Record<string, unknown>>({});
@@ -67,6 +84,7 @@ export default function WithdrawPage() {
     const res = await fetch("/api/withdrawals");
     if (res.ok) {
       const data = await res.json();
+      if (data.balances) setBalances(data.balances);
       setWithdrawals(data.withdrawals);
       setAllowlist(data.allowlistedAddresses);
       setLimits(data.limits);
@@ -78,6 +96,7 @@ export default function WithdrawPage() {
     fetch("/api/withdrawals").then(async (res) => {
       if (active && res.ok) {
         const data = await res.json();
+        if (data.balances) setBalances(data.balances);
         setWithdrawals(data.withdrawals);
         setAllowlist(data.allowlistedAddresses);
         setLimits(data.limits);
@@ -141,6 +160,12 @@ export default function WithdrawPage() {
     }
   }
 
+  const selectedWalletBalance =
+    sourceWallet === "roi" ? balances.roiBalance : balances.referralBalance;
+  const selectedWalletBalanceNum = Number(selectedWalletBalance) || 0;
+  const selectedWalletLabel =
+    sourceWallet === "roi" ? "ROI Wallet (Trading Profits)" : "Referral Wallet (Team Rewards)";
+
   return (
     <div className="space-y-6">
       <div>
@@ -148,6 +173,91 @@ export default function WithdrawPage() {
         <p className="text-sm text-muted">
           Withdraw profits from your ROI or Referral wallet directly to your saved BEP20 or TRC20 address.
         </p>
+      </div>
+
+      {/* Live USDT Wallet Balances by Account */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => {
+            setSourceWallet("roi");
+            setAmount("");
+          }}
+          className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition-all ${
+            sourceWallet === "roi"
+              ? "border-emerald-600 bg-emerald-100 ring-2 ring-emerald-500/25 dark:border-emerald-400 dark:bg-emerald-950/40"
+              : "border-hairline bg-surface hover:border-emerald-400"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+              ROI Wallet · Withdrawable
+            </span>
+            <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <p className="font-mono-tabular mt-2 text-2xl font-extrabold text-heading">
+            {formatUsdt(balances.roiBalance)} USDT
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            {sourceWallet === "roi" ? "Selected for withdrawal" : "Click to withdraw from ROI"}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSourceWallet("referral");
+            setAmount("");
+          }}
+          className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition-all ${
+            sourceWallet === "referral"
+              ? "border-blue-600 bg-blue-100 ring-2 ring-blue-500/25 dark:border-blue-400 dark:bg-blue-950/40"
+              : "border-hairline bg-surface hover:border-blue-400"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+              Referral Wallet · Withdrawable
+            </span>
+            <Users className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          </div>
+          <p className="font-mono-tabular mt-2 text-2xl font-extrabold text-heading">
+            {formatUsdt(balances.referralBalance)} USDT
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            {sourceWallet === "referral"
+              ? "Selected for withdrawal"
+              : "Click to withdraw from Referral"}
+          </p>
+        </button>
+
+        <div className="rounded-2xl border border-hairline bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              Main Wallet (Deposits)
+            </span>
+            <Wallet className="h-4 w-4 text-muted" />
+          </div>
+          <p className="font-mono-tabular mt-2 text-2xl font-bold text-heading">
+            {formatUsdt(balances.availableBalance)} USDT
+          </p>
+          <p className="mt-1 text-[11px] text-muted">For investing only (non-refundable)</p>
+        </div>
+
+        <div className="rounded-2xl border border-hairline bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              Active Invested / Reserved
+            </span>
+            <Lock className="h-4 w-4 text-muted" />
+          </div>
+          <p className="font-mono-tabular mt-2 text-2xl font-bold text-heading">
+            {formatUsdt(balances.investedBalance)} USDT
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            Reserved pending withdrawal: {formatUsdt(balances.restrictedBalance)} USDT
+          </p>
+        </div>
       </div>
 
       {error && (
@@ -179,14 +289,37 @@ export default function WithdrawPage() {
                 <Label>Withdraw From</Label>
                 <Select
                   value={sourceWallet}
-                  onChange={(e) => setSourceWallet(e.target.value as "roi" | "referral")}
+                  onChange={(e) => {
+                    setSourceWallet(e.target.value as "roi" | "referral");
+                    setAmount("");
+                  }}
                 >
-                  <option value="roi">ROI Wallet (Trading Profits)</option>
-                  <option value="referral">Referral Wallet (Team Rewards)</option>
+                  <option value="roi">
+                    ROI Wallet (Trading Profits) — {formatUsdt(balances.roiBalance)} USDT available
+                  </option>
+                  <option value="referral">
+                    Referral Wallet (Team Rewards) — {formatUsdt(balances.referralBalance)} USDT available
+                  </option>
                 </Select>
-                <p className="text-[11px] text-muted">
-                  Deposits are non-refundable — only your profits can be withdrawn.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-subtle/60 px-3 py-2 text-xs">
+                  <span className="text-muted">
+                    Selected: <strong className="text-heading">{selectedWalletLabel}</strong>
+                  </span>
+                  <span className="font-mono-tabular font-bold text-emerald-700 dark:text-emerald-400">
+                    {formatUsdt(selectedWalletBalance)} USDT available
+                  </span>
+                </div>
+                {selectedWalletBalanceNum < 10 ? (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                    Your {sourceWallet === "roi" ? "ROI Wallet" : "Referral Wallet"} currently has{" "}
+                    <strong>{formatUsdt(selectedWalletBalance)} USDT</strong>. Minimum withdrawal is{" "}
+                    <strong>10.00 USDT</strong>.
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-muted">
+                    Deposits are non-refundable — only your profits can be withdrawn.
+                  </p>
+                )}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -203,11 +336,14 @@ export default function WithdrawPage() {
                   <Label>Amount (USDT)</Label>
                   <Select value={amount} onChange={(e) => setAmount(e.target.value)} required>
                     <option value="">Choose amount...</option>
-                    {allowedWithdrawalOptions(100000).map((v) => (
-                      <option key={v} value={String(v)}>
-                        {v.toLocaleString()} USDT
-                      </option>
-                    ))}
+                    {allowedWithdrawalOptions(100000).map((v) => {
+                      const affordable = v <= selectedWalletBalanceNum;
+                      return (
+                        <option key={v} value={String(v)} disabled={!affordable}>
+                          {v.toLocaleString()} USDT{affordable ? "" : " (Insufficient balance)"}
+                        </option>
+                      );
+                    })}
                   </Select>
                 </div>
               </div>

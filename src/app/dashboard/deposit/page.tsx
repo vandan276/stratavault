@@ -229,6 +229,18 @@ export default function DepositPage() {
 
   async function handleGenerateAddress(e: React.FormEvent) {
     e.preventDefault();
+    const trimmedAmt = expectedAmount.trim();
+    const parsedAmt = Number(trimmedAmt);
+    const minAmt = currentNetCfg ? Number(currentNetCfg.minDeposit) : 10;
+    const maxAmt = currentNetCfg ? Number(currentNetCfg.maxDeposit) : 1_000_000;
+    if (!trimmedAmt || !Number.isFinite(parsedAmt) || parsedAmt < minAmt) {
+      setError(`Please enter a deposit amount of at least ${formatUsdt(String(minAmt))} USDT.`);
+      return;
+    }
+    if (parsedAmt > maxAmt) {
+      setError(`Maximum single deposit is ${formatUsdt(String(maxAmt))} USDT.`);
+      return;
+    }
     setLoading(true);
     setError(null);
     setNotice(null);
@@ -236,7 +248,7 @@ export default function DepositPage() {
       const res = await fetch("/api/deposits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ network, expectedAmount }),
+        body: JSON.stringify({ network, expectedAmount: trimmedAmt }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -316,6 +328,15 @@ export default function DepositPage() {
   }
 
   const currentNetCfg = networks?.[network];
+  const minDepositNum = currentNetCfg ? Number(currentNetCfg.minDeposit) : 10;
+  const maxDepositNum = currentNetCfg ? Number(currentNetCfg.maxDeposit) : 1_000_000;
+  const parsedExpectedAmount = Number(expectedAmount.trim());
+  const isValidDepositAmount =
+    expectedAmount.trim().length > 0 &&
+    /^\d+(\.\d+)?$/.test(expectedAmount.trim()) &&
+    Number.isFinite(parsedExpectedAmount) &&
+    parsedExpectedAmount >= minDepositNum &&
+    parsedExpectedAmount <= maxDepositNum;
   const confPct =
     activeInvoice && activeInvoice.requiredConfirmations > 0
       ? Math.min(
@@ -440,16 +461,21 @@ export default function DepositPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="expectedAmount">Deposit Amount (USDT)</Label>
+                <Label htmlFor="expectedAmount">Deposit Amount (USDT) *</Label>
                 <Input
                   id="expectedAmount"
+                  type="number"
+                  step="any"
+                  min={minDepositNum}
+                  max={maxDepositNum}
+                  required
                   value={expectedAmount}
                   onChange={(e) => setExpectedAmount(e.target.value)}
-                  placeholder={currentNetCfg ? `Min ${formatUsdt(currentNetCfg.minDeposit)}` : "100.00"}
+                  placeholder={currentNetCfg ? `Enter amount (Min ${formatUsdt(currentNetCfg.minDeposit)} USDT)` : "100.00"}
                 />
                 {currentNetCfg && (
                   <p className="text-[11px] text-muted">
-                    Limits: {formatUsdt(currentNetCfg.minDeposit)} –{" "}
+                    Required · Limits: {formatUsdt(currentNetCfg.minDeposit)} –{" "}
                     {formatUsdt(currentNetCfg.maxDeposit)} USDT per transfer
                   </p>
                 )}
@@ -485,9 +511,18 @@ export default function DepositPage() {
               <Button
                 type="submit"
                 className="w-full"
-                disabled={loading || !currentNetCfg?.depositAddressConfigured || !currentNetCfg?.enabled}
+                disabled={
+                  loading ||
+                  !isValidDepositAmount ||
+                  !currentNetCfg?.depositAddressConfigured ||
+                  !currentNetCfg?.enabled
+                }
               >
-                {loading ? "Allocating Address..." : "Generate Deposit Address"}
+                {loading
+                  ? "Allocating Address..."
+                  : !isValidDepositAmount
+                  ? `Enter Deposit Amount (Min ${formatUsdt(String(minDepositNum))} USDT)`
+                  : "Generate Deposit Address"}
               </Button>
             </form>
           </CardContent>

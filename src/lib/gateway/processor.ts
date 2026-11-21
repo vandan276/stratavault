@@ -6,6 +6,7 @@ import {
   add,
   d,
   Decimal,
+  formatUsdt,
   gt,
   lt,
   sub,
@@ -91,25 +92,30 @@ export async function createGatewayDepositRequest(
       );
     }
 
-    let expectedNumeric: string | null = null;
-    if (input.expectedAmount && input.expectedAmount.trim() !== "") {
-      const amt = d(input.expectedAmount);
-      if (lt(amt, netCfg.token.minDeposit)) {
-        throw new AppError(
-          `Minimum ${tokenSymbol} deposit on ${input.network} is ${netCfg.token.minDeposit} ${tokenSymbol}.`,
-          400,
-          "BELOW_MIN_DEPOSIT"
-        );
-      }
-      if (gt(amt, netCfg.token.maxDeposit)) {
-        throw new AppError(
-          `Maximum single ${tokenSymbol} deposit on ${input.network} is ${netCfg.token.maxDeposit} ${tokenSymbol}.`,
-          400,
-          "ABOVE_MAX_DEPOSIT"
-        );
-      }
-      expectedNumeric = toDbNumeric(amt, 18);
+    if (!input.expectedAmount || input.expectedAmount.trim() === "") {
+      throw new AppError(
+        `Please enter a deposit amount (minimum ${formatUsdt(netCfg.token.minDeposit)} ${tokenSymbol}).`,
+        400,
+        "DEPOSIT_AMOUNT_REQUIRED"
+      );
     }
+
+    const amt = d(input.expectedAmount);
+    if (lt(amt, netCfg.token.minDeposit)) {
+      throw new AppError(
+        `Minimum ${tokenSymbol} deposit on ${input.network} is ${formatUsdt(netCfg.token.minDeposit)} ${tokenSymbol}.`,
+        400,
+        "BELOW_MIN_DEPOSIT"
+      );
+    }
+    if (gt(amt, netCfg.token.maxDeposit)) {
+      throw new AppError(
+        `Maximum single ${tokenSymbol} deposit on ${input.network} is ${formatUsdt(netCfg.token.maxDeposit)} ${tokenSymbol}.`,
+        400,
+        "ABOVE_MAX_DEPOSIT"
+      );
+    }
+    const expectedNumeric = toDbNumeric(amt, 18);
 
     const assignedAddr = await assignOrGetUserDepositAddress(
       client,

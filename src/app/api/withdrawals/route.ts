@@ -2,13 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth/session";
 import { withUserContext } from "@/lib/db/pool";
+import { settleDueDailyRoiDistributions } from "@/lib/investments/service";
+import { add } from "@/lib/math/decimal";
 import { submitWithdrawalRequest } from "@/lib/withdrawals/service";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
 export async function GET() {
   try {
     const session = await requireSession();
+    try {
+      await settleDueDailyRoiDistributions({ userId: session.userId });
+    } catch (err) {
+      console.error("[api/withdrawals] Daily ROI catch-up check failed:", err);
+    }
+
     const data = await withUserContext(session.userId, session.primaryRole, async (client) => {
+      const walletRes = await client.query<{
+        available_balance: string;
+        invested_balance: string;
+        restricted_balance: string;
+        roi_balance: string;
+        referral_balance: string;
+      }>(
+        `SELECT available_balance::text, invested_balance::text, restricted_balance::text,
+                roi_balance::text, referral_balance::text
+         FROM public.wallets
+         WHERE user_id = $1 AND currency = 'USDT'`,
+        [session.userId]
+      );
+      const w = walletRes.rows[0] ?? {
+        available_balance: "0",
+        invested_balance: "0",
+        restricted_balance: "0",
+        roi_balance: "0",
+        referral_balance: "0",
+      };
+
       const wdRes = await client.query<{
         id: string;
         network: string;
@@ -49,6 +78,14 @@ export async function GET() {
       );
 
       return {
+        balances: {
+          roiBalance: w.roi_balance,
+          referralBalance: w.referral_balance,
+          totalWithdrawable: add(w.roi_balance, w.referral_balance).toString(),
+          availableBalance: w.available_balance,
+          investedBalance: w.invested_balance,
+          restrictedBalance: w.restricted_balance,
+        },
         withdrawals: wdRes.rows,
         allowlistedAddresses: allowRes.rows,
         limits: limitsRes.rows[0]?.setting_value ?? {},

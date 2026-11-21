@@ -135,9 +135,8 @@ const initiateSchema = z.object({
   expectedAmount: z
     .string()
     .trim()
-    .regex(/^\d+(\.\d+)?$/, "Amount must be a valid decimal number.")
-    .optional()
-    .or(z.literal("")),
+    .min(1, "Please enter a deposit amount in USDT.")
+    .regex(/^\d+(\.\d+)?$/, "Amount must be a valid decimal number."),
 });
 
 export async function POST(req: NextRequest) {

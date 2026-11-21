@@ -161,6 +161,14 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
       );
       await verifyEmailToken(user.devVerificationToken!);
 
+      // 0. Blank deposit amount must be rejected before generating a deposit address
+      await expect(
+        createGatewayDepositRequest(user.userId, {
+          network: "BEP20",
+          expectedAmount: "",
+        })
+      ).rejects.toThrow(/deposit amount/i);
+
       // 1. User initiates BEP20 deposit -> gets unique HD address + QR + SV-PAY reference
       const bepInvoice = await createGatewayDepositRequest(user.userId, {
         network: "BEP20",
