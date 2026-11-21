@@ -21,7 +21,7 @@ export default function TermsPage() {
     },
     {
       title: "5. Withdrawals, Limits & Compliance Holds",
-      body: "Deposits are non-refundable: your deposited principal cannot be withdrawn or returned. Only profits credited to your ROI Wallet and approved rewards in your Referral Wallet can be withdrawn. The minimum withdrawal is 10 USDT. Withdrawals may only be requested in round steps: 10, 20, 30 … 90, then 100, 200, 300 … 900, then 1,000, 2,000, 3,000 … 9,000, then 10,000, 20,000 and so on. There is no withdrawal fee (0%) — you receive 100% of your requested withdrawal amount. Withdrawals are also subject to address allowlist cooling-off windows, sanctions screening, daily limits, and administrative review.",
+      body: "Deposits are non-refundable: your deposited principal cannot be withdrawn or returned. Only profits credited to your ROI Wallet and approved rewards in your Referral Wallet can be withdrawn. The minimum withdrawal is 10 USDT. Withdrawals may only be requested in round steps: 10, 20, 30 … 90, then 100, 200, 300 … 900, then 1,000, 2,000, 3,000 … 9,000, then 10,000, 20,000 and so on. You receive 100% of your requested withdrawal amount. Withdrawals are also subject to address allowlist cooling-off windows, sanctions screening, daily limits, and administrative review.",
     },
     {
       title: "6. Ledger Finality & Reversals",

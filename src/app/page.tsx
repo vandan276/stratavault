@@ -393,7 +393,7 @@ export default async function HomePage() {
               ["💰", "Minimum Investment", "10 USDT", "bg-emerald-200"],
               ["🏧", "Minimum Withdrawal", "10 USDT", "bg-yellow-200"],
               ["🔢", "Withdrawal Steps", "In tens", "bg-sky-200"],
-              ["✨", "Withdrawal Fee", "0% Free", "bg-pink-200"],
+              ["🌙", "Daily ROI Payout", "12:00 AM", "bg-pink-200"],
             ].map(([icon, label, val, bg]) => (
               <div key={label} className={`meme-card min-w-0 p-5 text-[#0a0a14] ${bg}`}>
                 <div className="text-3xl">{icon}</div>
@@ -441,25 +441,31 @@ export default async function HomePage() {
             </div>
 
             <div className="meme-card min-w-0 bg-white p-5 sm:p-6 dark:bg-[#0d1024]">
-              <h3 className="font-display text-xl font-extrabold text-heading">Zero withdrawal fees — keep 100%</h3>
-              <table className="mt-3 w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase text-muted">
-                    <th className="pb-2">You withdraw</th>
-                    <th className="pb-2">Fee</th>
-                    <th className="pb-2">You receive</th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono-tabular font-bold text-heading">
-                  {[10, 100, 500, 1000].map((v) => (
-                    <tr key={v} className="border-t border-hairline">
-                      <td className="py-1.5">{v.toLocaleString()} USDT</td>
-                      <td className="py-1.5 text-muted">0 USDT (0%)</td>
-                      <td className="py-1.5 text-emerald-700 dark:text-emerald-400">{v.toLocaleString()} USDT</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <h3 className="font-display text-xl font-extrabold text-heading">How profit payouts work</h3>
+              <ul className="mt-3 space-y-2.5 text-sm text-body">
+                <li className="flex items-start gap-2.5">
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">✓</span>
+                  <span>
+                    <strong className="text-heading">Automatic 12:00 AM IST credits:</strong> Daily
+                    Mon–Fri ROI profits land straight in your ROI Wallet every night at midnight.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">✓</span>
+                  <span>
+                    <strong className="text-heading">Full profit payout:</strong> Request any allowed
+                    step from your ROI or Referral Wallet and receive the full amount directly on
+                    BEP20 or TRC20.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">✓</span>
+                  <span>
+                    <strong className="text-heading">Simple weekday schedule:</strong> Profits accrue
+                    Monday through Friday with clear tracking inside your dashboard.
+                  </span>
+                </li>
+              </ul>
               <p className="mt-3 text-xs text-muted">
                 Full details in our <Link href="/terms" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">Terms &amp; Conditions</Link>.
               </p>

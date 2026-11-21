@@ -99,9 +99,9 @@ export default function AdminNetworksPage() {
     minDeposit: "10",
     maxDeposit: "1000000",
     underpaymentTolerance: "0.5",
-    minWithdrawal: "20",
+    minWithdrawal: "10",
     maxWithdrawal: "500000",
-    withdrawalFee: "1",
+    withdrawalFee: "0",
     isActive: true,
     reason: "",
   });
@@ -493,21 +493,14 @@ export default function AdminNetworksPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Withdrawal Fee / Underpayment Tolerance</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      value={form.withdrawalFee}
-                      onChange={(e) => setForm((f) => ({ ...f, withdrawalFee: e.target.value }))}
-                      placeholder="Fee USDT"
-                    />
-                    <Input
-                      value={form.underpaymentTolerance}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, underpaymentTolerance: e.target.value }))
-                      }
-                      placeholder="Tolerance"
-                    />
-                  </div>
+                  <Label>Underpayment Tolerance (USDT)</Label>
+                  <Input
+                    value={form.underpaymentTolerance}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, underpaymentTolerance: e.target.value }))
+                    }
+                    placeholder="Tolerance"
+                  />
                 </div>
               </div>
 

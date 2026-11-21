@@ -122,7 +122,7 @@ export default function AdminWithdrawalsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Client</TableHead>
-                <TableHead>Net / Gross</TableHead>
+                <TableHead>Amount</TableHead>
                 <TableHead>Destination</TableHead>
                 <TableHead>Risk / Sanctions</TableHead>
                 <TableHead>Status</TableHead>
@@ -140,9 +140,6 @@ export default function AdminWithdrawalsPage() {
                   </TableCell>
                   <TableCell className="font-mono-tabular text-xs">
                     <p className="font-medium text-heading">{formatUsdt(w.net_amount)} USDT</p>
-                    <p className="text-muted">
-                      Gross {formatUsdt(w.amount)} (Fee {formatUsdt(w.fee_amount)})
-                    </p>
                   </TableCell>
                   <TableCell className="text-xs">
                     <p className="font-semibold text-blue-700 dark:text-blue-300">{w.network}</p>

@@ -146,7 +146,7 @@ export default function WithdrawPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Withdraw USDT</h1>
         <p className="text-sm text-muted">
-          Withdraw profits from your ROI or Referral wallet directly to your saved BEP20 or TRC20 address — 0% withdrawal fee.
+          Withdraw profits from your ROI or Referral wallet directly to your saved BEP20 or TRC20 address.
         </p>
       </div>
 
@@ -169,7 +169,7 @@ export default function WithdrawPage() {
               Submit Withdrawal Request
             </CardTitle>
             <CardDescription>
-              Min: 10 USDT · Steps: 10, 20 … 100, 200 … 1000, 2000 … · 0% Fee · 24h Limit:{" "}
+              Min: 10 USDT · Steps: 10, 20 … 100, 200 … 1000, 2000 … · 24h Limit:{" "}
               {String(limits.dailyLimitUsdt ?? "25000.00")} USDT
             </CardDescription>
           </CardHeader>
@@ -214,8 +214,7 @@ export default function WithdrawPage() {
 
               {amount && isAllowedWithdrawalAmount(amount) && (
                 <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200">
-                  Requested: <strong>{Number(amount).toLocaleString()} USDT</strong> · Withdrawal fee:{" "}
-                  <strong>0.00 USDT (0%)</strong> · You receive:{" "}
+                  Withdrawal amount: <strong>{Number(amount).toLocaleString()} USDT</strong> · You receive:{" "}
                   <strong>{Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT</strong>
                 </div>
               )}
