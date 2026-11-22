@@ -159,6 +159,9 @@ export default function AdminBep20DepositsPage() {
         setError(data.error || "Scan cycle failed.");
       } else {
         const s = data.scanSummary;
+        if (s.errors && s.errors.length > 0) {
+          setError(`BSC scan warning: ${s.errors.join(" | ")}`);
+        }
         setNotice(
           `BSC scan complete: scanned ${s.sessionsScanned} sessions, detected ${s.transfersDetected}, credited ${s.sessionsCredited}, sweeps triggered ${s.sweepsTriggered}.`
         );
@@ -166,6 +169,39 @@ export default function AdminBep20DepositsPage() {
       }
     } finally {
       setScanning(false);
+    }
+  }
+
+  async function settleSession(sessionId: string) {
+    setRetryingId(sessionId);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/admin/deposits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "settle_session", sessionId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Session settlement check failed.");
+      } else {
+        const s = data.scanSummary;
+        if (s.errors && s.errors.length > 0) {
+          setError(`Settlement warning: ${s.errors.join(" | ")}`);
+        } else if (s.sessionsCredited > 0) {
+          setNotice(
+            `Deposit detected, credited to user E-Wallet, and ${s.sweepsTriggered > 0 ? "swept to Master Wallet" : "queued for sweep"}!`
+          );
+        } else if (s.transfersDetected > 0) {
+          setNotice("On-chain deposit detected — awaiting 15 BSC confirmations.");
+        } else {
+          setNotice("Checked BSC Mainnet: 0 USDT currently on this deposit address.");
+        }
+      }
+      await loadSuite();
+    } finally {
+      setRetryingId(null);
     }
   }
 
@@ -520,20 +556,37 @@ export default function AdminBep20DepositsPage() {
 
                       {/* Action */}
                       <TableCell className="align-top text-right">
-                        {r.sweep && r.sweep.status !== "SWEPT_TO_MASTER" && (
+                        {r.status !== "PAID" ? (
                           <Button
                             size="sm"
                             variant="outline"
                             disabled={retryingId === r.sessionId}
-                            onClick={() => void retrySweep(r.sessionId)}
+                            onClick={() => void settleSession(r.sessionId)}
                           >
                             <RotateCw
                               className={`h-3.5 w-3.5 ${
                                 retryingId === r.sessionId ? "animate-spin" : ""
                               }`}
                             />
-                            Sweep
+                            Check &amp; Settle
                           </Button>
+                        ) : (
+                          r.sweep &&
+                          r.sweep.status !== "SWEPT_TO_MASTER" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={retryingId === r.sessionId}
+                              onClick={() => void retrySweep(r.sessionId)}
+                            >
+                              <RotateCw
+                                className={`h-3.5 w-3.5 ${
+                                  retryingId === r.sessionId ? "animate-spin" : ""
+                                }`}
+                              />
+                              Sweep
+                            </Button>
+                          )
                         )}
                       </TableCell>
                     </TableRow>

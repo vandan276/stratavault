@@ -119,97 +119,123 @@ export async function sweepSessionToMaster(
   let gasBnbSentStr: string | null = null;
 
   try {
-    const result = await withBscProvider(async (provider) => {
-      const usdtAddress = getUsdtContractAddress();
-      const childSigner = deriveBep20SweepSigner(Number(job.address_index), provider);
+    const result = await withBscProvider(
+      async (provider) => {
+        const usdtAddress = getUsdtContractAddress();
+        const childSigner = deriveBep20SweepSigner(Number(job.address_index), provider);
 
-      if (childSigner.address.toLowerCase() !== job.deposit_address.toLowerCase()) {
-        throw new Error(
-          `Derived child address mismatch for index ${job.address_index}: expected ${job.deposit_address}, got ${childSigner.address}`
-        );
-      }
-
-      const usdtRead = new ethers.Contract(usdtAddress, ERC20_USDT_ABI, provider);
-      const balanceOfFn = usdtRead.getFunction("balanceOf");
-      const fullBalanceWei: bigint = await balanceOfFn(childSigner.address);
-      if (fullBalanceWei <= BigInt(0)) {
-        throw new Error("Deposit address currently has 0 on-chain USDT balance to sweep.");
-      }
-
-      const formattedUsdt = ethers.formatUnits(fullBalanceWei, BSC_USDT_DECIMALS);
-
-      // Step a & b: Calculate required sweep gas (min threshold ~0.0006 BNB)
-      const feeData = await provider.getFeeData();
-      const gasPrice = feeData.gasPrice ?? ethers.parseUnits("3", "gwei");
-      const estimatedGasLimit = BigInt(75_000);
-      const dynamicGasCost = estimatedGasLimit * gasPrice * BigInt(130) / BigInt(100);
-      const minThresholdWei = ethers.parseEther(env.BEP20_SWEEP_MIN_BNB_THRESHOLD || "0.0006");
-      const requiredBnbWei =
-        dynamicGasCost > minThresholdWei ? dynamicGasCost : minThresholdWei;
-
-      const currentBnbWei = await provider.getBalance(childSigner.address);
-      if (currentBnbWei < requiredBnbWei) {
-        const topUpWei = requiredBnbWei - currentBnbWei;
-        const hotGasWallet = getHotGasWalletSigner(provider);
-        const hotBalance = await provider.getBalance(hotGasWallet.address);
-        if (hotBalance < topUpWei + ethers.parseEther("0.0002")) {
+        if (childSigner.address.toLowerCase() !== job.deposit_address.toLowerCase()) {
           throw new Error(
-            `Insufficient BNB in hot gas wallet (${ethers.formatEther(hotBalance)} BNB). Top up micro-BNB to enable sweeping.`
+            `Derived child address mismatch for index ${job.address_index}: expected ${job.deposit_address}, got ${childSigner.address}`
           );
         }
 
-        const gasTx = await hotGasWallet.sendTransaction({
-          to: childSigner.address,
-          value: topUpWei,
-          gasLimit: BigInt(21_000),
-          gasPrice,
-        });
-        gasTxHash = gasTx.hash;
-        gasBnbSentStr = ethers.formatEther(topUpWei);
-
-        const gasReceipt = await gasTx.wait(1);
-        if (!gasReceipt || gasReceipt.status !== 1) {
-          throw new Error(`Gas funding transaction reverted (${gasTx.hash}).`);
+        const usdtRead = new ethers.Contract(usdtAddress, ERC20_USDT_ABI, provider);
+        const balanceOfFn = usdtRead.getFunction("balanceOf");
+        const fullBalanceWei: bigint = await balanceOfFn(childSigner.address);
+        if (fullBalanceWei <= BigInt(0)) {
+          throw new Error("Deposit address currently has 0 on-chain USDT balance to sweep.");
         }
 
-        await withSystemContext(async (client) => {
-          await client.query(
-            `UPDATE public.sweep_records
-             SET status = 'GAS_FUNDED',
-                 gas_tx_hash = $2,
-                 gas_bnb_sent = $3,
-                 master_wallet = $4,
-                 error_log = NULL,
-                 updated_at = NOW()
-             WHERE id = $1`,
-            [job.sweep_id, gasTxHash, gasBnbSentStr, targetMaster]
-          );
-        });
-      }
+        const formattedUsdt = ethers.formatUnits(fullBalanceWei, BSC_USDT_DECIMALS);
 
-      // Step c: Execute ERC-20 transfer(MASTER_SWEEP_WALLET_ADDRESS, full_balance)
-      const usdtWrite = new ethers.Contract(usdtAddress, ERC20_USDT_ABI, childSigner);
-      const transferFn = usdtWrite.getFunction("transfer");
-      const sweepTx: ethers.ContractTransactionResponse = await transferFn(
-        targetMaster,
-        fullBalanceWei,
-        {
-          gasLimit: estimatedGasLimit,
-          gasPrice,
+        // Step a & b: Calculate required sweep gas dynamically with safe floor & hot-wallet awareness
+        const feeData = await provider.getFeeData();
+        const rawGasPrice = feeData.gasPrice ?? ethers.parseUnits("1", "gwei");
+        const minBscGasPrice = ethers.parseUnits("0.1", "gwei");
+        const baseGasPrice = rawGasPrice > minBscGasPrice ? rawGasPrice : minBscGasPrice;
+        const gasPrice = (baseGasPrice * BigInt(125)) / BigInt(100);
+        const estimatedGasLimit = BigInt(75_000);
+        const dynamicGasCost = (estimatedGasLimit * gasPrice * BigInt(150)) / BigInt(100);
+        const minSafeGasWei = ethers.parseEther("0.00012");
+        const minimumRequiredBnb =
+          dynamicGasCost > minSafeGasWei ? dynamicGasCost : minSafeGasWei;
+        const configuredTargetWei = ethers.parseEther(
+          env.BEP20_SWEEP_MIN_BNB_THRESHOLD || "0.0006"
+        );
+        const gasTransferFee = (BigInt(21_000) * gasPrice * BigInt(150)) / BigInt(100);
+
+        const currentBnbWei = await provider.getBalance(childSigner.address);
+        if (currentBnbWei < minimumRequiredBnb) {
+          const hotGasWallet = getHotGasWalletSigner(provider);
+          const hotBalance = await provider.getBalance(hotGasWallet.address);
+
+          // Prefer configured target (0.0006 BNB) when hot wallet comfortably covers it;
+          // otherwise fund exact dynamic gas + safety headroom so small BNB balances still sweep cleanly.
+          const desiredChildBnb =
+            configuredTargetWei > minimumRequiredBnb &&
+            hotBalance >= configuredTargetWei - currentBnbWei + gasTransferFee * BigInt(2)
+              ? configuredTargetWei
+              : minimumRequiredBnb;
+
+          const topUpWei = desiredChildBnb - currentBnbWei;
+          if (hotBalance < topUpWei + gasTransferFee) {
+            throw new Error(
+              `Insufficient BNB in hot gas wallet ${hotGasWallet.address} (${ethers.formatEther(hotBalance)} BNB available, need ${ethers.formatEther(topUpWei + gasTransferFee)} BNB).`
+            );
+          }
+
+          const gasTx = await hotGasWallet.sendTransaction({
+            to: childSigner.address,
+            value: topUpWei,
+            gasLimit: BigInt(21_000),
+            gasPrice,
+          });
+          gasTxHash = gasTx.hash;
+          gasBnbSentStr = ethers.formatEther(topUpWei);
+
+          const gasReceipt = await gasTx.wait(1);
+          if (!gasReceipt || gasReceipt.status !== 1) {
+            throw new Error(`Gas funding transaction reverted (${gasTx.hash}).`);
+          }
+
+          // Wait briefly for load-balanced RPC nodes to reflect the updated BNB balance
+          for (let waitTry = 0; waitTry < 6; waitTry++) {
+            const refreshedBnb = await provider.getBalance(childSigner.address);
+            if (refreshedBnb >= minimumRequiredBnb) break;
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+
+          await withSystemContext(async (client) => {
+            await client.query(
+              `UPDATE public.sweep_records
+               SET status = 'GAS_FUNDED',
+                   gas_tx_hash = $2,
+                   gas_bnb_sent = $3,
+                   master_wallet = $4,
+                   error_log = NULL,
+                   updated_at = NOW()
+               WHERE id = $1`,
+              [job.sweep_id, gasTxHash, gasBnbSentStr, targetMaster]
+            );
+          });
         }
-      );
-      const sweepReceipt = await sweepTx.wait(1);
-      if (!sweepReceipt || sweepReceipt.status !== 1) {
-        throw new Error(`USDT sweep transaction reverted (${sweepTx.hash}).`);
-      }
 
-      return {
-        gasTxHash,
-        gasBnbSentStr,
-        sweepTxHash: sweepTx.hash as string,
-        amountUsdt: formattedUsdt,
-      };
-    });
+        // Step c: Execute ERC-20 transfer(MASTER_SWEEP_WALLET_ADDRESS, full_balance)
+        const usdtWrite = new ethers.Contract(usdtAddress, ERC20_USDT_ABI, childSigner);
+        const transferFn = usdtWrite.getFunction("transfer");
+        const sweepTx: ethers.ContractTransactionResponse = await transferFn(
+          targetMaster,
+          fullBalanceWei,
+          {
+            gasLimit: estimatedGasLimit,
+            gasPrice,
+          }
+        );
+        const sweepReceipt = await sweepTx.wait(1);
+        if (!sweepReceipt || sweepReceipt.status !== 1) {
+          throw new Error(`USDT sweep transaction reverted (${sweepTx.hash}).`);
+        }
+
+        return {
+          gasTxHash,
+          gasBnbSentStr,
+          sweepTxHash: sweepTx.hash as string,
+          amountUsdt: formattedUsdt,
+        };
+      },
+      { timeoutMs: 45_000 }
+    );
 
     // Step d: Persist completed sweep record & audit log
     await withSystemContext(async (client) => {

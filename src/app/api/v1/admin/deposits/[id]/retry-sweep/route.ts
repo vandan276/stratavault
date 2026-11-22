@@ -3,6 +3,8 @@ import { requireAnyAdminRole } from "@/lib/auth/session";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 import { sweepSessionToMaster } from "@/lib/bep20-gateway/sweeper";
 
+export const maxDuration = 60;
+
 export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }

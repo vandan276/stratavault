@@ -5,6 +5,8 @@ import { runGatewaySyncCycle } from "@/lib/gateway/listener";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
 import { handleApiError } from "@/lib/security/http";
 
+export const maxDuration = 60;
+
 async function authorizeCronOrAdmin(req: NextRequest): Promise<boolean> {
   const env = getEnv();
   const secret = env.CRON_SECRET || env.BLOCKCHAIN_WEBHOOK_SECRET;

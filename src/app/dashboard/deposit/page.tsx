@@ -148,6 +148,10 @@ export default function DepositPage() {
     setSyncing(true);
     try {
       const res = await fetch(`/api/deposits/${encodeURIComponent(requestId)}?sync=1`);
+      if (res.status === 404) {
+        setActiveInvoice(null);
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
       const r = data.request;

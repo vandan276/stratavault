@@ -6,8 +6,11 @@ import { getAdminBep20DepositSuite } from "@/lib/bep20-gateway/sessions";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
 import { sweepSessionToMaster } from "@/lib/bep20-gateway/sweeper";
 
+export const maxDuration = 60;
+
 const adminActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("scan_and_sweep") }),
+  z.object({ action: z.literal("settle_session"), sessionId: z.string().uuid() }),
   z.object({ action: z.literal("retry_sweep"), sessionId: z.string().uuid() }),
 ]);
 
@@ -57,6 +60,11 @@ export async function POST(req: NextRequest) {
 
     if (parsed.action === "scan_and_sweep") {
       const scanSummary = await scanActiveBep20Sessions();
+      return NextResponse.json({ ok: true, scanSummary });
+    }
+
+    if (parsed.action === "settle_session") {
+      const scanSummary = await scanActiveBep20Sessions(parsed.sessionId);
       return NextResponse.json({ ok: true, scanSummary });
     }
 

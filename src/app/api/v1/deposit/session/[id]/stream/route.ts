@@ -5,6 +5,7 @@ import { getUserDepositSession } from "@/lib/bep20-gateway/sessions";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(
   req: NextRequest,

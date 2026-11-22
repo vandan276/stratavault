@@ -4,6 +4,8 @@ import { handleApiError } from "@/lib/security/http";
 import { getUserDepositSession } from "@/lib/bep20-gateway/sessions";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
 
+export const maxDuration = 60;
+
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -16,7 +18,7 @@ export async function GET(
     // Validate ownership before triggering an optional live on-chain check
     let depositSession = await getUserDepositSession(session.userId, id, true);
 
-    if (scan && (depositSession.status === "AWAITING_PAYMENT" || depositSession.status === "DETECTED")) {
+    if (scan && depositSession.status !== "PAID") {
       await scanActiveBep20Sessions(id);
       depositSession = await getUserDepositSession(session.userId, id, true);
     }

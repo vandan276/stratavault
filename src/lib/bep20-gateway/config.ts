@@ -17,21 +17,33 @@ export const ERC20_USDT_ABI = [
 
 export const ERC20_TRANSFER_TOPIC = ethers.id("Transfer(address,address,uint256)");
 
-export function getBscRpcUrls(): string[] {
+export const LOG_CAPABLE_BSC_RPCS = [
+  "https://bsc-rpc.publicnode.com",
+  "https://bsc.drpc.org",
+  "https://bsc-dataseed.binance.org",
+  "https://bsc-dataseed1.defibit.io",
+  "https://1rpc.io/bnb",
+];
+
+export function getBscRpcUrls(preferLogCapable = false): string[] {
   const env = getEnv();
-  const candidates = [
+  const envCandidates = [
     env.BSC_RPC_URL,
     env.BSC_RPC_FALLBACK_URL,
     ...(env.BSC_RPC_FALLBACK_URLS || "").split(","),
-    "https://bsc.drpc.org",
-    "https://rpc.ankr.com/bsc",
-    "https://bsc-dataseed1.defibit.io",
-    "https://bsc-dataseed.binance.org",
   ]
     .map((u) => (u || "").trim())
-    .filter((u) => /^https?:\/\//i.test(u));
+    .filter((u) => /^https?:\/\//i.test(u) && !/rpc\.ankr\.com\/bsc\/?$/i.test(u));
 
-  return Array.from(new Set(candidates));
+  const ordered = preferLogCapable
+    ? [
+        ...LOG_CAPABLE_BSC_RPCS.slice(0, 1),
+        ...envCandidates,
+        ...LOG_CAPABLE_BSC_RPCS.slice(1),
+      ]
+    : [...envCandidates, ...LOG_CAPABLE_BSC_RPCS];
+
+  return Array.from(new Set(ordered));
 }
 
 export function getUsdtContractAddress(): string {
@@ -65,9 +77,11 @@ export function getBscScanAddressUrl(address: string): string {
  * Executes an RPC task across configured BSC Mainnet providers with automatic failover.
  */
 export async function withBscProvider<T>(
-  task: (provider: ethers.JsonRpcProvider, rpcUrl: string) => Promise<T>
+  task: (provider: ethers.JsonRpcProvider, rpcUrl: string) => Promise<T>,
+  opts?: { timeoutMs?: number; preferLogCapable?: boolean }
 ): Promise<T> {
-  const urls = getBscRpcUrls();
+  const urls = getBscRpcUrls(Boolean(opts?.preferLogCapable));
+  const timeoutMs = opts?.timeoutMs ?? 15_000;
   const errors: string[] = [];
 
   for (const rpcUrl of urls) {
@@ -80,7 +94,7 @@ export async function withBscProvider<T>(
       const result = await Promise.race([
         task(provider, rpcUrl),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`RPC timeout (${rpcUrl})`)), 10_000)
+          setTimeout(() => reject(new Error(`RPC timeout (${rpcUrl})`)), timeoutMs)
         ),
       ]);
       return result;
