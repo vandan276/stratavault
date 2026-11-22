@@ -107,9 +107,8 @@ export async function GET() {
       return {
         networks: {
           BEP20: sanitizeNetwork(networks.BEP20),
-          TRC20: sanitizeNetwork(networks.TRC20),
         },
-        assignedAddresses: addressesRes.rows,
+        assignedAddresses: addressesRes.rows.filter((a) => a.network_code === "BEP20"),
         deposits,
       };
     });
@@ -131,7 +130,9 @@ export async function GET() {
 }
 
 const initiateSchema = z.object({
-  network: z.enum(["BEP20", "TRC20"]),
+  network: z.literal("BEP20", {
+    message: "Only USDT (BEP20 / BNB Smart Chain) is supported. TRC20 is not allowed.",
+  }),
   expectedAmount: z
     .string()
     .trim()

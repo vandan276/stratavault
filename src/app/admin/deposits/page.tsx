@@ -96,7 +96,7 @@ export default function AdminDepositsPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-heading">Deposit Management</h1>
           <p className="text-sm text-muted">
-            Monitor BEP20 &amp; TRC20 deposits, track confirmations, and resolve discrepancy reviews.
+            Monitor BEP20 (BNB Smart Chain) deposits, track confirmations, and resolve discrepancy reviews.
           </p>
         </div>
         <form
@@ -111,9 +111,8 @@ export default function AdminDepositsPage() {
             value={network}
             onChange={(e) => setNetwork(e.target.value)}
           >
-            <option value="">All Chains</option>
+            <option value="">BEP20</option>
             <option value="BEP20">BEP20</option>
-            <option value="TRC20">TRC20</option>
           </Select>
           <Input
             className="w-56"

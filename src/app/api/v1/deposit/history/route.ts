@@ -11,17 +11,24 @@ export async function GET(req: NextRequest) {
     const limitParam = req.nextUrl.searchParams.get("limit");
     const limit = limitParam ? Number(limitParam) : 100;
 
-    const deposits = await listUserBep20DepositHistory(
-      session.userId,
-      {
-        status,
-        search,
-        limit: Number.isFinite(limit) ? limit : 100,
-      },
-      session.primaryRole
-    );
-
-    return NextResponse.json({ deposits });
+    try {
+      const deposits = await listUserBep20DepositHistory(
+        session.userId,
+        {
+          status,
+          search,
+          limit: Number.isFinite(limit) ? limit : 100,
+        },
+        session.primaryRole
+      );
+      return NextResponse.json({ deposits });
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === "42P01") {
+        return NextResponse.json({ deposits: [], migrationPending: true });
+      }
+      throw err;
+    }
   } catch (err) {
     return handleApiError(err);
   }

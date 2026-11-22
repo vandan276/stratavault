@@ -68,7 +68,10 @@ export async function GET() {
       }>(
         `SELECT id, network, address, label, cooling_off_until::text
          FROM public.wallet_addresses
-         WHERE user_id = $1 AND address_purpose = 'withdrawal_allowlist' AND is_active = TRUE
+         WHERE user_id = $1
+           AND network = 'BEP20'
+           AND address_purpose = 'withdrawal_allowlist'
+           AND is_active = TRUE
          ORDER BY created_at DESC`,
         [session.userId]
       );
@@ -99,7 +102,9 @@ export async function GET() {
 }
 
 const withdrawSchema = z.object({
-  network: z.enum(["BEP20", "TRC20"]),
+  network: z.literal("BEP20", {
+    message: "Only USDT (BEP20 / BNB Smart Chain) withdrawals are supported. TRC20 is not allowed.",
+  }),
   amount: z.string().trim().regex(/^\d+(\.\d+)?$/),
   destinationAddress: z.string().trim().min(20).max(128),
   totpCode: z.string().trim().optional(),

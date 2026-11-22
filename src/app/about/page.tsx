@@ -31,7 +31,7 @@ export default function AboutPage() {
             {
               icon: ShieldCheck,
               title: "Automatic On-Chain Tracking",
-              body: "USDT deposits on BEP20 and TRC20 are verified directly on the blockchain with live confirmation updates and instant history records.",
+              body: "USDT deposits on BNB Smart Chain (BEP20) are verified directly on the blockchain with live confirmation updates and instant history records.",
             },
             {
               icon: Users,

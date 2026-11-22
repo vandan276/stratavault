@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     template: "%s | Royalty 7",
   },
   description:
-    "Deposit USDT via BEP20 or TRC20, activate structured plans instantly, track Mon–Fri ROI in your ROI Wallet, and earn across 7 referral levels.",
+    "Deposit USDT via BEP20 (BNB Smart Chain), activate structured plans instantly, track Mon–Fri ROI in your ROI Wallet, and earn across 7 referral levels.",
 };
 
 const THEME_INIT_SCRIPT = `

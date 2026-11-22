@@ -78,6 +78,13 @@ export async function createGatewayDepositRequest(
     tokenSymbol?: string;
   }
 ) {
+  if (input.network !== "BEP20") {
+    throw new AppError(
+      "Only USDT (BEP20 / BNB Smart Chain) is supported. TRC20 is not allowed.",
+      400,
+      "UNSUPPORTED_NETWORK"
+    );
+  }
   const tokenSymbol = input.tokenSymbol || "USDT";
   const env = getEnv();
   const expiryMinutes = env.DEPOSIT_REQUEST_EXPIRY_MINUTES;

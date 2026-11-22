@@ -13,7 +13,7 @@ export default function TermsPage() {
     },
     {
       title: "3. Deposits, Confirmations & Incorrect Transfers",
-      body: "Only USDT via officially supported BEP20 or TRC20 smart contracts and verified deposit addresses should be transferred. Deposits on unsupported chains, invalid contracts, or discrepant amounts are placed Under Review and may be unrecoverable.",
+      body: "Only USDT via the officially supported BEP20 (BNB Smart Chain) smart contract and verified deposit addresses should be transferred. Deposits on unsupported chains (including TRC20), invalid contracts, or discrepant amounts are placed Under Review and may be unrecoverable.",
     },
     {
       title: "4. Investment Products, Source of Returns & Non-Guarantee",

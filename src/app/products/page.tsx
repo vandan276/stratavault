@@ -45,7 +45,7 @@ export default async function ProductsPage() {
                   "Instant self-service activation once a plan is live",
                   "Predictable Monday–Friday payout schedule (no weekends)",
                   "Separate ROI Wallet & Referral Wallet for clear tracking",
-                  "Fast BEP20 & TRC20 USDT deposits and withdrawals",
+                  "Fast BEP20 (BNB Smart Chain) USDT deposits and withdrawals",
                 ].map((point) => (
                   <div key={point} className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />

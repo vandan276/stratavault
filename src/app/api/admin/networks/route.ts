@@ -34,7 +34,7 @@ export async function GET() {
          GROUP BY network_code`
       );
       const activeAddrsRes = await client.query<{
-        network_code: "BEP20" | "TRC20";
+        network_code: "BEP20";
         address: string;
         address_source: string;
         assigned_users: string;
@@ -47,7 +47,7 @@ export async function GET() {
            COUNT(DISTINCT user_id)::text AS assigned_users,
            MAX(created_at)::text AS latest_created_at
          FROM public.crypto_deposit_addresses
-         WHERE is_active = TRUE
+         WHERE is_active = TRUE AND network_code = 'BEP20'
          GROUP BY network_code, address, address_source
          ORDER BY MAX(created_at) DESC
          LIMIT 100`
@@ -56,13 +56,14 @@ export async function GET() {
         `SELECT id, network_code, log_type, severity, block_number::text,
                 latency_ms, message, details, created_at::text
          FROM public.crypto_network_logs
+         WHERE network_code = 'BEP20'
          ORDER BY created_at DESC
          LIMIT 80`
       );
 
       return {
-        networks,
-        addressStats: addrStatsRes.rows,
+        networks: { BEP20: networks.BEP20 },
+        addressStats: addrStatsRes.rows.filter((s) => s.network_code === "BEP20"),
         activeAddresses: activeAddrsRes.rows,
         logs: logsRes.rows,
       };
@@ -77,7 +78,7 @@ export async function GET() {
 const networkPostSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("update_network"),
-    networkCode: z.enum(["BEP20", "TRC20"]),
+    networkCode: z.literal("BEP20"),
     name: z.string().trim().min(2).optional(),
     chainId: z.coerce.number().int().min(0).optional(),
     isTestnet: z.boolean().optional(),
@@ -102,20 +103,20 @@ const networkPostSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("health_check"),
-    networkCode: z.enum(["BEP20", "TRC20"]),
+    networkCode: z.literal("BEP20"),
   }),
   z.object({
     action: z.literal("run_scan"),
-    networkCode: z.enum(["BEP20", "TRC20"]),
+    networkCode: z.literal("BEP20"),
   }),
   z.object({
     action: z.literal("import_custody_pool"),
-    networkCode: z.enum(["BEP20", "TRC20"]),
+    networkCode: z.literal("BEP20"),
     addressesText: z.string().trim().min(10),
   }),
   z.object({
     action: z.literal("remove_deposit_address"),
-    networkCode: z.enum(["BEP20", "TRC20"]),
+    networkCode: z.literal("BEP20"),
     address: z.string().trim().min(10),
   }),
 ]);

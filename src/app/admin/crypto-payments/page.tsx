@@ -188,13 +188,13 @@ export default function AdminCryptoPaymentsPage() {
       const res = await fetch("/api/admin/crypto-payments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "run_listener_scan", network: "ALL" }),
+        body: JSON.stringify({ action: "run_listener_scan", network: "BEP20" }),
       });
       const data = await res.json();
       if (!res.ok) setError(data.error || "Failed to execute blockchain listener scan.");
       else {
         setNotice(
-          `Listener scan completed · BEP20 detected: ${data.telemetry?.bep20?.detectedCount ?? 0} · TRC20 detected: ${data.telemetry?.trc20?.detectedCount ?? 0}`
+          `BEP20 listener scan completed · Detected: ${data.telemetry?.detectedCount ?? data.telemetry?.bep20?.detectedCount ?? 0}`
         );
         await load();
       }
@@ -265,7 +265,7 @@ export default function AdminCryptoPaymentsPage() {
             Crypto Payments Gateway Monitor
           </h1>
           <p className="text-sm text-muted">
-            Full operational oversight of BEP20 &amp; TRC20 custody deposits, confirmation finality, and compliance queues.
+            Full operational oversight of BEP20 (BNB Smart Chain) custody deposits, confirmation finality, and compliance queues.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -306,7 +306,6 @@ export default function AdminCryptoPaymentsPage() {
           { label: "Failed Deposits", val: kpis?.failed_deposits ?? "0", cls: "text-red-700 dark:text-red-400" },
           { label: "Total USDT Received", val: `${formatUsdt(kpis?.total_usdt_received ?? "0")} USDT`, cls: "text-emerald-700 dark:text-emerald-400" },
           { label: "BEP20 Volume", val: `${formatUsdt(kpis?.bep20_volume ?? "0")} USDT`, cls: "text-blue-700 dark:text-blue-300" },
-          { label: "TRC20 Volume", val: `${formatUsdt(kpis?.trc20_volume ?? "0")} USDT`, cls: "text-indigo-700 dark:text-indigo-300" },
           { label: "Suspicious Transactions", val: kpis?.suspicious_transactions ?? "0", cls: "text-red-700 dark:text-red-400" },
         ].map((kpi) => (
           <Card key={kpi.label}>
@@ -346,9 +345,8 @@ export default function AdminCryptoPaymentsPage() {
               onChange={(e) => setTxHashFilter(e.target.value)}
             />
             <Select value={network} onChange={(e) => setNetwork(e.target.value)}>
-              <option value="">All Networks</option>
+              <option value="">BEP20 (All)</option>
               <option value="BEP20">BEP20</option>
-              <option value="TRC20">TRC20</option>
             </Select>
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All Statuses</option>

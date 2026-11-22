@@ -118,7 +118,7 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Platform Settings &amp; Audit Trail</h1>
         <p className="text-sm text-muted">
-          Configure BEP20/TRC20 network addresses, limits, fees, maintenance mode, and inspect immutable audit logs.
+          Configure BEP20 (BNB Smart Chain) network addresses, limits, fees, maintenance mode, and inspect immutable audit logs.
         </p>
       </div>
 

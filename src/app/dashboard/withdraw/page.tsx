@@ -67,12 +67,12 @@ export default function WithdrawPage() {
   const [allowlist, setAllowlist] = useState<AllowlistRecord[]>([]);
   const [limits, setLimits] = useState<Record<string, unknown>>({});
 
-  const [network, setNetwork] = useState<"BEP20" | "TRC20">("BEP20");
+  const network = "BEP20" as const;
   const [sourceWallet, setSourceWallet] = useState<"roi" | "referral">("roi");
   const [amount, setAmount] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
 
-  const [newAllowNet, setNewAllowNet] = useState<"BEP20" | "TRC20">("BEP20");
+  const newAllowNet = "BEP20" as const;
   const [newAllowAddr, setNewAllowAddr] = useState("");
   const [newAllowLabel, setNewAllowLabel] = useState("");
 
@@ -171,7 +171,7 @@ export default function WithdrawPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-heading">Withdraw USDT</h1>
         <p className="text-sm text-muted">
-          Withdraw profits from your ROI or Referral wallet directly to your saved BEP20 or TRC20 address.
+          Withdraw profits from your ROI or Referral wallet directly to your saved BEP20 (BNB Smart Chain) address.
         </p>
       </div>
 
@@ -324,12 +324,8 @@ export default function WithdrawPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Network</Label>
-                  <Select
-                    value={network}
-                    onChange={(e) => setNetwork(e.target.value as "BEP20" | "TRC20")}
-                  >
+                  <Select value={network} disabled>
                     <option value="BEP20">BEP20 (BNB Smart Chain)</option>
-                    <option value="TRC20">TRC20 (TRON)</option>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
@@ -405,12 +401,8 @@ export default function WithdrawPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Network</Label>
-                  <Select
-                    value={newAllowNet}
-                    onChange={(e) => setNewAllowNet(e.target.value as "BEP20" | "TRC20")}
-                  >
-                    <option value="BEP20">BEP20</option>
-                    <option value="TRC20">TRC20</option>
+                  <Select value={newAllowNet} disabled>
+                    <option value="BEP20">BEP20 (BNB Smart Chain)</option>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
@@ -428,7 +420,7 @@ export default function WithdrawPage() {
                 <Input
                   value={newAllowAddr}
                   onChange={(e) => setNewAllowAddr(e.target.value)}
-                  placeholder={newAllowNet === "BEP20" ? "0x..." : "T..."}
+                  placeholder="0x... (BEP20 BNB Smart Chain address)"
                   required
                 />
               </div>

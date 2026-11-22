@@ -13,8 +13,8 @@ const STEPS = [
   },
   {
     num: "02",
-    title: "Deposit USDT (BEP20 or TRC20)",
-    desc: "Open Deposit USDT in your dashboard, choose BEP20 or TRC20, and scan the QR code or copy the deposit address. Confirmations are tracked automatically until your USDT balance is ready.",
+    title: "Deposit USDT (BEP20)",
+    desc: "Open Deposit USDT in your dashboard, generate your BEP20 (BNB Smart Chain) address, and scan the QR code or copy the deposit address. Confirmations are tracked automatically until your USDT balance is ready.",
   },
   {
     num: "03",
@@ -29,7 +29,7 @@ const STEPS = [
   {
     num: "05",
     title: "Withdraw USDT Anytime",
-    desc: "Save your preferred BEP20 or TRC20 withdrawal wallet and request payouts from your Main, ROI, or Referral wallet with full live status tracking.",
+    desc: "Save your preferred BEP20 (BNB Smart Chain) withdrawal wallet and request payouts from your ROI or Referral wallet with full live status tracking.",
   },
 ];
 

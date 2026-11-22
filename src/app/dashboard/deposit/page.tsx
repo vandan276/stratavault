@@ -96,11 +96,10 @@ interface ActiveInvoice {
 }
 
 export default function DepositPage() {
-  const [network, setNetwork] = useState<"BEP20" | "TRC20">("BEP20");
+  const network = "BEP20" as const;
   const [expectedAmount, setExpectedAmount] = useState("100.00");
   const [networks, setNetworks] = useState<{
     BEP20: GatewayNetworkCfg;
-    TRC20: GatewayNetworkCfg;
   } | null>(null);
   const [deposits, setDeposits] = useState<GatewayDepositRecord[]>([]);
   const [activeInvoice, setActiveInvoice] = useState<ActiveInvoice | null>(null);
@@ -356,7 +355,7 @@ export default function DepositPage() {
             Deposit USDT
           </h1>
           <p className="text-sm text-muted">
-            Choose BEP20 or TRC20, scan the QR code or copy the wallet address, and your balance updates automatically once confirmed.
+            Deposit USDT on BNB Smart Chain (BEP20) — scan the QR code or copy the wallet address, and your balance updates automatically once confirmed.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -429,37 +428,21 @@ export default function DepositPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Select Blockchain Network</Label>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["BEP20", "TRC20"] as const).map((code) => {
-                    const cfg = networks?.[code];
-                    const selected = network === code;
-                    return (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => setNetwork(code)}
-                        className={`rounded-xl border p-3 text-left transition-all ${
-                          selected
-                            ? "border-blue-600 bg-blue-600/8 ring-2 ring-blue-600/20 dark:border-blue-400 dark:bg-blue-500/15"
-                            : "border-hairline bg-subtle/40 hover:bg-subtle"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-display text-sm font-bold text-heading">
-                            {code}
-                          </span>
-                          {cfg?.isTestnet && <Badge variant="warning">Testnet</Badge>}
-                        </div>
-                        <p className="mt-0.5 text-[11px] text-muted">
-                          {code === "BEP20" ? "BNB Smart Chain" : "TRON Network"}
-                        </p>
-                        <p className="mt-2 font-mono-tabular text-[11px] text-body">
-                          {cfg ? `${cfg.requiredConfirmations} confs` : "—"}
-                        </p>
-                      </button>
-                    );
-                  })}
+                <Label>Blockchain Network</Label>
+                <div className="rounded-xl border border-blue-600 bg-blue-600/8 p-3 text-left ring-2 ring-blue-600/20 dark:border-blue-400 dark:bg-blue-500/15">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-display text-sm font-bold text-heading">
+                      BEP20 — BNB Smart Chain
+                    </span>
+                    {networks?.BEP20?.isTestnet ? (
+                      <Badge variant="warning">Testnet</Badge>
+                    ) : (
+                      <Badge variant="verified">Only Supported Network</Badge>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    USDT (BEP20) · {networks?.BEP20 ? `${networks.BEP20.requiredConfirmations} confirmations` : "15 confirmations"}
+                  </p>
                 </div>
               </div>
 
@@ -552,7 +535,7 @@ export default function DepositPage() {
                   No Active Deposit Invoice Selected
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Select BEP20 or TRC20 on the left and click <strong>Generate Deposit Address</strong> to display your scannable QR code and payment reference.
+                  Enter your USDT amount on the left and click <strong>Generate Deposit Address</strong> to display your scannable BEP20 QR code and payment reference.
                 </p>
               </div>
             ) : (
@@ -563,11 +546,7 @@ export default function DepositPage() {
                   </AlertTitle>
                   <AlertDescription className="text-xs">
                     Send <strong>ONLY USDT</strong> via{" "}
-                    <strong>
-                      {activeInvoice.network === "BEP20"
-                        ? "BEP20 (BNB Smart Chain)"
-                        : "TRC20 (TRON Network)"}
-                    </strong>{" "}
+                    <strong>BEP20 (BNB Smart Chain)</strong>{" "}
                     to this address (contract{" "}
                     <code className="font-mono-tabular">
                       {truncateMiddle(activeInvoice.tokenContractAddress, 8, 6)}
@@ -728,11 +707,7 @@ export default function DepositPage() {
                     <Input
                       value={txHashInput}
                       onChange={(e) => setTxHashInput(e.target.value)}
-                      placeholder={
-                        activeInvoice.network === "BEP20"
-                          ? "Paste 0x... BSC transaction hash"
-                          : "Paste 64-character TRON transaction ID"
-                      }
+                      placeholder="Paste 0x... BSC transaction hash"
                       required
                     />
                     <Button type="submit" variant="secondary" disabled={loading}>

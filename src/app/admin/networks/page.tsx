@@ -21,7 +21,7 @@ import {
 import { formatUtcDate } from "@/lib/utils";
 
 interface NetworkDetail {
-  code: "BEP20" | "TRC20";
+  code: "BEP20";
   name: string;
   chainId: number;
   isTestnet: boolean;
@@ -76,16 +76,15 @@ interface NetworkLogRow {
 }
 
 interface ActiveDepositAddressRow {
-  network_code: "BEP20" | "TRC20";
+  network_code: "BEP20";
   address: string;
   address_source: string;
   assigned_users: string;
   latest_created_at: string;
 }
 
-const OFFICIAL_USDT_CONTRACTS: Record<"BEP20" | "TRC20", string> = {
+const OFFICIAL_USDT_CONTRACTS: Record<"BEP20", string> = {
   BEP20: "0x55d398326f99059fF775485246999027B3197955",
-  TRC20: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
 };
 
 function trimNumeric(val: string): string {
@@ -96,11 +95,10 @@ function trimNumeric(val: string): string {
 export default function AdminNetworksPage() {
   const [networks, setNetworks] = useState<{
     BEP20: NetworkDetail;
-    TRC20: NetworkDetail;
   } | null>(null);
   const [activeAddresses, setActiveAddresses] = useState<ActiveDepositAddressRow[]>([]);
   const [logs, setLogs] = useState<NetworkLogRow[]>([]);
-  const [selected, setSelected] = useState<"BEP20" | "TRC20">("BEP20");
+  const selected = "BEP20" as const;
   const [form, setForm] = useState({
     name: "",
     chainId: 56,
@@ -155,7 +153,7 @@ export default function AdminNetworksPage() {
     });
   }
 
-  async function load(pick?: "BEP20" | "TRC20") {
+  async function load(pick?: "BEP20") {
     const res = await fetch("/api/admin/networks");
     if (res.ok) {
       const data = await res.json();
@@ -210,13 +208,6 @@ export default function AdminNetworksPage() {
     };
   }, []);
 
-  function handleSelectTab(code: "BEP20" | "TRC20") {
-    setSelected(code);
-    if (networks?.[code]) {
-      syncFormFromNet(networks[code]);
-    }
-  }
-
   async function handleSaveConfig(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -245,7 +236,7 @@ export default function AdminNetworksPage() {
     }
   }
 
-  async function handleAction(action: "health_check" | "run_scan", code: "BEP20" | "TRC20") {
+  async function handleAction(action: "health_check" | "run_scan", code: "BEP20") {
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -275,7 +266,7 @@ export default function AdminNetworksPage() {
     }
   }
 
-  async function handleRemoveAddress(networkCode: "BEP20" | "TRC20", address: string) {
+  async function handleRemoveAddress(networkCode: "BEP20", address: string) {
     if (!address.trim()) return;
     setBusy(true);
     setError(null);
@@ -346,16 +337,9 @@ export default function AdminNetworksPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          {(["BEP20", "TRC20"] as const).map((code) => (
-            <Button
-              key={code}
-              size="sm"
-              variant={selected === code ? "default" : "outline"}
-              onClick={() => handleSelectTab(code)}
-            >
-              <Network className="h-4 w-4" /> {code}
-            </Button>
-          ))}
+          <Badge variant="verified" className="px-3 py-1.5 text-xs">
+            <Network className="mr-1.5 h-3.5 w-3.5" /> BEP20 (BNB Smart Chain Only)
+          </Badge>
         </div>
       </div>
 
@@ -623,7 +607,7 @@ export default function AdminNetworksPage() {
                     checked={form.isTestnet}
                     onCheckedChange={(v) => setForm((f) => ({ ...f, isTestnet: v }))}
                   />
-                  Testnet Mode (BSC Testnet / TRON Nile)
+                  Testnet Mode (BSC Testnet)
                 </label>
               </div>
 
@@ -657,11 +641,7 @@ export default function AdminNetworksPage() {
               <textarea
                 rows={8}
                 className="w-full rounded-xl border border-hairline bg-subtle/40 p-3 font-mono-tabular text-xs text-heading focus:outline-none focus:ring-2 focus:ring-blue-600/30"
-                placeholder={
-                  selected === "BEP20"
-                    ? "0x...\n0x... (one address per line)"
-                    : "T...\nT... (one address per line)"
-                }
+                placeholder="0x...\n0x... (one BEP20 address per line)"
                 value={poolText}
                 onChange={(e) => setPoolText(e.target.value)}
               />
@@ -678,7 +658,7 @@ export default function AdminNetworksPage() {
         <CardHeader>
           <CardTitle>Active Deposit Addresses</CardTitle>
           <CardDescription>
-            View all currently active BEP20 &amp; TRC20 deposit addresses assigned to users or in the custody pool, and remove any old crypto address in one click.
+            View all currently active BEP20 deposit addresses assigned to users or in the custody pool, and remove any old crypto address in one click.
           </CardDescription>
         </CardHeader>
         <CardContent>

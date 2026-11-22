@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth/session";
 import {
+  AppError,
   enforceApiSecurity,
   getClientIp,
   getUserAgent,
@@ -26,11 +27,27 @@ const generateSessionSchema = z.object({
     .nullable(),
 });
 
+function isMissingTableError(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  const msg = err instanceof Error ? err.message : "";
+  return code === "42P01" || msg.includes("deposit_sessions");
+}
+
 export async function GET() {
   try {
     const session = await requireSession();
     const env = getEnv();
-    const activeSession = await getLatestActiveUserSession(session.userId);
+    let activeSession = null;
+    let migrationPending = false;
+    try {
+      activeSession = await getLatestActiveUserSession(session.userId);
+    } catch (err) {
+      if (isMissingTableError(err)) {
+        migrationPending = true;
+      } else {
+        throw err;
+      }
+    }
     return NextResponse.json({
       activeSession,
       gateway: {
@@ -39,6 +56,7 @@ export async function GET() {
         usdtContract: getUsdtContractAddress(),
         requiredConfirmations: env.BSC_REQUIRED_CONFIRMATIONS || BSC_REQUIRED_CONFIRMATIONS,
         sessionDurationMinutes: env.BEP20_DEPOSIT_SESSION_MINUTES || 10,
+        migrationPending,
         hdConfigured: Boolean(env.HD_WALLET_MNEMONIC?.trim() || env.HD_XPUB_BEP20?.trim()),
         autoSweepConfigured: Boolean(
           env.HD_WALLET_MNEMONIC?.trim() &&
@@ -65,14 +83,26 @@ export async function POST(req: NextRequest) {
     const rawBody = await req.json().catch(() => ({}));
     const parsed = generateSessionSchema.parse(rawBody);
 
-    const depositSession = await generateBep20DepositSession(
-      session.userId,
-      parsed.expectedAmount,
-      {
-        ipAddress: getClientIp(req),
-        userAgent: getUserAgent(req),
+    let depositSession;
+    try {
+      depositSession = await generateBep20DepositSession(
+        session.userId,
+        parsed.expectedAmount,
+        {
+          ipAddress: getClientIp(req),
+          userAgent: getUserAgent(req),
+        }
+      );
+    } catch (err) {
+      if (isMissingTableError(err)) {
+        throw new AppError(
+          "Database migration 0012_bep20_auto_deposit_sweep.sql has not been applied to production yet. Run it in the Supabase SQL Editor to activate 10-minute auto-deposit sessions.",
+          503,
+          "MIGRATION_PENDING"
+        );
       }
-    );
+      throw err;
+    }
 
     return NextResponse.json({ session: depositSession }, { status: 201 });
   } catch (err) {

@@ -22,7 +22,7 @@ const TICKER_TOP = [
 
 const TICKER_BOTTOM = [
   "🪙 USDT BEP20 LIVE",
-  "⚡ USDT TRC20 LIVE",
+  "⚡ BSC MAINNET FAST",
   "🤝 7-LEVEL TEAM BONUS",
   "🎁 REFERRAL WALLET",
   "🔥 ZERO WAITING",
@@ -32,7 +32,7 @@ const TICKER_BOTTOM = [
 const FAQS = [
   {
     q: "How fast can I start?",
-    a: "Under a minute. Sign up with your referral code, deposit USDT on BEP20 or TRC20, and activate any open plan instantly — no verification or manual approval required.",
+    a: "Under a minute. Sign up with your referral code, deposit USDT on BNB Smart Chain (BEP20), and activate any open plan instantly — no verification or manual approval required.",
   },
   {
     q: "What are the ROI Wallet and Referral Wallet?",
@@ -43,8 +43,8 @@ const FAQS = [
     a: "Monday to Friday only. No interest accrues on Saturdays or Sundays — clean, simple, and predictable.",
   },
   {
-    q: "Which networks are supported?",
-    a: "USDT on BNB Smart Chain (BEP20) and TRON (TRC20). Low fees, fast confirmations, tracked automatically with live QR codes.",
+    q: "Which network is supported?",
+    a: "USDT exclusively on BNB Smart Chain (BEP20). Low fees, fast 15-block confirmations, tracked automatically with live QR codes.",
   },
   {
     q: "Are returns guaranteed?",
@@ -64,7 +64,7 @@ export default async function HomePage() {
             <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
               <div className="flex flex-wrap gap-2">
                 <span className="meme-sticker bg-yellow-300 text-[#0a0a14]">👑 ROYALTY 7</span>
-                <span className="meme-sticker bg-emerald-300 text-[#0a0a14]">🟢 BEP20 + TRC20 LIVE</span>
+                <span className="meme-sticker bg-emerald-300 text-[#0a0a14]">🟢 USDT BEP20 LIVE</span>
                 <span className="meme-sticker bg-pink-300 text-[#0a0a14]">⚡ 1-CLICK START</span>
               </div>
 
@@ -133,11 +133,7 @@ export default async function HomePage() {
                   bep20Contract={
                     networks?.BEP20.contract ?? "0x55d398326f99059fF775485246999027B3197955"
                   }
-                  trc20Contract={
-                    networks?.TRC20.contract ?? "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
-                  }
                   bep20Confirmations={networks?.BEP20.requiredConfirmations ?? 15}
-                  trc20Confirmations={networks?.TRC20.requiredConfirmations ?? 19}
                 />
               </div>
             </div>
@@ -254,7 +250,7 @@ export default async function HomePage() {
                   <span className="text-2xl">🪙</span>
                 </div>
                 <h3 className="font-display mt-2 text-xl font-extrabold">
-                  Deposit USDT (BEP20 or TRC20)
+                  Deposit USDT (BEP20)
                 </h3>
                 <p className="mt-1 text-sm font-medium opacity-85">
                   Scan your live QR code. Confirmations update automatically into your Main Wallet.
@@ -455,7 +451,7 @@ export default async function HomePage() {
                   <span>
                     <strong className="text-heading">Full profit payout:</strong> Request any allowed
                     step from your ROI or Referral Wallet and receive the full amount directly on
-                    BEP20 or TRC20.
+                    BEP20 (BNB Smart Chain).
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -495,7 +491,7 @@ export default async function HomePage() {
               </h3>
               <p className="mt-2 max-w-lg text-sm font-semibold opacity-85">
                 Never mix up your profits and team commissions. Track both live and withdraw
-                directly to your BEP20 or TRC20 address whenever you want.
+                directly to your BEP20 (BNB Smart Chain) address whenever you want.
               </p>
               <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6">
                 <div className="rounded-2xl border-2 border-[#0a0a14] bg-white p-3 text-[#0a0a14] sm:p-4">
@@ -566,7 +562,7 @@ export default async function HomePage() {
                 <div className="min-w-0">
                   <h3 className="font-display text-xl font-extrabold sm:text-2xl">Live QR USDT Gateway</h3>
                   <p className="mt-1 text-sm font-semibold opacity-85">
-                    Scan &amp; send USDT on BEP20 or TRC20 with automatic blockchain confirmation tracking.
+                    Scan &amp; send USDT on BEP20 (BNB Smart Chain) with automatic blockchain confirmation tracking.
                   </p>
                 </div>
               </div>

@@ -31,6 +31,13 @@ export async function addAllowlistedWithdrawalAddress(input: {
   label: string;
   totpCode?: string;
 }) {
+  if (input.network !== "BEP20") {
+    throw new AppError(
+      "Only USDT (BEP20 / BNB Smart Chain) addresses are supported. TRC20 is not allowed.",
+      400,
+      "UNSUPPORTED_NETWORK"
+    );
+  }
   const addr = input.address.trim();
   if (!isValidNetworkAddress(input.network, addr)) {
     throw new AppError(
@@ -91,6 +98,13 @@ export async function submitWithdrawalRequest(input: {
   totpCode?: string;
   sourceWallet?: "available" | "roi" | "referral";
 }) {
+  if (input.network !== "BEP20") {
+    throw new AppError(
+      "Only USDT (BEP20 / BNB Smart Chain) withdrawals are supported. TRC20 is not allowed.",
+      400,
+      "UNSUPPORTED_NETWORK"
+    );
+  }
   const destAddr = input.destinationAddress.trim();
   if (!isValidNetworkAddress(input.network, destAddr)) {
     throw new AppError(

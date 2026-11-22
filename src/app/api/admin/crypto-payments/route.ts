@@ -199,7 +199,7 @@ const adminActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("run_listener_scan"),
-    network: z.enum(["BEP20", "TRC20", "ALL"]).default("ALL"),
+    network: z.enum(["BEP20", "ALL"]).default("BEP20"),
   }),
 ]);
 

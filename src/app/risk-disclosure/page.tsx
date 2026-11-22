@@ -36,7 +36,7 @@ export default function RiskDisclosurePage() {
           },
           {
             title: "2. Blockchain & Smart Contract Risk",
-            body: "USDT settlements on BEP20 and TRC20 depend on underlying decentralized consensus, smart contract execution, and validator finality. Sending assets via an unsupported network or incorrect token contract can result in irreversible loss.",
+            body: "USDT settlements on BEP20 (BNB Smart Chain) depend on underlying decentralized consensus, smart contract execution, and validator finality. Sending assets via an unsupported network (such as TRC20) or incorrect token contract can result in irreversible loss.",
           },
           {
             title: "3. Regulatory & Jurisdictional Risk",

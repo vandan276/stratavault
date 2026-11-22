@@ -5,7 +5,6 @@ import { HDNodeWallet, Interface } from "ethers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closePool, withSystemContext } from "@/lib/db/pool";
 import {
-  decodeBase58Check,
   deriveHdDepositAddress,
   isValidBep20Address,
   isValidExtendedPublicKey,
@@ -275,79 +274,22 @@ describe("Inbuilt Crypto Payment Gateway (BEP20 Testnet -> TRC20 Adapter -> List
       expect(creditedReq.confirmations).toBe(19);
       expect(d(creditedReq.received_amount).toNumber()).toBe(250);
 
-      // 3. Test TRC20 Adapter Event Scanning (6-decimal USDT) -> Credited
-      const trcInvoice = await createGatewayDepositRequest(user.userId, {
-        network: "TRC20",
-        expectedAmount: "150.25",
-      });
-      expect(trcInvoice.paymentReference).toMatch(/^SV-PAY-TRC20-/);
-      expect(isValidTrc20Address(trcInvoice.depositAddress)).toBe(true);
+      // 3. Enforce BEP20-only policy: TRC20 deposits must be rejected cleanly
+      await expect(
+        createGatewayDepositRequest(user.userId, {
+          network: "TRC20",
+          expectedAmount: "150.25",
+        })
+      ).rejects.toThrow(/TRC20 is not allowed/i);
 
-      const trcTxHash = crypto.randomBytes(32).toString("hex");
-      const toHex = decodeBase58Check(trcInvoice.depositAddress)!.subarray(1).toString("hex");
-      const contractPayloadHex = decodeBase58Check(usdtTrcContract)!.toString("hex");
-      const mockTrc20 = {
-        async getNowBlockNumber() {
-          return 70030; // 70030 - 70005 + 1 = 26 confirmations >= 19
-        },
-        async getBlockHeader(blockNum: number) {
-          if (blockNum === 70000) return { blockId: "tronhash70000", timestampMs: Date.now() - 60000 };
-          return { blockId: `tronhash${blockNum}`, timestampMs: Date.now() };
-        },
-        async getContractTransferEvents() {
-          return [
-            {
-              transaction_id: trcTxHash,
-              block_number: 70005,
-              block_timestamp: Date.now(),
-              event_index: 0,
-              contract_address: usdtTrcContract,
-              result: {
-                from: "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb",
-                to: trcInvoice.depositAddress,
-                value: "150250000", // 150.25 USDT (6 decimals)
-              },
-            },
-          ];
-        },
-        async getTransactionInfo(hash: string) {
-          if (hash !== trcTxHash) return null;
-          return {
-            id: trcTxHash,
-            blockNumber: 70005,
-            blockTimeStamp: Date.now(),
-            receipt: { result: "SUCCESS" },
-            log: [
-              {
-                address: contractPayloadHex,
-                topics: [
-                  "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
-                  "0000000000000000000000001111111111111111111111111111111111111111",
-                  `000000000000000000000000${toHex}`,
-                ],
-                data: BigInt("150250000").toString(16).padStart(64, "0"),
-              },
-            ],
-          };
-        },
-      };
-
-      const trcScan = await syncNetworkBlockListener("TRC20", { trc20: mockTrc20 });
-      expect(trcScan.detectedCount).toBe(1);
-
-      const trcCredited = await withSystemContext(async (client) => {
+      const bepWalletBalance = await withSystemContext(async (client) => {
         const w = await client.query<{ available_balance: string }>(
           `SELECT available_balance::text FROM public.wallet_accounts WHERE user_id = $1`,
           [user.userId]
         );
-        const r = await client.query<{ status: string }>(
-          `SELECT status FROM public.crypto_deposit_requests WHERE id = $1`,
-          [trcInvoice.requestId]
-        );
-        return { balance: w.rows[0]!.available_balance, status: r.rows[0]!.status };
+        return w.rows[0]!.available_balance;
       });
-      expect(trcCredited.status).toBe("Credited");
-      expect(d(trcCredited.balance).toNumber()).toBe(400.25); // 250 + 150.25
+      expect(d(bepWalletBalance).toNumber()).toBe(250);
 
       // 4. Compliance eligibility gate: newly restricted jurisdiction MUST NOT auto-credit!
       const blockedUser = await registerUser(

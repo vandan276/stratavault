@@ -46,6 +46,7 @@ interface Bep20Session {
 }
 
 interface GatewayStatus {
+  migrationPending?: boolean;
   hdConfigured: boolean;
   autoSweepConfigured: boolean;
   requiredConfirmations: number;
@@ -278,6 +279,20 @@ export function Bep20AutoDepositPanel({
           </Alert>
         )}
 
+        {gateway?.migrationPending && (
+          <Alert variant="warning">
+            <AlertTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4" /> Database Migration Pending
+            </AlertTitle>
+            <AlertDescription>
+              Run <code className="rounded bg-subtle px-1 font-mono-tabular">supabase/migrations/0012_bep20_auto_deposit_sweep.sql</code> in the Supabase SQL Editor to create the{" "}
+              <code className="rounded bg-subtle px-1 font-mono-tabular">deposit_sessions</code>,{" "}
+              <code className="rounded bg-subtle px-1 font-mono-tabular">sweep_records</code>, and{" "}
+              <code className="rounded bg-subtle px-1 font-mono-tabular">wallet_ledger</code> tables.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {gateway && !gateway.hdConfigured && (
           <Alert variant="warning">
             <AlertTitle className="flex items-center gap-2">
@@ -287,7 +302,7 @@ export function Bep20AutoDepositPanel({
               Configure <code className="rounded bg-subtle px-1 font-mono-tabular">HD_WALLET_MNEMONIC</code>,{" "}
               <code className="rounded bg-subtle px-1 font-mono-tabular">MASTER_SWEEP_WALLET_ADDRESS</code>, and{" "}
               <code className="rounded bg-subtle px-1 font-mono-tabular">HOT_GAS_WALLET_PRIVATE_KEY</code> in your
-              environment variables to activate unique 10-minute BIP-44 address generation &amp; instant sweeping.
+              Vercel Production environment variables to activate unique 10-minute BIP-44 address generation &amp; instant sweeping.
             </AlertDescription>
           </Alert>
         )}
@@ -325,7 +340,9 @@ export function Bep20AutoDepositPanel({
               <Button
                 size="lg"
                 onClick={() => void handleGenerateSession()}
-                disabled={generating}
+                disabled={
+                  generating || Boolean(gateway?.migrationPending) || (gateway !== null && !gateway.hdConfigured)
+                }
                 className="font-bold"
               >
                 {generating ? (

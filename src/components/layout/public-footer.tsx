@@ -11,7 +11,7 @@ export function PublicFooter() {
           {Array.from({ length: 2 }).map((_, i) => (
             <div key={i} className="flex gap-10 pr-10">
               <span>👑 Royalty 7</span><span>💰 Invest</span><span>📈 Earn</span><span>🚀 Grow</span>
-              <span>🪙 USDT BEP20</span><span>⚡ USDT TRC20</span><span>🗓️ Mon–Fri Payouts</span><span>🤝 7-Level Rewards</span>
+              <span>🪙 USDT BEP20</span><span>⚡ BSC Mainnet</span><span>🗓️ Mon–Fri Payouts</span><span>🤝 7-Level Rewards</span>
             </div>
           ))}
         </div>

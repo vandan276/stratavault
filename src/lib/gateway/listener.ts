@@ -800,10 +800,9 @@ export async function syncNetworkBlockListener(
 }
 
 /**
- * Full gateway sync cycle: BEP20 first, then TRC20.
+ * Full gateway sync cycle: BEP20 (BNB Smart Chain) only. TRC20 is disabled.
  */
 export async function runGatewaySyncCycle(adapters?: BlockchainAdaptersOverride) {
   const bep20 = await syncNetworkBlockListener("BEP20", adapters);
-  const trc20 = await syncNetworkBlockListener("TRC20", adapters);
-  return { bep20, trc20 };
+  return { bep20 };
 }

@@ -18,8 +18,25 @@ export async function GET(req: NextRequest) {
     const sweepStatus = req.nextUrl.searchParams.get("sweepStatus") ?? undefined;
     const search = req.nextUrl.searchParams.get("search") ?? undefined;
 
-    const suite = await getAdminBep20DepositSuite({ status, sweepStatus, search });
-    return NextResponse.json(suite);
+    try {
+      const suite = await getAdminBep20DepositSuite({ status, sweepStatus, search });
+      return NextResponse.json(suite);
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === "42P01") {
+        return NextResponse.json({
+          migrationPending: true,
+          summary: {
+            totalDepositedTodayUsdt: "0",
+            totalSweptToMasterUsdt: "0",
+            pendingSweepsCount: 0,
+            totalUniqueAddressesGenerated: 0,
+          },
+          rows: [],
+        });
+      }
+      throw err;
+    }
   } catch (err) {
     return handleApiError(err);
   }

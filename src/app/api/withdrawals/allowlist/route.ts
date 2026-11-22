@@ -5,7 +5,9 @@ import { addAllowlistedWithdrawalAddress } from "@/lib/withdrawals/service";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
 const allowlistSchema = z.object({
-  network: z.enum(["BEP20", "TRC20"]),
+  network: z.literal("BEP20", {
+    message: "Only USDT (BEP20 / BNB Smart Chain) addresses are supported. TRC20 is not allowed.",
+  }),
   address: z.string().trim().min(20).max(128),
   label: z.string().trim().min(2).max(60),
   totpCode: z.string().trim().optional(),
