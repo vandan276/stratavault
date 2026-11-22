@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { formatUtcDate, truncateMiddle } from "@/lib/utils";
 import { formatUsdt } from "@/lib/math/decimal";
+import { Bep20DepositHistoryCard } from "@/components/deposit/Bep20DepositHistoryCard";
 
 interface DepositHistoryRow {
   id: string;
@@ -143,6 +144,8 @@ export default function DepositHistoryPage() {
           </Button>
         </div>
       </div>
+
+      <Bep20DepositHistoryCard />
 
       <Card>
         <CardHeader>

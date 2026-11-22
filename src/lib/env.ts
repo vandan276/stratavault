@@ -19,6 +19,13 @@ const envSchema = z.object({
   LOCAL_STORAGE_DIR: z.string().default("./storage"),
   BSC_RPC_URL: z.string().default("https://bsc-dataseed.binance.org"),
   BSC_RPC_FALLBACK_URL: z.string().optional().default("https://bsc-dataseed1.defibit.io"),
+  BSC_RPC_FALLBACK_URLS: z
+    .string()
+    .optional()
+    .default(
+      "https://bsc.drpc.org,https://rpc.ankr.com/bsc,https://bsc-dataseed1.defibit.io,https://bsc-dataseed.binance.org"
+    ),
+  BSCSCAN_API_KEY: z.string().optional().default(""),
   BSC_CHAIN_ID: z.coerce.number().int().positive().default(56),
   BSC_REQUIRED_CONFIRMATIONS: z.coerce.number().int().positive().default(15),
   USDT_BEP20_CONTRACT: z
@@ -26,6 +33,16 @@ const envSchema = z.object({
     .default("0x55d398326f99059fF775485246999027B3197955"),
   TREASURY_DEPOSIT_ADDRESS_BEP20: z.string().optional().default(""),
   HD_XPUB_BEP20: z.string().optional().default(""),
+  HD_WALLET_MNEMONIC: z.string().optional().default(""),
+  MASTER_SWEEP_WALLET_ADDRESS: z.string().optional().default(""),
+  HOT_GAS_WALLET_PRIVATE_KEY: z.string().optional().default(""),
+  BEP20_SWEEP_MIN_BNB_THRESHOLD: z.string().optional().default("0.0006"),
+  BEP20_DEPOSIT_SESSION_MINUTES: z.coerce.number().int().positive().default(10),
+  BEP20_AUTO_SWEEP_ENABLED: z
+    .string()
+    .optional()
+    .default("true")
+    .transform((v) => v.toLowerCase() !== "false"),
   TRON_RPC_URL: z.string().default("https://api.trongrid.io"),
   TRON_RPC_FALLBACK_URL: z.string().optional().default(""),
   TRON_API_KEY: z.string().optional().default(""),

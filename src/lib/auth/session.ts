@@ -239,16 +239,17 @@ export async function requirePermission(
   return session;
 }
 
-export async function requireAnyAdminRole(): Promise<AuthenticatedSession> {
-  const session = await requireSession();
-  const adminRoles: SystemRoleCode[] = [
+export async function requireAnyAdminRole(
+  allowedRoles: SystemRoleCode[] = [
     "super_admin",
     "finance_admin",
     "compliance_officer",
     "support_admin",
     "auditor",
-  ];
-  if (!session.roles.some((r) => adminRoles.includes(r))) {
+  ]
+): Promise<AuthenticatedSession> {
+  const session = await requireSession();
+  if (!session.roles.some((r) => allowedRoles.includes(r))) {
     throw new AppError("Administrative access required.", 403, "FORBIDDEN");
   }
   return session;

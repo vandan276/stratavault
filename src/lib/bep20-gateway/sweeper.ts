@@ -1,0 +1,315 @@
+import { ethers } from "ethers";
+import { withSystemContext } from "@/lib/db/pool";
+import { getEnv } from "@/lib/env";
+import { recordAuditLog } from "@/lib/audit/logger";
+import {
+  BSC_USDT_DECIMALS,
+  ERC20_USDT_ABI,
+  getMasterSweepWalletAddress,
+  getUsdtContractAddress,
+  withBscProvider,
+} from "@/lib/bep20-gateway/config";
+import {
+  deriveBep20SweepSigner,
+  getHotGasWalletSigner,
+} from "@/lib/bep20-gateway/hd-wallet";
+
+export interface SweepExecutionResult {
+  sessionId: string;
+  sweepId: string;
+  status: "SWEPT_TO_MASTER" | "GAS_FUNDED" | "PENDING" | "FAILED" | "SKIPPED";
+  gasTxHash?: string | null;
+  sweepTxHash?: string | null;
+  amountUsdt?: string;
+  error?: string;
+}
+
+/**
+ * Instant Master-Wallet Auto-Sweep Worker for a single paid deposit session:
+ *  a) Checks on-chain USDT balance and BNB gas balance of the child deposit address.
+ *  b) If BNB < required sweep gas (~0.0006 BNB), Hot Gas Wallet sends exact micro-BNB shortfall.
+ *  c) Once gas is confirmed, derived HD child signer transfers 100% USDT to MASTER_SWEEP_WALLET_ADDRESS.
+ *  d) Persists gas_tx_hash, sweep_tx_hash, and final SWEPT_TO_MASTER status atomically.
+ */
+export async function sweepSessionToMaster(
+  sessionId: string
+): Promise<SweepExecutionResult> {
+  const env = getEnv();
+  const masterWallet = getMasterSweepWalletAddress();
+
+  // Claim & inspect sweep job
+  const job = await withSystemContext(async (client) => {
+    const res = await client.query<{
+      sweep_id: string;
+      session_id: string;
+      address_index: string;
+      deposit_address: string;
+      master_wallet: string;
+      status: string;
+      gas_tx_hash: string | null;
+      sweep_tx_hash: string | null;
+      amount_usdt: string;
+    }>(
+      `SELECT
+        sr.id AS sweep_id,
+        sr.session_id,
+        ds.address_index::text,
+        sr.deposit_address,
+        sr.master_wallet,
+        sr.status,
+        sr.gas_tx_hash,
+        sr.sweep_tx_hash,
+        sr.amount_usdt::text
+       FROM public.sweep_records sr
+       JOIN public.deposit_sessions ds ON ds.id = sr.session_id
+       WHERE sr.session_id = $1
+       FOR UPDATE OF sr SKIP LOCKED`,
+      [sessionId]
+    );
+    return res.rows[0] ?? null;
+  });
+
+  if (!job) {
+    return {
+      sessionId,
+      sweepId: "",
+      status: "SKIPPED",
+      error: "Sweep record not found or currently locked by another worker.",
+    };
+  }
+
+  if (job.status === "SWEPT_TO_MASTER" && job.sweep_tx_hash) {
+    return {
+      sessionId,
+      sweepId: job.sweep_id,
+      status: "SWEPT_TO_MASTER",
+      gasTxHash: job.gas_tx_hash,
+      sweepTxHash: job.sweep_tx_hash,
+      amountUsdt: job.amount_usdt,
+    };
+  }
+
+  if (!env.BEP20_AUTO_SWEEP_ENABLED) {
+    return {
+      sessionId,
+      sweepId: job.sweep_id,
+      status: "SKIPPED",
+      error: "BEP20_AUTO_SWEEP_ENABLED is disabled.",
+    };
+  }
+
+  const targetMaster = masterWallet || (ethers.isAddress(job.master_wallet) ? ethers.getAddress(job.master_wallet) : null);
+  if (!targetMaster) {
+    await markSweepFailed(job.sweep_id, "MASTER_SWEEP_WALLET_ADDRESS is not configured.");
+    return {
+      sessionId,
+      sweepId: job.sweep_id,
+      status: "FAILED",
+      error: "MASTER_SWEEP_WALLET_ADDRESS is not configured.",
+    };
+  }
+
+  if (!env.HD_WALLET_MNEMONIC?.trim() || !env.HOT_GAS_WALLET_PRIVATE_KEY?.trim()) {
+    const msg = "Auto-sweep keys (HD_WALLET_MNEMONIC / HOT_GAS_WALLET_PRIVATE_KEY) not configured yet.";
+    await markSweepFailed(job.sweep_id, msg);
+    return { sessionId, sweepId: job.sweep_id, status: "FAILED", error: msg };
+  }
+
+  let gasTxHash: string | null = job.gas_tx_hash;
+  let gasBnbSentStr: string | null = null;
+
+  try {
+    const result = await withBscProvider(async (provider) => {
+      const usdtAddress = getUsdtContractAddress();
+      const childSigner = deriveBep20SweepSigner(Number(job.address_index), provider);
+
+      if (childSigner.address.toLowerCase() !== job.deposit_address.toLowerCase()) {
+        throw new Error(
+          `Derived child address mismatch for index ${job.address_index}: expected ${job.deposit_address}, got ${childSigner.address}`
+        );
+      }
+
+      const usdtRead = new ethers.Contract(usdtAddress, ERC20_USDT_ABI, provider);
+      const balanceOfFn = usdtRead.getFunction("balanceOf");
+      const fullBalanceWei: bigint = await balanceOfFn(childSigner.address);
+      if (fullBalanceWei <= BigInt(0)) {
+        throw new Error("Deposit address currently has 0 on-chain USDT balance to sweep.");
+      }
+
+      const formattedUsdt = ethers.formatUnits(fullBalanceWei, BSC_USDT_DECIMALS);
+
+      // Step a & b: Calculate required sweep gas (min threshold ~0.0006 BNB)
+      const feeData = await provider.getFeeData();
+      const gasPrice = feeData.gasPrice ?? ethers.parseUnits("3", "gwei");
+      const estimatedGasLimit = BigInt(75_000);
+      const dynamicGasCost = estimatedGasLimit * gasPrice * BigInt(130) / BigInt(100);
+      const minThresholdWei = ethers.parseEther(env.BEP20_SWEEP_MIN_BNB_THRESHOLD || "0.0006");
+      const requiredBnbWei =
+        dynamicGasCost > minThresholdWei ? dynamicGasCost : minThresholdWei;
+
+      const currentBnbWei = await provider.getBalance(childSigner.address);
+      if (currentBnbWei < requiredBnbWei) {
+        const topUpWei = requiredBnbWei - currentBnbWei;
+        const hotGasWallet = getHotGasWalletSigner(provider);
+        const hotBalance = await provider.getBalance(hotGasWallet.address);
+        if (hotBalance < topUpWei + ethers.parseEther("0.0002")) {
+          throw new Error(
+            `Insufficient BNB in hot gas wallet (${ethers.formatEther(hotBalance)} BNB). Top up micro-BNB to enable sweeping.`
+          );
+        }
+
+        const gasTx = await hotGasWallet.sendTransaction({
+          to: childSigner.address,
+          value: topUpWei,
+          gasLimit: BigInt(21_000),
+          gasPrice,
+        });
+        gasTxHash = gasTx.hash;
+        gasBnbSentStr = ethers.formatEther(topUpWei);
+
+        const gasReceipt = await gasTx.wait(1);
+        if (!gasReceipt || gasReceipt.status !== 1) {
+          throw new Error(`Gas funding transaction reverted (${gasTx.hash}).`);
+        }
+
+        await withSystemContext(async (client) => {
+          await client.query(
+            `UPDATE public.sweep_records
+             SET status = 'GAS_FUNDED',
+                 gas_tx_hash = $2,
+                 gas_bnb_sent = $3,
+                 master_wallet = $4,
+                 error_log = NULL,
+                 updated_at = NOW()
+             WHERE id = $1`,
+            [job.sweep_id, gasTxHash, gasBnbSentStr, targetMaster]
+          );
+        });
+      }
+
+      // Step c: Execute ERC-20 transfer(MASTER_SWEEP_WALLET_ADDRESS, full_balance)
+      const usdtWrite = new ethers.Contract(usdtAddress, ERC20_USDT_ABI, childSigner);
+      const transferFn = usdtWrite.getFunction("transfer");
+      const sweepTx: ethers.ContractTransactionResponse = await transferFn(
+        targetMaster,
+        fullBalanceWei,
+        {
+          gasLimit: estimatedGasLimit,
+          gasPrice,
+        }
+      );
+      const sweepReceipt = await sweepTx.wait(1);
+      if (!sweepReceipt || sweepReceipt.status !== 1) {
+        throw new Error(`USDT sweep transaction reverted (${sweepTx.hash}).`);
+      }
+
+      return {
+        gasTxHash,
+        gasBnbSentStr,
+        sweepTxHash: sweepTx.hash as string,
+        amountUsdt: formattedUsdt,
+      };
+    });
+
+    // Step d: Persist completed sweep record & audit log
+    await withSystemContext(async (client) => {
+      await client.query(
+        `UPDATE public.sweep_records
+         SET status = 'SWEPT_TO_MASTER',
+             master_wallet = $2,
+             gas_tx_hash = COALESCE($3, gas_tx_hash),
+             gas_bnb_sent = COALESCE($4, gas_bnb_sent),
+             sweep_tx_hash = $5,
+             amount_usdt = $6,
+             error_log = NULL,
+             swept_at = NOW(),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [
+          job.sweep_id,
+          targetMaster,
+          result.gasTxHash,
+          result.gasBnbSentStr,
+          result.sweepTxHash,
+          result.amountUsdt,
+        ]
+      );
+
+      await recordAuditLog(client, {
+        actorRole: "system",
+        eventType: "bep20_gateway.swept_to_master",
+        resourceType: "sweep_record",
+        resourceId: job.sweep_id,
+        details: {
+          sessionId,
+          depositAddress: job.deposit_address,
+          masterWallet: targetMaster,
+          amountUsdt: result.amountUsdt,
+          gasTxHash: result.gasTxHash,
+          sweepTxHash: result.sweepTxHash,
+        },
+      });
+    });
+
+    return {
+      sessionId,
+      sweepId: job.sweep_id,
+      status: "SWEPT_TO_MASTER",
+      gasTxHash: result.gasTxHash,
+      sweepTxHash: result.sweepTxHash,
+      amountUsdt: result.amountUsdt,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await markSweepFailed(job.sweep_id, message, gasTxHash, gasBnbSentStr);
+    return {
+      sessionId,
+      sweepId: job.sweep_id,
+      status: "FAILED",
+      gasTxHash,
+      error: message,
+    };
+  }
+}
+
+async function markSweepFailed(
+  sweepId: string,
+  errorMessage: string,
+  gasTxHash?: string | null,
+  gasBnbSent?: string | null
+) {
+  await withSystemContext(async (client) => {
+    await client.query(
+      `UPDATE public.sweep_records
+       SET status = 'FAILED',
+           retry_count = retry_count + 1,
+           gas_tx_hash = COALESCE($3, gas_tx_hash),
+           gas_bnb_sent = COALESCE($4, gas_bnb_sent),
+           error_log = $2,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [sweepId, errorMessage.slice(0, 1000), gasTxHash ?? null, gasBnbSent ?? null]
+    );
+  });
+}
+
+export async function processPendingSweeps(limit = 10): Promise<SweepExecutionResult[]> {
+  const pendingIds = await withSystemContext(async (client) => {
+    const res = await client.query<{ session_id: string }>(
+      `SELECT session_id
+       FROM public.sweep_records
+       WHERE status IN ('PENDING', 'GAS_FUNDED', 'FAILED')
+         AND retry_count < 8
+       ORDER BY created_at ASC
+       LIMIT $1`,
+      [limit]
+    );
+    return res.rows.map((r) => r.session_id);
+  });
+
+  const results: SweepExecutionResult[] = [];
+  for (const sessionId of pendingIds) {
+    results.push(await sweepSessionToMaster(sessionId));
+  }
+  return results;
+}

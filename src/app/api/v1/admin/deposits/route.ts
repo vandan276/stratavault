@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { requireAnyAdminRole } from "@/lib/auth/session";
+import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
+import { getAdminBep20DepositSuite } from "@/lib/bep20-gateway/sessions";
+import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
+import { sweepSessionToMaster } from "@/lib/bep20-gateway/sweeper";
+
+const adminActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("scan_and_sweep") }),
+  z.object({ action: z.literal("retry_sweep"), sessionId: z.string().uuid() }),
+]);
+
+export async function GET(req: NextRequest) {
+  try {
+    await requireAnyAdminRole(["super_admin", "finance_admin", "compliance_officer", "auditor"]);
+    const status = req.nextUrl.searchParams.get("status") ?? undefined;
+    const sweepStatus = req.nextUrl.searchParams.get("sweepStatus") ?? undefined;
+    const search = req.nextUrl.searchParams.get("search") ?? undefined;
+
+    const suite = await getAdminBep20DepositSuite({ status, sweepStatus, search });
+    return NextResponse.json(suite);
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const blocked = enforceApiSecurity(req, {
+    rateLimitKey: "v1:admin:bep20-deposits",
+    maxRequests: 30,
+    windowMs: 60_000,
+  });
+  if (blocked) return blocked;
+
+  try {
+    await requireAnyAdminRole(["super_admin", "finance_admin"]);
+    const body = await req.json();
+    const parsed = adminActionSchema.parse(body);
+
+    if (parsed.action === "scan_and_sweep") {
+      const scanSummary = await scanActiveBep20Sessions();
+      return NextResponse.json({ ok: true, scanSummary });
+    }
+
+    const sweepResult = await sweepSessionToMaster(parsed.sessionId);
+    return NextResponse.json({ ok: true, sweepResult });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

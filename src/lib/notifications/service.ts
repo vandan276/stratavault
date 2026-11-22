@@ -73,7 +73,7 @@ export async function dispatchNotification(
         input.category === "auth" ||
         prefs[`email_${input.category}s`] !== false;
 
-      if (shouldEmail) {
+      if (shouldEmail && process.env.NODE_ENV !== "test") {
         const result = await sendTransactionalEmail({
           to: userRow.email,
           subject: title,

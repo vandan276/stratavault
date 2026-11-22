@@ -1,0 +1,549 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  Clock,
+  Coins,
+  KeyRound,
+  RefreshCw,
+  RotateCw,
+  Search,
+  Send,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatUsdt } from "@/lib/math/decimal";
+import { formatUtcDate, truncateMiddle } from "@/lib/utils";
+
+interface AdminDepositRow {
+  sessionId: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userRegisteredAt: string;
+  addressIndex: number;
+  derivationPath: string;
+  depositAddress: string;
+  expectedAmount: string | null;
+  amountDetected: string;
+  confirmations: number;
+  requiredConfirmations: number;
+  status: "AWAITING_PAYMENT" | "DETECTED" | "PAID" | "EXPIRED";
+  txHash: string | null;
+  blockNumber: number | null;
+  createdAt: string;
+  expiresAt: string;
+  paidAt: string | null;
+  explorerTxUrl: string | null;
+  explorerAddressUrl: string;
+  sweep: {
+    id: string;
+    status: "PENDING" | "GAS_FUNDED" | "SWEPT_TO_MASTER" | "FAILED";
+    masterWallet: string;
+    gasTxHash: string | null;
+    gasExplorerUrl: string | null;
+    gasBnbSent: string | null;
+    sweepTxHash: string | null;
+    sweepExplorerUrl: string | null;
+    amountUsdt: string;
+    retryCount: number;
+    errorLog: string | null;
+    sweptAt: string | null;
+  } | null;
+}
+
+interface SummaryMetrics {
+  totalDepositedTodayUsdt: string;
+  totalSweptToMasterUsdt: string;
+  pendingSweepsCount: number;
+  totalUniqueAddressesGenerated: number;
+}
+
+export default function AdminBep20DepositsPage() {
+  const [summary, setSummary] = useState<SummaryMetrics>({
+    totalDepositedTodayUsdt: "0",
+    totalSweptToMasterUsdt: "0",
+    pendingSweepsCount: 0,
+    totalUniqueAddressesGenerated: 0,
+  });
+  const [rows, setRows] = useState<AdminDepositRow[]>([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [sweepFilter, setSweepFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [scanning, setScanning] = useState(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchSuiteData = useCallback(async () => {
+    const qs = new URLSearchParams();
+    if (statusFilter) qs.set("status", statusFilter);
+    if (sweepFilter) qs.set("sweepStatus", sweepFilter);
+    if (search.trim()) qs.set("search", search.trim());
+    const res = await fetch(`/api/v1/admin/deposits?${qs.toString()}`);
+    if (!res.ok) return null;
+    return (await res.json()) as { summary: SummaryMetrics; rows?: AdminDepositRow[] };
+  }, [statusFilter, sweepFilter, search]);
+
+  const loadSuite = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchSuiteData();
+      if (data) {
+        setSummary(data.summary);
+        setRows(data.rows ?? []);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchSuiteData]);
+
+  useEffect(() => {
+    let active = true;
+    fetchSuiteData()
+      .then((data) => {
+        if (!active || !data) return;
+        setSummary(data.summary);
+        setRows(data.rows ?? []);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchSuiteData]);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = setInterval(() => {
+      void fetchSuiteData().then((data) => {
+        if (!data) return;
+        setSummary(data.summary);
+        setRows(data.rows ?? []);
+      });
+    }, 10_000);
+    return () => clearInterval(id);
+  }, [autoRefresh, fetchSuiteData]);
+
+  async function runScanAndSweep() {
+    setScanning(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/admin/deposits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "scan_and_sweep" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Scan cycle failed.");
+      } else {
+        const s = data.scanSummary;
+        setNotice(
+          `BSC scan complete: scanned ${s.sessionsScanned} sessions, detected ${s.transfersDetected}, credited ${s.sessionsCredited}, sweeps triggered ${s.sweepsTriggered}.`
+        );
+        await loadSuite();
+      }
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  async function retrySweep(sessionId: string) {
+    setRetryingId(sessionId);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(
+        `/api/v1/admin/deposits/${encodeURIComponent(sessionId)}/retry-sweep`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Sweep retry failed.");
+      } else if (data.result?.status === "FAILED") {
+        setError(`Sweep failed: ${data.result.error || "Check hot gas wallet & RPC"}`);
+      } else {
+        setNotice(`Sweep status: ${data.result?.status ?? "processed"}.`);
+      }
+      await loadSuite();
+    } finally {
+      setRetryingId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-heading">
+            BEP-20 Auto-Deposit &amp; Master Sweep Suite
+          </h1>
+          <p className="text-sm text-muted">
+            Monitor 10-minute BIP-44 HD sessions, on-chain BSC proofs, micro-BNB gas funding, and master-wallet sweeps.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant={autoRefresh ? "secondary" : "outline"}
+            onClick={() => setAutoRefresh((v) => !v)}
+          >
+            <Clock className="h-4 w-4" />
+            Auto-Refresh: {autoRefresh ? "ON (10s)" : "OFF"}
+          </Button>
+          <Button size="sm" onClick={() => void runScanAndSweep()} disabled={scanning}>
+            <Zap className={`h-4 w-4 ${scanning ? "animate-pulse" : ""}`} />
+            {scanning ? "Scanning BSC..." : "Scan BSC & Sweep Now"}
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {notice && (
+        <Alert variant="verified">
+          <AlertDescription>{notice}</AlertDescription>
+        </Alert>
+      )}
+
+      {/* 4 Summary KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardDescription className="text-xs font-bold uppercase tracking-wider">
+              USDT Deposited Today
+            </CardDescription>
+            <Coins className="h-4 w-4 text-emerald-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="font-mono-tabular text-2xl font-black text-heading">
+              {formatUsdt(summary.totalDepositedTodayUsdt)} USDT
+            </div>
+            <p className="mt-1 text-xs text-muted">Confirmed on BSC today (UTC)</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardDescription className="text-xs font-bold uppercase tracking-wider">
+              Total Swept to Master
+            </CardDescription>
+            <ShieldCheck className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="font-mono-tabular text-2xl font-black text-heading">
+              {formatUsdt(summary.totalSweptToMasterUsdt)} USDT
+            </div>
+            <p className="mt-1 text-xs text-muted">Consolidated into Master Treasury</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardDescription className="text-xs font-bold uppercase tracking-wider">
+              Pending Sweeps
+            </CardDescription>
+            <Send className="h-4 w-4 text-amber-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="font-mono-tabular text-2xl font-black text-heading">
+              {summary.pendingSweepsCount}
+            </div>
+            <p className="mt-1 text-xs text-muted">PENDING / GAS_FUNDED / FAILED</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardDescription className="text-xs font-bold uppercase tracking-wider">
+              Unique HD Addresses
+            </CardDescription>
+            <KeyRound className="h-4 w-4 text-indigo-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="font-mono-tabular text-2xl font-black text-heading">
+              {summary.totalUniqueAddressesGenerated}
+            </div>
+            <p className="mt-1 text-xs text-muted">Derived via m/44&apos;/60&apos;/0&apos;/0/i</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters & Live Monitoring Table */}
+      <Card>
+        <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <CardTitle>Deposit Sessions &amp; Auto-Sweep Ledger</CardTitle>
+            <CardDescription>
+              Full user metadata, expected vs received USDT, BscScan confirmations, gas funding, and master-wallet sweep hashes.
+            </CardDescription>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadSuite();
+            }}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <Select
+              className="w-40"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="">All Deposit States</option>
+              <option value="AWAITING_PAYMENT">Awaiting Payment</option>
+              <option value="DETECTED">Detected</option>
+              <option value="PAID">Paid</option>
+              <option value="EXPIRED">Expired</option>
+            </Select>
+            <Select
+              className="w-40"
+              value={sweepFilter}
+              onChange={(e) => setSweepFilter(e.target.value)}
+            >
+              <option value="">All Sweep States</option>
+              <option value="PENDING">Pending</option>
+              <option value="GAS_FUNDED">Gas Funded</option>
+              <option value="SWEPT_TO_MASTER">Swept to Master</option>
+              <option value="FAILED">Failed</option>
+            </Select>
+            <Input
+              className="w-56"
+              placeholder="Email, address, TX hash..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Button type="submit" size="sm" variant="secondary">
+              <Search className="h-4 w-4" /> Filter
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void loadSuite()}
+              disabled={loading}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </Button>
+          </form>
+        </CardHeader>
+
+        <CardContent>
+          {rows.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted">
+              {loading
+                ? "Loading BEP-20 deposit sessions..."
+                : "No BEP-20 HD deposit sessions recorded yet."}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>User Details</TableHead>
+                    <TableHead>Session &amp; HD Address</TableHead>
+                    <TableHead>Expected / Received</TableHead>
+                    <TableHead>Timestamps</TableHead>
+                    <TableHead>On-Chain Proof</TableHead>
+                    <TableHead>Auto-Sweep Status</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r) => (
+                    <TableRow key={r.sessionId}>
+                      {/* User Details */}
+                      <TableCell className="min-w-[190px] align-top text-xs">
+                        <div className="font-semibold text-heading">{r.userName}</div>
+                        <div className="text-muted">{r.userEmail}</div>
+                        <div className="mt-1 font-mono-tabular text-[11px] text-muted">
+                          ID: {truncateMiddle(r.userId, 6, 4)}
+                        </div>
+                        <div className="text-[11px] text-muted">
+                          Joined: {formatUtcDate(r.userRegisteredAt)}
+                        </div>
+                      </TableCell>
+
+                      {/* Session & Address */}
+                      <TableCell className="min-w-[200px] align-top text-xs">
+                        <div className="font-mono-tabular text-[11px] text-muted">
+                          Session: {truncateMiddle(r.sessionId, 8, 4)}
+                        </div>
+                        <a
+                          href={r.explorerAddressUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-0.5 inline-flex items-center gap-1 font-mono-tabular font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          {truncateMiddle(r.depositAddress, 8, 6)}
+                          <ArrowUpRight className="h-3 w-3" />
+                        </a>
+                        <div className="mt-0.5 font-mono-tabular text-[11px] text-muted">
+                          {r.derivationPath}
+                        </div>
+                      </TableCell>
+
+                      {/* Amounts & Status */}
+                      <TableCell className="min-w-[155px] align-top text-xs">
+                        <div className="text-muted">
+                          Exp:{" "}
+                          <span className="font-mono-tabular font-semibold text-heading">
+                            {r.expectedAmount ? `${formatUsdt(r.expectedAmount)} USDT` : "Open"}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-muted">
+                          Rec:{" "}
+                          <span className="font-mono-tabular font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatUsdt(r.amountDetected)} USDT
+                          </span>
+                        </div>
+                        <div className="mt-1.5">
+                          <StatusBadge status={r.status} />
+                        </div>
+                      </TableCell>
+
+                      {/* Timestamps */}
+                      <TableCell className="min-w-[180px] align-top text-[11px] text-muted">
+                        <div>Created: {formatUtcDate(r.createdAt)}</div>
+                        <div>Expires: {formatUtcDate(r.expiresAt)}</div>
+                        {r.paidAt && (
+                          <div className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            Paid: {formatUtcDate(r.paidAt)}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* On-Chain Proofs */}
+                      <TableCell className="min-w-[180px] align-top text-xs">
+                        {r.txHash && r.explorerTxUrl ? (
+                          <>
+                            <a
+                              href={r.explorerTxUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono-tabular font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                              {truncateMiddle(r.txHash, 8, 6)}
+                              <ArrowUpRight className="h-3 w-3" />
+                            </a>
+                            <div className="mt-1 text-[11px] text-muted">
+                              Block #{r.blockNumber ?? "—"} • {r.confirmations}/{r.requiredConfirmations} confs
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-muted">No TX detected</span>
+                        )}
+                      </TableCell>
+
+                      {/* Auto-Sweep Details */}
+                      <TableCell className="min-w-[230px] align-top text-xs">
+                        {r.sweep ? (
+                          <div className="space-y-1">
+                            <Badge
+                              variant={
+                                r.sweep.status === "SWEPT_TO_MASTER"
+                                  ? "verified"
+                                  : r.sweep.status === "FAILED"
+                                    ? "failed"
+                                    : "warning"
+                              }
+                            >
+                              {r.sweep.status}
+                            </Badge>
+                            <div className="font-mono-tabular text-[11px] text-muted">
+                              Master: {truncateMiddle(r.sweep.masterWallet, 8, 6)}
+                            </div>
+                            {r.sweep.gasTxHash && r.sweep.gasExplorerUrl && (
+                              <div className="text-[11px]">
+                                Gas TX:{" "}
+                                <a
+                                  href={r.sweep.gasExplorerUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-0.5 font-mono-tabular text-amber-600 hover:underline dark:text-amber-400"
+                                >
+                                  {truncateMiddle(r.sweep.gasTxHash, 6, 4)}
+                                  <ArrowUpRight className="h-3 w-3" />
+                                </a>
+                              </div>
+                            )}
+                            {r.sweep.sweepTxHash && r.sweep.sweepExplorerUrl && (
+                              <div className="text-[11px]">
+                                Sweep TX:{" "}
+                                <a
+                                  href={r.sweep.sweepExplorerUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-0.5 font-mono-tabular text-emerald-600 hover:underline dark:text-emerald-400"
+                                >
+                                  {truncateMiddle(r.sweep.sweepTxHash, 6, 4)}
+                                  <ArrowUpRight className="h-3 w-3" />
+                                </a>
+                              </div>
+                            )}
+                            {r.sweep.errorLog && (
+                              <div className="max-w-[220px] truncate text-[11px] text-rose-500" title={r.sweep.errorLog}>
+                                {r.sweep.errorLog}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </TableCell>
+
+                      {/* Action */}
+                      <TableCell className="align-top text-right">
+                        {r.sweep && r.sweep.status !== "SWEPT_TO_MASTER" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={retryingId === r.sessionId}
+                            onClick={() => void retrySweep(r.sessionId)}
+                          >
+                            <RotateCw
+                              className={`h-3.5 w-3.5 ${
+                                retryingId === r.sessionId ? "animate-spin" : ""
+                              }`}
+                            />
+                            Sweep
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

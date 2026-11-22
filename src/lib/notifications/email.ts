@@ -29,11 +29,15 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function stripQuotes(value: string | undefined): string {
+  return (value ?? "").trim().replace(/^["']|["']$/g, "").trim();
+}
+
 function resolveFromAddress(): string {
   const env = getEnv();
-  const customFrom = env.EMAIL_FROM?.trim();
+  const customFrom = stripQuotes(env.EMAIL_FROM);
   if (customFrom) return customFrom;
-  const smtpFrom = env.SMTP_FROM?.trim();
+  const smtpFrom = stripQuotes(env.SMTP_FROM);
   if (smtpFrom && !smtpFrom.endsWith(".local")) return smtpFrom;
   return "Royalty 7 <noreply@royalty7.online>";
 }

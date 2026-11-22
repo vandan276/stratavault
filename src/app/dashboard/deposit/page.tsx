@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { formatUtcDate, truncateMiddle } from "@/lib/utils";
 import { formatUsdt } from "@/lib/math/decimal";
+import { Bep20AutoDepositPanel } from "@/components/deposit/Bep20AutoDepositPanel";
 
 interface GatewayNetworkCfg {
   code: "BEP20" | "TRC20";
@@ -388,6 +389,8 @@ export default function DepositPage() {
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       )}
+
+      <Bep20AutoDepositPanel onDepositPaid={() => void loadOverview(false)} />
 
       {currentNetCfg && !currentNetCfg.depositAddressConfigured && (
         <Alert variant="warning">

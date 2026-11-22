@@ -277,15 +277,18 @@ export async function registerUser(
   // Send branded welcome email with Login ID, Password & Referral Code outside DB transaction
   // (never persisted in DB notifications or audit logs; failures never block account creation).
   const appBaseUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  const welcomeEmailStatus = await sendWelcomeCredentialsEmail({
-    to: outcome.data.email,
-    fullName: input.fullName,
-    email: outcome.data.email,
-    password: input.password,
-    referralCode: outcome.data.referralCode,
-    referralUrl: outcome.data.referralUrl,
-    loginUrl: `${appBaseUrl}/login`,
-  });
+  const welcomeEmailStatus =
+    env.NODE_ENV === "test"
+      ? ("skipped" as const)
+      : await sendWelcomeCredentialsEmail({
+          to: outcome.data.email,
+          fullName: input.fullName,
+          email: outcome.data.email,
+          password: input.password,
+          referralCode: outcome.data.referralCode,
+          referralUrl: outcome.data.referralUrl,
+          loginUrl: `${appBaseUrl}/login`,
+        });
 
   return {
     ...outcome.data,

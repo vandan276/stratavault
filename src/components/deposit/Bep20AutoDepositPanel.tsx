@@ -1,0 +1,538 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Loader2,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  TimerOff,
+} from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { formatUsdt } from "@/lib/math/decimal";
+
+interface Bep20Session {
+  id: string;
+  addressIndex: number;
+  derivationPath: string;
+  depositAddress: string;
+  expectedAmount: string | null;
+  amountDetected: string;
+  confirmations: number;
+  requiredConfirmations: number;
+  status: "AWAITING_PAYMENT" | "DETECTED" | "PAID" | "EXPIRED";
+  txHash: string | null;
+  blockNumber: number | null;
+  expiresAt: string;
+  remainingSeconds: number;
+  paidAt: string | null;
+  usdtContract: string;
+  qrDataUrl?: string;
+  explorerAddressUrl: string;
+  explorerTxUrl: string | null;
+}
+
+interface GatewayStatus {
+  hdConfigured: boolean;
+  autoSweepConfigured: boolean;
+  requiredConfirmations: number;
+  sessionDurationMinutes: number;
+  usdtContract: string;
+}
+
+function formatCountdown(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export function Bep20AutoDepositPanel({
+  onDepositPaid,
+}: {
+  onDepositPaid?: () => void;
+}) {
+  const [expectedAmount, setExpectedAmount] = useState("100");
+  const [session, setSession] = useState<Bep20Session | null>(null);
+  const [gateway, setGateway] = useState<GatewayStatus | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [generating, setGenerating] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sseRef = useRef<EventSource | null>(null);
+  const onPaidRef = useRef(onDepositPaid);
+
+  useEffect(() => {
+    onPaidRef.current = onDepositPaid;
+  }, [onDepositPaid]);
+
+  const syncRemaining = useCallback((sess: Bep20Session | null) => {
+    if (!sess || sess.status !== "AWAITING_PAYMENT") {
+      setSecondsLeft(0);
+      return;
+    }
+    const diff = Math.max(
+      0,
+      Math.floor((new Date(sess.expiresAt).getTime() - Date.now()) / 1000)
+    );
+    setSecondsLeft(diff);
+  }, []);
+
+  // Load existing active session (if any) on mount
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/v1/deposit/generate-session")
+      .then(async (res) => {
+        if (!mounted || !res.ok) return;
+        const data = await res.json();
+        setGateway(data.gateway ?? null);
+        if (data.activeSession) {
+          setSession(data.activeSession);
+          syncRemaining(data.activeSession);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [syncRemaining]);
+
+  // 1-second precision reverse countdown timer
+  useEffect(() => {
+    if (!session || session.status !== "AWAITING_PAYMENT") return;
+
+    const timer = setInterval(() => {
+      const diff = Math.max(
+        0,
+        Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000)
+      );
+      setSecondsLeft(diff);
+      if (diff <= 0) {
+        setSession((prev) =>
+          prev && prev.status === "AWAITING_PAYMENT"
+            ? { ...prev, status: "EXPIRED", remainingSeconds: 0 }
+            : prev
+        );
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [session]);
+
+  const activeSessionId = session?.id ?? null;
+  const activeSessionStatus = session?.status ?? null;
+
+  // Real-time Server-Sent Events (SSE) subscription while session is active or confirming
+  useEffect(() => {
+    if (
+      !activeSessionId ||
+      (activeSessionStatus !== "AWAITING_PAYMENT" && activeSessionStatus !== "DETECTED")
+    ) {
+      sseRef.current?.close();
+      sseRef.current = null;
+      return;
+    }
+
+    const es = new EventSource(
+      `/api/v1/deposit/session/${encodeURIComponent(activeSessionId)}/stream`
+    );
+    sseRef.current = es;
+
+    es.addEventListener("status", (evt) => {
+      try {
+        const parsed = JSON.parse((evt as MessageEvent).data) as { session: Bep20Session };
+        if (!parsed.session) return;
+        setSession((prev) => ({
+          ...parsed.session,
+          qrDataUrl: parsed.session.qrDataUrl || prev?.qrDataUrl,
+        }));
+        syncRemaining(parsed.session);
+        if (parsed.session.status === "PAID") {
+          onPaidRef.current?.();
+        }
+      } catch {
+        // ignore malformed chunk
+      }
+    });
+
+    return () => {
+      es.close();
+      sseRef.current = null;
+    };
+  }, [activeSessionId, activeSessionStatus, syncRemaining]);
+
+  async function handleGenerateSession() {
+    setError(null);
+    setGenerating(true);
+    try {
+      const trimmed = expectedAmount.trim();
+      const res = await fetch("/api/v1/deposit/generate-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          expectedAmount: trimmed ? trimmed : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Unable to generate BEP-20 deposit address.");
+        return;
+      }
+      setSession(data.session);
+      syncRemaining(data.session);
+    } catch {
+      setError("Network error while creating BEP-20 deposit session.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function handleManualScan() {
+    if (!session) return;
+    setChecking(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/v1/deposit/session/${encodeURIComponent(session.id)}?scan=1`
+      );
+      const data = await res.json();
+      if (res.ok && data.session) {
+        setSession((prev) => ({
+          ...data.session,
+          qrDataUrl: data.session.qrDataUrl || prev?.qrDataUrl,
+        }));
+        syncRemaining(data.session);
+        if (data.session.status === "PAID") {
+          onPaidRef.current?.();
+        }
+      }
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function copyAddress() {
+    if (!session || session.status === "EXPIRED") return;
+    await navigator.clipboard.writeText(session.depositAddress);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+
+  const totalSec = (gateway?.sessionDurationMinutes || 10) * 60;
+  const timerPct =
+    session?.status === "AWAITING_PAYMENT"
+      ? Math.min(100, Math.max(0, Math.round((secondsLeft / totalSec) * 100)))
+      : 0;
+  const isUrgent = secondsLeft > 0 && secondsLeft <= 120;
+
+  return (
+    <Card className="border-2 border-amber-400/50 bg-surface shadow-sm">
+      <CardHeader className="border-b border-hairline pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-amber-500" />
+              <CardTitle>Instant USDT (BEP-20) Auto-Deposit</CardTitle>
+              <Badge variant="default" className="bg-amber-400 text-[#0a0a14] font-bold">
+                10-Min Unique HD Address
+              </Badge>
+            </div>
+            <CardDescription className="mt-1">
+              Derives a dedicated one-time BSC Mainnet (Chain 56) address with 15-block automatic
+              Main E-Wallet crediting &amp; instant master-wallet sweep.
+            </CardDescription>
+          </div>
+
+          {session && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void handleManualScan()}
+              disabled={checking || session.status === "PAID"}
+            >
+              <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
+              {checking ? "Scanning BSC..." : "Check BSC Now"}
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-5 pt-5">
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {gateway && !gateway.hdConfigured && (
+          <Alert variant="warning">
+            <AlertTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4" /> HD Wallet Mnemonic Required
+            </AlertTitle>
+            <AlertDescription>
+              Configure <code className="rounded bg-subtle px-1 font-mono-tabular">HD_WALLET_MNEMONIC</code>,{" "}
+              <code className="rounded bg-subtle px-1 font-mono-tabular">MASTER_SWEEP_WALLET_ADDRESS</code>, and{" "}
+              <code className="rounded bg-subtle px-1 font-mono-tabular">HOT_GAS_WALLET_PRIVATE_KEY</code> in your
+              environment variables to activate unique 10-minute BIP-44 address generation &amp; instant sweeping.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Initial Trigger State OR Expired State */}
+        {(!session || session.status === "EXPIRED") && (
+          <div className="space-y-4">
+            {session?.status === "EXPIRED" && (
+              <Alert variant="destructive">
+                <AlertTitle className="flex items-center gap-2">
+                  <TimerOff className="h-4 w-4" /> Session Expired — Address Disabled
+                </AlertTitle>
+                <AlertDescription>
+                  The 10-minute deposit window elapsed with 0 USDT detected. For your safety, the
+                  previous address has been disabled. Generate a fresh BEP-20 address below before sending funds.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+              <div className="space-y-1.5">
+                <Label htmlFor="bep20-auto-amount">
+                  Expected Deposit Amount (USDT, optional)
+                </Label>
+                <Input
+                  id="bep20-auto-amount"
+                  type="number"
+                  min="10"
+                  step="any"
+                  value={expectedAmount}
+                  onChange={(e) => setExpectedAmount(e.target.value)}
+                  placeholder="e.g. 100.00"
+                />
+              </div>
+              <Button
+                size="lg"
+                onClick={() => void handleGenerateSession()}
+                disabled={generating}
+                className="font-bold"
+              >
+                {generating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Generating Address...
+                  </>
+                ) : session?.status === "EXPIRED" ? (
+                  <>
+                    <QrCode className="h-4 w-4" /> Generate New Address
+                  </>
+                ) : (
+                  <>
+                    <QrCode className="h-4 w-4" /> Deposit / Generate Address
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Active / Detected / Paid Session View */}
+        {session && session.status !== "EXPIRED" && (
+          <div className="space-y-5">
+            {/* Status & 10:00 Reverse Countdown Bar */}
+            <div className="flex flex-col gap-4 rounded-2xl border border-hairline bg-subtle/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Real-Time Deposit Status
+                </div>
+
+                {session.status === "AWAITING_PAYMENT" && (
+                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-sm font-bold text-amber-600 dark:text-amber-300">
+                    <Clock className="h-4 w-4 animate-pulse" />
+                    Awaiting Payment
+                  </div>
+                )}
+
+                {session.status === "DETECTED" && (
+                  <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/40 bg-blue-500/15 px-3 py-1 text-sm font-bold text-blue-600 dark:text-blue-300">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Payment Detected — Confirming on BSC ({session.confirmations}/
+                    {session.requiredConfirmations} blocks)...
+                  </div>
+                )}
+
+                {session.status === "PAID" && (
+                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-sm font-bold text-emerald-600 dark:text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Deposit Successful! Credited to Main E-Wallet
+                  </div>
+                )}
+              </div>
+
+              {session.status === "AWAITING_PAYMENT" && (
+                <div className="min-w-[190px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-center">
+                  <div className="text-[11px] font-bold uppercase tracking-widest text-muted">
+                    Expires In
+                  </div>
+                  <div
+                    className={`font-mono-tabular text-3xl font-black tracking-tight ${
+                      isUrgent
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    {formatCountdown(secondsLeft)}
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                    <div
+                      className={`h-full transition-all duration-1000 ${
+                        isUrgent ? "bg-rose-500" : "bg-amber-400"
+                      }`}
+                      style={{ width: `${timerPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Network Warning Banner */}
+            <Alert variant="warning">
+              <AlertTitle className="flex items-center gap-2 text-sm">
+                <AlertTriangle className="h-4 w-4" /> Network Notice
+              </AlertTitle>
+              <AlertDescription className="text-xs">
+                <strong>
+                  Send only USDT via BNB Smart Chain (BEP-20). Address valid for 10 minutes.
+                </strong>{" "}
+                Contract:{" "}
+                <code className="font-mono-tabular">{session.usdtContract}</code> (18 decimals).
+              </AlertDescription>
+            </Alert>
+
+            {/* Address + Scannable QR Code */}
+            {session.status !== "PAID" ? (
+              <div className="grid gap-6 md:grid-cols-[210px_1fr] md:items-center">
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-hairline bg-white p-3.5 shadow-sm">
+                  {session.qrDataUrl ? (
+                    <Image
+                      src={session.qrDataUrl}
+                      alt="BEP-20 USDT Deposit QR Code"
+                      width={184}
+                      height={184}
+                      unoptimized
+                      className="rounded-lg"
+                    />
+                  ) : (
+                    <div className="flex h-[184px] w-[184px] items-center justify-center text-xs text-slate-500">
+                      Loading QR...
+                    </div>
+                  )}
+                  <span className="mt-2 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                    USDT • BEP-20 (BSC)
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-hairline bg-subtle/60 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-muted">
+                        Unique BEP-20 Deposit Address
+                      </span>
+                      <Button size="sm" variant="secondary" onClick={() => void copyAddress()}>
+                        {copied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-500" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" /> Copy Address
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    <p className="mt-2 break-all font-mono-tabular text-sm font-bold text-heading">
+                      {session.depositAddress}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
+                      <span>Path: {session.derivationPath}</span>
+                      <span>•</span>
+                      <span>Confirmations: {session.requiredConfirmations} BSC blocks (~45s)</span>
+                      <a
+                        href={session.explorerAddressUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        View on BscScan <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {session.status === "DETECTED" && session.txHash && (
+                    <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-3.5 text-xs">
+                      <div className="font-bold text-blue-700 dark:text-blue-300">
+                        Detected {formatUsdt(session.amountDetected)} USDT on BSC
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-muted">
+                        <span className="font-mono-tabular">
+                          TX: {session.txHash.slice(0, 14)}...{session.txHash.slice(-10)}
+                        </span>
+                        {session.explorerTxUrl && (
+                          <a
+                            href={session.explorerTxUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                          >
+                            BscScan <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                    <ShieldCheck className="h-5 w-5" />
+                    <span className="text-lg font-bold">
+                      +{formatUsdt(session.amountDetected)} USDT Credited to Main E-Wallet
+                    </span>
+                  </div>
+                  <Button size="sm" onClick={() => setSession(null)}>
+                    New Deposit
+                  </Button>
+                </div>
+                {session.txHash && session.explorerTxUrl && (
+                  <p className="text-xs text-muted">
+                    Confirmed TX:{" "}
+                    <a
+                      href={session.explorerTxUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-mono-tabular font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      {session.txHash} <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

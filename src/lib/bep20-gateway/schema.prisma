@@ -1,0 +1,93 @@
+// ============================================================================
+// Royalty 7 — Self-Hosted USDT (BEP-20 / BSC Mainnet) Payment Gateway
+// Prisma Reference Schema Models (mirrors supabase/migrations/0012_bep20_auto_deposit_sweep.sql)
+// ============================================================================
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum DepositSessionStatus {
+  AWAITING_PAYMENT
+  DETECTED
+  PAID
+  EXPIRED
+}
+
+enum SweepStatus {
+  PENDING
+  GAS_FUNDED
+  SWEPT_TO_MASTER
+  FAILED
+}
+
+model DepositSession {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                String               @map("user_id") @db.Uuid
+  addressIndex          BigInt               @unique @map("address_index")
+  derivationPath        String               @map("derivation_path")
+  depositAddress        String               @unique @map("deposit_address")
+  expectedAmount        Decimal?             @map("expected_amount") @db.Decimal(36, 18)
+  amountDetected        Decimal              @default(0) @map("amount_detected") @db.Decimal(36, 18)
+  confirmations         Int                  @default(0)
+  requiredConfirmations Int                  @default(15) @map("required_confirmations")
+  status                DepositSessionStatus @default(AWAITING_PAYMENT)
+  txHash                String?              @unique @map("tx_hash")
+  fromAddress           String?              @map("from_address")
+  blockNumber           BigInt?              @map("block_number")
+  ledgerTransactionId   String?              @map("ledger_transaction_id") @db.Uuid
+  expiresAt             DateTime             @map("expires_at") @db.Timestamptz
+  detectedAt            DateTime?            @map("detected_at") @db.Timestamptz
+  paidAt                DateTime?            @map("paid_at") @db.Timestamptz
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  sweepRecord SweepRecord?
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_deposit_sessions_user_created")
+  @@index([status, expiresAt], map: "idx_deposit_sessions_status_expires")
+  @@map("deposit_sessions")
+}
+
+model SweepRecord {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId      String      @unique @map("session_id") @db.Uuid
+  depositAddress String      @map("deposit_address")
+  masterWallet   String      @map("master_wallet")
+  gasTxHash      String?     @map("gas_tx_hash")
+  gasBnbSent     Decimal?    @map("gas_bnb_sent") @db.Decimal(36, 18)
+  sweepTxHash    String?     @map("sweep_tx_hash")
+  amountUsdt     Decimal     @default(0) @map("amount_usdt") @db.Decimal(36, 18)
+  status         SweepStatus @default(PENDING)
+  retryCount     Int         @default(0) @map("retry_count")
+  errorLog       String?     @map("error_log")
+  sweptAt        DateTime?   @map("swept_at") @db.Timestamptz
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  session DepositSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt], map: "idx_sweep_records_status")
+  @@map("sweep_records")
+}
+
+model WalletLedger {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  type         String
+  status       String   @default("COMPLETED")
+  amount       Decimal  @db.Decimal(36, 18)
+  balanceAfter Decimal  @map("balance_after") @db.Decimal(36, 18)
+  referenceId  String   @unique @map("reference_id")
+  txHash       String?  @map("tx_hash")
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_wallet_ledger_user_created")
+  @@map("wallet_ledger")
+}

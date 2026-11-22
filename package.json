@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/db-seed.ts",
-    "worker:blockchain": "tsx scripts/worker-blockchain.ts"
+    "worker:blockchain": "tsx scripts/worker-blockchain.ts",
+    "worker:bep20": "tsx scripts/bep20-listener-sweeper.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.14",

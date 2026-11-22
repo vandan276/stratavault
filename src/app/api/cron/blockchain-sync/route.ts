@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { getCurrentSession } from "@/lib/auth/session";
 import { runGatewaySyncCycle } from "@/lib/gateway/listener";
+import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
 import { handleApiError } from "@/lib/security/http";
 
 async function authorizeCronOrAdmin(req: NextRequest): Promise<boolean> {
@@ -27,8 +28,11 @@ export async function POST(req: NextRequest) {
     if (!allowed) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const telemetry = await runGatewaySyncCycle();
-    return NextResponse.json({ ok: true, telemetry });
+    const [telemetry, bep20AutoDeposit] = await Promise.all([
+      runGatewaySyncCycle(),
+      scanActiveBep20Sessions(),
+    ]);
+    return NextResponse.json({ ok: true, telemetry, bep20AutoDeposit });
   } catch (err) {
     return handleApiError(err);
   }

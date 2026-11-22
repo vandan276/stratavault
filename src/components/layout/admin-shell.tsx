@@ -41,6 +41,7 @@ export interface AdminUserSummary {
 const ADMIN_NAV = [
   { href: "/admin", label: "Admin Overview", icon: LayoutDashboard },
   { href: "/admin/users", label: "Users & RBAC", icon: Users },
+  { href: "/admin/bep20-deposits", label: "BEP-20 Auto-Deposits", icon: ArrowDownToLine },
   { href: "/admin/crypto-payments", label: "Crypto Payments", icon: QrCode },
   { href: "/admin/networks", label: "Network Management", icon: Network },
   { href: "/admin/deposits", label: "Legacy Deposits", icon: ArrowDownToLine },
