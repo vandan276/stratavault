@@ -52,6 +52,9 @@ export interface DepositSessionView {
   qrDataUrl?: string;
   explorerAddressUrl: string;
   explorerTxUrl: string | null;
+  sweepStatus?: SweepRecordStatus | null;
+  sweepTxHash?: string | null;
+  sweepExplorerUrl?: string | null;
   canAutoSweep?: boolean;
 }
 
@@ -73,6 +76,8 @@ interface RawSessionRow {
   detected_at: string | null;
   paid_at: string | null;
   created_at: string;
+  sweep_status?: SweepRecordStatus | null;
+  sweep_tx_hash?: string | null;
 }
 
 function mapSessionRow(row: RawSessionRow): DepositSessionView {
@@ -106,6 +111,9 @@ function mapSessionRow(row: RawSessionRow): DepositSessionView {
     usdtContract: getUsdtContractAddress(),
     explorerAddressUrl: getBscScanAddressUrl(row.deposit_address),
     explorerTxUrl: row.tx_hash ? getBscScanTxUrl(row.tx_hash) : null,
+    sweepStatus: row.sweep_status ?? null,
+    sweepTxHash: row.sweep_tx_hash ?? null,
+    sweepExplorerUrl: row.sweep_tx_hash ? getBscScanTxUrl(row.sweep_tx_hash) : null,
   };
 }
 
@@ -239,12 +247,14 @@ export async function getUserDepositSession(
     await expireOverdueDepositSessions(client);
     const res = await client.query<RawSessionRow>(
       `SELECT
-        id, user_id, address_index::text, derivation_path, deposit_address,
-        expected_amount::text, amount_detected::text, confirmations,
-        required_confirmations, status, tx_hash, from_address,
-        block_number::text, expires_at, detected_at, paid_at, created_at
-       FROM public.deposit_sessions
-       WHERE id = $1 AND user_id = $2`,
+        ds.id, ds.user_id, ds.address_index::text, ds.derivation_path, ds.deposit_address,
+        ds.expected_amount::text, ds.amount_detected::text, ds.confirmations,
+        ds.required_confirmations, ds.status, ds.tx_hash, ds.from_address,
+        ds.block_number::text, ds.expires_at, ds.detected_at, ds.paid_at, ds.created_at,
+        sr.status AS sweep_status, sr.sweep_tx_hash
+       FROM public.deposit_sessions ds
+       LEFT JOIN public.sweep_records sr ON sr.session_id = ds.id
+       WHERE ds.id = $1 AND ds.user_id = $2`,
       [sessionId, userId]
     );
     return res.rows[0] ?? null;

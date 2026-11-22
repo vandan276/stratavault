@@ -43,6 +43,9 @@ interface Bep20Session {
   qrDataUrl?: string;
   explorerAddressUrl: string;
   explorerTxUrl: string | null;
+  sweepStatus?: "PENDING" | "GAS_FUNDED" | "SWEPT_TO_MASTER" | "FAILED" | null;
+  sweepTxHash?: string | null;
+  sweepExplorerUrl?: string | null;
 }
 
 interface GatewayStatus {
@@ -72,9 +75,10 @@ export function Bep20AutoDepositPanel({
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [nextPollIn, setNextPollIn] = useState(10);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const sseRef = useRef<EventSource | null>(null);
+  const pollInFlightRef = useRef(false);
   const onPaidRef = useRef(onDepositPaid);
 
   useEffect(() => {
@@ -112,69 +116,98 @@ export function Bep20AutoDepositPanel({
     };
   }, [syncRemaining]);
 
-  // 1-second precision reverse countdown timer
+  const activeSessionId = session?.id ?? null;
+  const activeSessionStatus = session?.status ?? null;
+
+  const pollSessionOnce = useCallback(
+    async (sessionId: string, showSpinner = false) => {
+      if (pollInFlightRef.current) return;
+      pollInFlightRef.current = true;
+      if (showSpinner) setChecking(true);
+      try {
+        const res = await fetch(
+          `/api/v1/deposit/session/${encodeURIComponent(sessionId)}?scan=1`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as { session?: Bep20Session };
+        if (!data.session) return;
+        setSession((prev) => ({
+          ...data.session!,
+          qrDataUrl: data.session!.qrDataUrl || prev?.qrDataUrl,
+        }));
+        syncRemaining(data.session);
+        if (data.session.status === "PAID") {
+          onPaidRef.current?.();
+        }
+      } catch {
+        // Retry automatically on next 10s tick
+      } finally {
+        pollInFlightRef.current = false;
+        setNextPollIn(10);
+        if (showSpinner) setChecking(false);
+      }
+    },
+    [syncRemaining]
+  );
+
+  // 1-second precision reverse countdown timer + 10-second live BSC scan countdown
   useEffect(() => {
-    if (!session || session.status !== "AWAITING_PAYMENT") return;
+    if (!session || (session.status !== "AWAITING_PAYMENT" && session.status !== "DETECTED")) {
+      return;
+    }
 
     const timer = setInterval(() => {
-      const diff = Math.max(
-        0,
-        Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000)
-      );
-      setSecondsLeft(diff);
-      if (diff <= 0) {
-        setSession((prev) =>
-          prev && prev.status === "AWAITING_PAYMENT"
-            ? { ...prev, status: "EXPIRED", remainingSeconds: 0 }
-            : prev
+      setNextPollIn((prev) => (prev <= 1 ? 10 : prev - 1));
+
+      if (session.status === "AWAITING_PAYMENT") {
+        const diff = Math.max(
+          0,
+          Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000)
         );
+        setSecondsLeft(diff);
+        if (diff <= 0) {
+          // Run one final on-chain BSC check right at 00:00 before marking expired
+          void pollSessionOnce(session.id, false);
+        }
       }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [session]);
+  }, [session, pollSessionOnce]);
 
-  const activeSessionId = session?.id ?? null;
-  const activeSessionStatus = session?.status ?? null;
-
-  // Real-time Server-Sent Events (SSE) subscription while session is active or confirming
+  // Guaranteed every-10-seconds BSC live scan while session is active or confirming
+  // (never drops after 45s like serverless SSE; also checks immediately on tab focus)
   useEffect(() => {
     if (
       !activeSessionId ||
       (activeSessionStatus !== "AWAITING_PAYMENT" && activeSessionStatus !== "DETECTED")
     ) {
-      sseRef.current?.close();
-      sseRef.current = null;
       return;
     }
 
-    const es = new EventSource(
-      `/api/v1/deposit/session/${encodeURIComponent(activeSessionId)}/stream`
-    );
-    sseRef.current = es;
+    // Immediate first check on session open/resume, then strictly every 10 seconds
+    const initialTimer = setTimeout(() => {
+      void pollSessionOnce(activeSessionId, false);
+    }, 1500);
 
-    es.addEventListener("status", (evt) => {
-      try {
-        const parsed = JSON.parse((evt as MessageEvent).data) as { session: Bep20Session };
-        if (!parsed.session) return;
-        setSession((prev) => ({
-          ...parsed.session,
-          qrDataUrl: parsed.session.qrDataUrl || prev?.qrDataUrl,
-        }));
-        syncRemaining(parsed.session);
-        if (parsed.session.status === "PAID") {
-          onPaidRef.current?.();
-        }
-      } catch {
-        // ignore malformed chunk
+    const pollInterval = setInterval(() => {
+      void pollSessionOnce(activeSessionId, false);
+    }, 10_000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void pollSessionOnce(activeSessionId, false);
       }
-    });
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
-      es.close();
-      sseRef.current = null;
+      clearTimeout(initialTimer);
+      clearInterval(pollInterval);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [activeSessionId, activeSessionStatus, syncRemaining]);
+  }, [activeSessionId, activeSessionStatus, pollSessionOnce]);
 
   async function handleGenerateSession() {
     setError(null);
@@ -204,26 +237,8 @@ export function Bep20AutoDepositPanel({
 
   async function handleManualScan() {
     if (!session) return;
-    setChecking(true);
     setError(null);
-    try {
-      const res = await fetch(
-        `/api/v1/deposit/session/${encodeURIComponent(session.id)}?scan=1`
-      );
-      const data = await res.json();
-      if (res.ok && data.session) {
-        setSession((prev) => ({
-          ...data.session,
-          qrDataUrl: data.session.qrDataUrl || prev?.qrDataUrl,
-        }));
-        syncRemaining(data.session);
-        if (data.session.status === "PAID") {
-          onPaidRef.current?.();
-        }
-      }
-    } finally {
-      setChecking(false);
-    }
+    await pollSessionOnce(session.id, true);
   }
 
   async function copyAddress() {
@@ -375,24 +390,58 @@ export function Bep20AutoDepositPanel({
                 </div>
 
                 {session.status === "AWAITING_PAYMENT" && (
-                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-sm font-bold text-amber-600 dark:text-amber-300">
-                    <Clock className="h-4 w-4 animate-pulse" />
-                    Awaiting Payment
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-sm font-bold text-amber-600 dark:text-amber-300">
+                      <Clock className="h-4 w-4 animate-pulse" />
+                      Awaiting Payment
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                      <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                      {checking
+                        ? "Scanning BSC Mainnet now..."
+                        : `Auto-scanning BSC every 10s · Next check in ${nextPollIn}s`}
+                    </div>
                   </div>
                 )}
 
                 {session.status === "DETECTED" && (
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/30 bg-[#e6f8b5] px-3 py-1 text-sm font-semibold text-[#0d3116] dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Payment Detected — Confirming on BSC ({session.confirmations}/
-                    {session.requiredConfirmations} blocks)...
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/30 bg-[#e6f8b5] px-3 py-1 text-sm font-semibold text-[#0d3116] dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Payment Detected — Confirming on BSC ({session.confirmations}/
+                      {session.requiredConfirmations} blocks)...
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                      <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                      Auto-checking confirmations every 10s · Credits &amp; settles to Master Wallet automatically
+                    </div>
                   </div>
                 )}
 
                 {session.status === "PAID" && (
-                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-sm font-bold text-emerald-600 dark:text-emerald-300">
-                    <CheckCircle2 className="h-4 w-4" />
-                    Deposit Successful! Credited to Main E-Wallet
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-sm font-bold text-emerald-600 dark:text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Deposit Successful! Credited to Main E-Wallet
+                    </div>
+                    {session.sweepStatus === "SWEPT_TO_MASTER" && (
+                      <div className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                        Confirmed on BSC &amp; settled to Master Treasury
+                        {session.sweepExplorerUrl && (
+                          <>
+                            {" · "}
+                            <a
+                              href={session.sweepExplorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline"
+                            >
+                              View Settlement TX
+                            </a>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

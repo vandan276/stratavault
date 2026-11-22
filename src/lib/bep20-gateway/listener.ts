@@ -282,10 +282,14 @@ export async function scanActiveBep20Sessions(
       deposit_address: string;
       status: string;
       tx_hash: string | null;
+      from_address: string | null;
+      block_number: string | null;
+      amount_detected: string;
       required_confirmations: number;
       created_at: string;
     }>(
-      `SELECT id, deposit_address, status, tx_hash, required_confirmations, created_at
+      `SELECT id, deposit_address, status, tx_hash, from_address,
+              block_number::text, amount_detected::text, required_confirmations, created_at
        FROM public.deposit_sessions
        WHERE ${where}
        ORDER BY created_at DESC
@@ -311,92 +315,137 @@ export async function scanActiveBep20Sessions(
   );
   const detectedBySession = new Map<string, DetectedBep20Transfer>();
 
-  // 1. Primary scan via log-capable BSC RPC (`eth_getLogs` across recent ~4,500 blocks)
-  try {
-    await withBscProvider(
-      async (provider) => {
-        const latestBlock = await provider.getBlockNumber();
-        summary.latestBlock = latestBlock;
-        const fromBlock = Math.max(0, latestBlock - 4500);
-
-        const paddedTopics = sessions.map((s) =>
-          ethers.zeroPadValue(s.deposit_address.toLowerCase(), 32)
-        );
-
-        const logs = await provider.getLogs({
-          address: usdtContract,
-          fromBlock,
-          toBlock: latestBlock,
-          topics: [ERC20_TRANSFER_TOPIC, null, paddedTopics],
+  // 0. Ultra-fast path for sessions ALREADY detected on-chain (just refresh confirmation count via latestBlock)
+  const alreadyDetected = sessions.filter(
+    (s) => s.tx_hash && s.block_number && Number(s.amount_detected) > 0
+  );
+  if (alreadyDetected.length > 0) {
+    try {
+      const latestBlock = await withBscProvider(
+        (provider) => provider.getBlockNumber(),
+        { timeoutMs: 8_000 }
+      );
+      summary.latestBlock = latestBlock;
+      for (const s of alreadyDetected) {
+        const blk = Number(s.block_number);
+        detectedBySession.set(s.id, {
+          txHash: s.tx_hash!,
+          from: s.from_address || "0x0000000000000000000000000000000000000000",
+          to: s.deposit_address,
+          amountUsdt: s.amount_detected,
+          blockNumber: blk,
+          confirmations: Math.max(1, latestBlock - blk + 1),
         });
-
-        for (const log of logs) {
-          const parsed = iface.parseLog({
-            topics: log.topics as string[],
-            data: log.data,
-          });
-          if (!parsed) continue;
-          const from = ethers.getAddress(String(parsed.args[0]));
-          const to = ethers.getAddress(String(parsed.args[1]));
-          const valueWei = BigInt(parsed.args[2]);
-          if (valueWei <= BigInt(0)) continue;
-
-          const sess = addressToSession.get(to.toLowerCase());
-          if (!sess) continue;
-
-          const confirmations = Math.max(1, latestBlock - log.blockNumber + 1);
-          detectedBySession.set(sess.id, {
-            txHash: log.transactionHash,
-            from,
-            to,
-            amountUsdt: ethers.formatUnits(valueWei, BSC_USDT_DECIMALS),
-            blockNumber: log.blockNumber,
-            confirmations,
-          });
-        }
-      },
-      { preferLogCapable: true, timeoutMs: 20_000 }
-    );
-  } catch (err) {
-    summary.errors.push(
-      `RPC eth_getLogs scan warning: ${err instanceof Error ? err.message : String(err)}`
-    );
+      }
+    } catch (err) {
+      summary.errors.push(
+        `Block height check warning: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
   }
 
-  // 2. Bulletproof on-chain `usdt.balanceOf(depositAddress)` check for EVERY unmatched session.
-  //    Guarantees that even if a transfer occurred outside the 4,500-block window or an RPC dropped logs,
-  //    any real USDT sitting on a child HD address is ALWAYS discovered, credited, and swept!
-  const unmatchedSessions = sessions.filter((s) => !detectedBySession.has(s.id));
-  if (unmatchedSessions.length > 0) {
+  // 1. For targeted 10-second live user polling, check lightweight `usdt.balanceOf` FIRST (~120ms).
+  //    Only invoke `eth_getLogs` when USDT is actually present on the address, or during bulk admin scans!
+  const remainingAfterFast = sessions.filter((s) => !detectedBySession.has(s.id));
+
+  if (!targetSessionId && remainingAfterFast.length > 0) {
+    // Bulk scan: single log-capable RPC `eth_getLogs` across recent ~4,500 blocks
     try {
       await withBscProvider(
         async (provider) => {
           const latestBlock = summary.latestBlock ?? (await provider.getBlockNumber());
           summary.latestBlock = latestBlock;
+          const fromBlock = Math.max(0, latestBlock - 4500);
+
+          const paddedTopics = remainingAfterFast.map((s) =>
+            ethers.zeroPadValue(s.deposit_address.toLowerCase(), 32)
+          );
+
+          const logs = await provider.getLogs({
+            address: usdtContract,
+            fromBlock,
+            toBlock: latestBlock,
+            topics: [ERC20_TRANSFER_TOPIC, null, paddedTopics],
+          });
+
+          for (const log of logs) {
+            const parsed = iface.parseLog({
+              topics: log.topics as string[],
+              data: log.data,
+            });
+            if (!parsed) continue;
+            const from = ethers.getAddress(String(parsed.args[0]));
+            const to = ethers.getAddress(String(parsed.args[1]));
+            const valueWei = BigInt(parsed.args[2]);
+            if (valueWei <= BigInt(0)) continue;
+
+            const sess = addressToSession.get(to.toLowerCase());
+            if (!sess) continue;
+
+            const confirmations = Math.max(1, latestBlock - log.blockNumber + 1);
+            detectedBySession.set(sess.id, {
+              txHash: log.transactionHash,
+              from,
+              to,
+              amountUsdt: ethers.formatUnits(valueWei, BSC_USDT_DECIMALS),
+              blockNumber: log.blockNumber,
+              confirmations,
+            });
+          }
+        },
+        { preferLogCapable: true, timeoutMs: 20_000 }
+      );
+    } catch (err) {
+      summary.errors.push(
+        `RPC eth_getLogs scan warning: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
+
+  // 2. Fast & bulletproof on-chain `usdt.balanceOf(depositAddress)` check for EVERY unmatched session.
+  //    In live 10-second polling, empty addresses exit in ~120ms; funded addresses immediately fetch
+  //    their exact Transfer TX log (starting with a fast 500-block window) and settle/sweep!
+  const unmatchedSessions = sessions.filter((s) => !detectedBySession.has(s.id));
+  if (unmatchedSessions.length > 0) {
+    try {
+      await withBscProvider(
+        async (provider) => {
           const usdt = new ethers.Contract(usdtContract, ERC20_USDT_ABI, provider);
           const balanceOfFn = usdt.getFunction("balanceOf");
 
-          const checks = await Promise.all(
-            unmatchedSessions.map(async (sess) => {
-              try {
-                const bal: bigint = await balanceOfFn(sess.deposit_address);
-                return { sess, bal };
-              } catch {
-                return { sess, bal: BigInt(0) };
-              }
-            })
-          );
+          const [latestBlock, checks] = await Promise.all([
+            summary.latestBlock !== null
+              ? Promise.resolve(summary.latestBlock)
+              : provider.getBlockNumber(),
+            Promise.all(
+              unmatchedSessions.map(async (sess) => {
+                try {
+                  const bal: bigint = await balanceOfFn(sess.deposit_address);
+                  return { sess, bal };
+                } catch {
+                  return { sess, bal: BigInt(0) };
+                }
+              })
+            ),
+          ]);
+          summary.latestBlock = latestBlock;
 
           for (const { sess, bal } of checks) {
             if (bal <= BigInt(0)) continue;
 
-            // Found real USDT on-chain! Recover exact TX hash by scanning deeper chunks (up to 50k blocks)
+            // Real USDT detected on-chain! Fast narrow 500-block lookup first, then wider 5k chunks
             let recovered: DetectedBep20Transfer | null = null;
             const toTopic = ethers.zeroPadValue(sess.deposit_address.toLowerCase(), 32);
-
-            for (let offset = 0; offset < 50_000; offset += 5_000) {
+            const searchWindows: Array<[number, number]> = [
+              [Math.max(0, latestBlock - 500), latestBlock],
+            ];
+            for (let offset = 500; offset < 50_000; offset += 5_000) {
               const toBlk = Math.max(0, latestBlock - offset);
               const fromBlk = Math.max(0, toBlk - 4_999);
+              searchWindows.push([fromBlk, toBlk]);
+            }
+
+            for (const [fromBlk, toBlk] of searchWindows) {
               try {
                 const logs = await provider.getLogs({
                   address: usdtContract,
@@ -427,7 +476,7 @@ export async function scanActiveBep20Sessions(
                   }
                 }
               } catch {
-                // This provider rejected deeper getLogs; fall through to BscScan / balance recovery
+                // This provider rejected getLogs; fall through to BscScan / balance recovery
                 break;
               }
             }
