@@ -5,6 +5,7 @@ import { recordAuditLog } from "@/lib/audit/logger";
 import {
   BSC_USDT_DECIMALS,
   ERC20_USDT_ABI,
+  getBscScanTxUrl,
   getMasterSweepWalletAddress,
   getUsdtContractAddress,
   withBscProvider,
@@ -342,4 +343,166 @@ export async function processPendingSweeps(limit = 10): Promise<SweepExecutionRe
     results.push(await sweepSessionToMaster(sessionId));
   }
   return results;
+}
+
+export interface BnbReclaimResult {
+  sessionId: string;
+  depositAddress: string;
+  masterWallet: string;
+  status: "RECLAIMED" | "NO_RECLAIMABLE_BNB" | "FAILED";
+  bnbBalanceBefore: string;
+  amountReclaimedBnb?: string;
+  txHash?: string;
+  explorerTxUrl?: string;
+  error?: string;
+}
+
+/**
+ * Reclaims 100% of leftover/deposited native BNB from a unique BIP-44 deposit address
+ * (`balance - exact 21,000 gas fee`) directly to `MASTER_SWEEP_WALLET_ADDRESS`.
+ */
+export async function reclaimBnbToMaster(
+  sessionId: string,
+  adminUserId?: string
+): Promise<BnbReclaimResult> {
+  const targetMaster = getMasterSweepWalletAddress();
+  if (!targetMaster) {
+    return {
+      sessionId,
+      depositAddress: "",
+      masterWallet: "",
+      status: "FAILED",
+      bnbBalanceBefore: "0",
+      error: "MASTER_SWEEP_WALLET_ADDRESS is not configured.",
+    };
+  }
+
+  const sess = await withSystemContext(async (client) => {
+    const res = await client.query<{
+      id: string;
+      address_index: string;
+      deposit_address: string;
+    }>(
+      `SELECT id, address_index::text, deposit_address
+       FROM public.deposit_sessions
+       WHERE id = $1`,
+      [sessionId]
+    );
+    return res.rows[0] ?? null;
+  });
+
+  if (!sess) {
+    return {
+      sessionId,
+      depositAddress: "",
+      masterWallet: targetMaster,
+      status: "FAILED",
+      bnbBalanceBefore: "0",
+      error: "Deposit session not found.",
+    };
+  }
+
+  try {
+    const outcome = await withBscProvider(
+      async (provider) => {
+        const childSigner = deriveBep20SweepSigner(Number(sess.address_index), provider);
+        if (childSigner.address.toLowerCase() !== sess.deposit_address.toLowerCase()) {
+          throw new Error(
+            `Derived child address mismatch for index ${sess.address_index}.`
+          );
+        }
+
+        const balanceWei = await provider.getBalance(childSigner.address);
+        const balanceBnb = ethers.formatEther(balanceWei);
+
+        const feeData = await provider.getFeeData();
+        const rawGasPrice = feeData.gasPrice ?? ethers.parseUnits("1", "gwei");
+        const minBscGasPrice = ethers.parseUnits("0.1", "gwei");
+        const baseGasPrice = rawGasPrice > minBscGasPrice ? rawGasPrice : minBscGasPrice;
+        const gasPrice = (baseGasPrice * BigInt(115)) / BigInt(100);
+        const gasLimit = BigInt(21_000);
+        const gasFeeWei = gasLimit * gasPrice;
+
+        if (balanceWei <= gasFeeWei) {
+          return {
+            status: "NO_RECLAIMABLE_BNB" as const,
+            bnbBalanceBefore: balanceBnb,
+            error: `Address holds ${balanceBnb} BNB, which is not enough to cover the ~${ethers.formatEther(gasFeeWei)} BNB transfer gas fee.`,
+          };
+        }
+
+        const sendValueWei = balanceWei - gasFeeWei;
+        const tx = await childSigner.sendTransaction({
+          to: targetMaster,
+          value: sendValueWei,
+          gasLimit,
+          gasPrice,
+        });
+
+        const receipt = await tx.wait(1);
+        if (!receipt || receipt.status !== 1) {
+          throw new Error(`BNB reclaim transaction reverted (${tx.hash}).`);
+        }
+
+        return {
+          status: "RECLAIMED" as const,
+          bnbBalanceBefore: balanceBnb,
+          amountReclaimedBnb: ethers.formatEther(sendValueWei),
+          txHash: tx.hash,
+          explorerTxUrl: getBscScanTxUrl(tx.hash),
+        };
+      },
+      { timeoutMs: 45_000 }
+    );
+
+    if (outcome.status === "RECLAIMED") {
+      await withSystemContext(async (client) => {
+        await client.query(
+          `UPDATE public.deposit_sessions
+           SET bnb_reclaim_tx_hash = $2,
+               bnb_reclaimed_amount = COALESCE(bnb_reclaimed_amount, 0) + $3::numeric,
+               bnb_reclaimed_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $1`,
+          [sess.id, outcome.txHash, outcome.amountReclaimedBnb]
+        );
+
+        await recordAuditLog(client, {
+          actorUserId: adminUserId ?? null,
+          actorRole: adminUserId ? "super_admin" : "system",
+          eventType: "bep20_gateway.bnb_reclaimed_to_master",
+          resourceType: "deposit_session",
+          resourceId: sess.id,
+          details: {
+            depositAddress: sess.deposit_address,
+            masterWallet: targetMaster,
+            bnbBalanceBefore: outcome.bnbBalanceBefore,
+            amountReclaimedBnb: outcome.amountReclaimedBnb,
+            txHash: outcome.txHash,
+          },
+        });
+      });
+    }
+
+    return {
+      sessionId: sess.id,
+      depositAddress: sess.deposit_address,
+      masterWallet: targetMaster,
+      ...outcome,
+    };
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const message = rawMsg
+      .replace(/value="[^"]*"/g, 'value="[REDACTED]"')
+      .replace(/0x[0-9a-fA-F]{64}/g, "[REDACTED_KEY]")
+      .slice(0, 500);
+    return {
+      sessionId: sess.id,
+      depositAddress: sess.deposit_address,
+      masterWallet: targetMaster,
+      status: "FAILED",
+      bnbBalanceBefore: "0",
+      error: message,
+    };
+  }
 }

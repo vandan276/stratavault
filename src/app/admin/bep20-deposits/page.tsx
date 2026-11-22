@@ -52,6 +52,10 @@ interface AdminDepositRow {
   paidAt: string | null;
   explorerTxUrl: string | null;
   explorerAddressUrl: string;
+  bnbReclaimTxHash: string | null;
+  bnbReclaimExplorerUrl: string | null;
+  bnbReclaimedAmount: string;
+  bnbReclaimedAt: string | null;
   sweep: {
     id: string;
     status: "PENDING" | "GAS_FUNDED" | "SWEPT_TO_MASTER" | "FAILED";
@@ -90,6 +94,7 @@ export default function AdminBep20DepositsPage() {
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [reclaimingId, setReclaimingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -225,6 +230,33 @@ export default function AdminBep20DepositsPage() {
       await loadSuite();
     } finally {
       setRetryingId(null);
+    }
+  }
+
+  async function reclaimBnb(sessionId: string) {
+    setReclaimingId(sessionId);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(
+        `/api/v1/admin/deposits/${encodeURIComponent(sessionId)}/reclaim-bnb`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "BNB reclaim failed.");
+      } else if (data.result?.status === "RECLAIMED") {
+        setNotice(
+          `Reclaimed ${Number(data.result.amountReclaimedBnb).toFixed(6)} BNB to Master Wallet (${truncateMiddle(data.result.masterWallet, 8, 6)}) · TX: ${truncateMiddle(data.result.txHash, 8, 6)}`
+        );
+      } else if (data.result?.status === "NO_RECLAIMABLE_BNB") {
+        setError(data.result.error || "No reclaimable BNB on this deposit address.");
+      } else {
+        setError(`BNB reclaim failed: ${data.result?.error || "Unknown error"}`);
+      }
+      await loadSuite();
+    } finally {
+      setReclaimingId(null);
     }
   }
 
@@ -548,6 +580,33 @@ export default function AdminBep20DepositsPage() {
                                 {r.sweep.errorLog}
                               </div>
                             )}
+                            {r.bnbReclaimTxHash && r.bnbReclaimExplorerUrl && (
+                              <div className="text-[11px]">
+                                BNB Reclaimed ({Number(r.bnbReclaimedAmount).toFixed(5)}):{" "}
+                                <a
+                                  href={r.bnbReclaimExplorerUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-0.5 font-mono-tabular text-blue-600 hover:underline dark:text-blue-400"
+                                >
+                                  {truncateMiddle(r.bnbReclaimTxHash, 6, 4)}
+                                  <ArrowUpRight className="h-3 w-3" />
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        ) : r.bnbReclaimTxHash && r.bnbReclaimExplorerUrl ? (
+                          <div className="text-[11px]">
+                            BNB Reclaimed ({Number(r.bnbReclaimedAmount).toFixed(5)}):{" "}
+                            <a
+                              href={r.bnbReclaimExplorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-0.5 font-mono-tabular text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                              {truncateMiddle(r.bnbReclaimTxHash, 6, 4)}
+                              <ArrowUpRight className="h-3 w-3" />
+                            </a>
                           </div>
                         ) : (
                           <span className="text-muted">—</span>
@@ -556,38 +615,54 @@ export default function AdminBep20DepositsPage() {
 
                       {/* Action */}
                       <TableCell className="align-top text-right">
-                        {r.status !== "PAID" ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={retryingId === r.sessionId}
-                            onClick={() => void settleSession(r.sessionId)}
-                          >
-                            <RotateCw
-                              className={`h-3.5 w-3.5 ${
-                                retryingId === r.sessionId ? "animate-spin" : ""
-                              }`}
-                            />
-                            Check &amp; Settle
-                          </Button>
-                        ) : (
-                          r.sweep &&
-                          r.sweep.status !== "SWEPT_TO_MASTER" && (
+                        <div className="flex flex-col items-end gap-1.5">
+                          {r.status !== "PAID" ? (
                             <Button
                               size="sm"
                               variant="outline"
-                              disabled={retryingId === r.sessionId}
-                              onClick={() => void retrySweep(r.sessionId)}
+                              disabled={retryingId === r.sessionId || reclaimingId === r.sessionId}
+                              onClick={() => void settleSession(r.sessionId)}
                             >
                               <RotateCw
                                 className={`h-3.5 w-3.5 ${
                                   retryingId === r.sessionId ? "animate-spin" : ""
                                 }`}
                               />
-                              Sweep
+                              Check &amp; Settle
                             </Button>
-                          )
-                        )}
+                          ) : (
+                            r.sweep &&
+                            r.sweep.status !== "SWEPT_TO_MASTER" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={retryingId === r.sessionId || reclaimingId === r.sessionId}
+                                onClick={() => void retrySweep(r.sessionId)}
+                              >
+                                <RotateCw
+                                  className={`h-3.5 w-3.5 ${
+                                    retryingId === r.sessionId ? "animate-spin" : ""
+                                  }`}
+                                />
+                                Sweep USDT
+                              </Button>
+                            )
+                          )}
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={reclaimingId === r.sessionId || retryingId === r.sessionId}
+                            onClick={() => void reclaimBnb(r.sessionId)}
+                            title="Transfer all remaining BNB from this unique HD deposit address to the Master Wallet"
+                          >
+                            <Coins
+                              className={`h-3.5 w-3.5 text-amber-600 dark:text-amber-400 ${
+                                reclaimingId === r.sessionId ? "animate-spin" : ""
+                              }`}
+                            />
+                            {reclaimingId === r.sessionId ? "Sending BNB..." : "Reclaim BNB"}
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

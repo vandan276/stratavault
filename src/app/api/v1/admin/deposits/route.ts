@@ -4,7 +4,7 @@ import { requireAnyAdminRole } from "@/lib/auth/session";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 import { getAdminBep20DepositSuite } from "@/lib/bep20-gateway/sessions";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
-import { sweepSessionToMaster } from "@/lib/bep20-gateway/sweeper";
+import { reclaimBnbToMaster, sweepSessionToMaster } from "@/lib/bep20-gateway/sweeper";
 
 export const maxDuration = 60;
 
@@ -12,6 +12,7 @@ const adminActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("scan_and_sweep") }),
   z.object({ action: z.literal("settle_session"), sessionId: z.string().uuid() }),
   z.object({ action: z.literal("retry_sweep"), sessionId: z.string().uuid() }),
+  z.object({ action: z.literal("reclaim_bnb"), sessionId: z.string().uuid() }),
 ]);
 
 export async function GET(req: NextRequest) {
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked;
 
   try {
-    await requireAnyAdminRole(["super_admin", "finance_admin"]);
+    const admin = await requireAnyAdminRole(["super_admin", "finance_admin"]);
     const body = await req.json();
     const parsed = adminActionSchema.parse(body);
 
@@ -66,6 +67,11 @@ export async function POST(req: NextRequest) {
     if (parsed.action === "settle_session") {
       const scanSummary = await scanActiveBep20Sessions(parsed.sessionId);
       return NextResponse.json({ ok: true, scanSummary });
+    }
+
+    if (parsed.action === "reclaim_bnb") {
+      const reclaimResult = await reclaimBnbToMaster(parsed.sessionId, admin.userId);
+      return NextResponse.json({ ok: true, reclaimResult });
     }
 
     const sweepResult = await sweepSessionToMaster(parsed.sessionId);

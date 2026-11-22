@@ -361,6 +361,10 @@ export interface AdminBep20DepositRow {
   paidAt: string | null;
   explorerTxUrl: string | null;
   explorerAddressUrl: string;
+  bnbReclaimTxHash: string | null;
+  bnbReclaimExplorerUrl: string | null;
+  bnbReclaimedAmount: string;
+  bnbReclaimedAt: string | null;
   sweep: {
     id: string;
     status: SweepRecordStatus;
@@ -456,6 +460,9 @@ export async function getAdminBep20DepositSuite(filters?: {
       expires_at: string;
       detected_at: string | null;
       paid_at: string | null;
+      bnb_reclaim_tx_hash: string | null;
+      bnb_reclaimed_amount: string;
+      bnb_reclaimed_at: string | null;
       sweep_id: string | null;
       sweep_status: SweepRecordStatus | null;
       master_wallet: string | null;
@@ -488,6 +495,9 @@ export async function getAdminBep20DepositSuite(filters?: {
         ds.expires_at,
         ds.detected_at,
         ds.paid_at,
+        ds.bnb_reclaim_tx_hash,
+        COALESCE(ds.bnb_reclaimed_amount, 0)::text AS bnb_reclaimed_amount,
+        ds.bnb_reclaimed_at,
         sr.id AS sweep_id,
         sr.status AS sweep_status,
         sr.master_wallet,
@@ -532,6 +542,10 @@ export async function getAdminBep20DepositSuite(filters?: {
       paidAt: r.paid_at ? new Date(r.paid_at).toISOString() : null,
       explorerTxUrl: r.tx_hash ? getBscScanTxUrl(r.tx_hash) : null,
       explorerAddressUrl: getBscScanAddressUrl(r.deposit_address),
+      bnbReclaimTxHash: r.bnb_reclaim_tx_hash,
+      bnbReclaimExplorerUrl: r.bnb_reclaim_tx_hash ? getBscScanTxUrl(r.bnb_reclaim_tx_hash) : null,
+      bnbReclaimedAmount: r.bnb_reclaimed_amount || "0",
+      bnbReclaimedAt: r.bnb_reclaimed_at ? new Date(r.bnb_reclaimed_at).toISOString() : null,
       sweep: r.sweep_id
         ? {
             id: r.sweep_id,
