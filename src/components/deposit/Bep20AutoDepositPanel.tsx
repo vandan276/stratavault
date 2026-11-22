@@ -66,7 +66,7 @@ export function Bep20AutoDepositPanel({
 }: {
   onDepositPaid?: () => void;
 }) {
-  const [expectedAmount, setExpectedAmount] = useState("100");
+  const [expectedAmount, setExpectedAmount] = useState("10");
   const [session, setSession] = useState<Bep20Session | null>(null);
   const [gateway, setGateway] = useState<GatewayStatus | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -334,7 +334,7 @@ export function Bep20AutoDepositPanel({
                   step="any"
                   value={expectedAmount}
                   onChange={(e) => setExpectedAmount(e.target.value)}
-                  placeholder="e.g. 100.00"
+                  placeholder="e.g. 10.00"
                 />
               </div>
               <Button
