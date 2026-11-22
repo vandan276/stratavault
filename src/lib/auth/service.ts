@@ -14,6 +14,7 @@ import {
 import { generateTotpEnrollment, verifyTotpCode } from "@/lib/auth/totp";
 import { createSessionRecord } from "@/lib/auth/session";
 import { recordAuditLog } from "@/lib/audit/logger";
+import { sendWelcomeCredentialsEmail } from "@/lib/notifications/email";
 import { dispatchNotification } from "@/lib/notifications/service";
 import {
   maintainClosureOnRegistration,
@@ -242,6 +243,7 @@ export async function registerUser(
       fallbackMessage:
         "Your Royalty 7 account is active and ready to use. Sign in to deposit USDT, invest, and share your referral link.",
       metadata: {},
+      sendEmailIfConfigured: false,
     });
 
     await recordAuditLog(client, {
@@ -271,7 +273,24 @@ export async function registerUser(
   if (!outcome.ok) {
     throw outcome.error;
   }
-  return outcome.data;
+
+  // Send branded welcome email with Login ID, Password & Referral Code outside DB transaction
+  // (never persisted in DB notifications or audit logs; failures never block account creation).
+  const appBaseUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const welcomeEmailStatus = await sendWelcomeCredentialsEmail({
+    to: outcome.data.email,
+    fullName: input.fullName,
+    email: outcome.data.email,
+    password: input.password,
+    referralCode: outcome.data.referralCode,
+    referralUrl: outcome.data.referralUrl,
+    loginUrl: `${appBaseUrl}/login`,
+  });
+
+  return {
+    ...outcome.data,
+    welcomeEmailStatus,
+  };
 }
 
 export async function verifyEmailToken(rawToken: string) {

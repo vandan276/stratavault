@@ -51,6 +51,7 @@ function RegisterFormContent() {
     email: string;
     referralCode: string;
     referralUrl: string;
+    welcomeEmailStatus?: "sent" | "skipped" | "failed";
   } | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -136,6 +137,9 @@ function RegisterFormContent() {
                   <p>
                     Registered <span className="font-semibold">{created.email}</span>. Your account
                     is active immediately — no verification required.
+                    {created.welcomeEmailStatus === "sent" && (
+                      <> We&apos;ve emailed your Login ID, Password, and Referral Code to your inbox.</>
+                    )}
                   </p>
                   <div className="rounded-lg border border-hairline bg-surface p-3 font-mono-tabular text-xs text-heading space-y-1">
                     <p>User ID: {created.userId}</p>

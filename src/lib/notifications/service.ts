@@ -1,6 +1,5 @@
 import type { PoolClient } from "pg";
-import nodemailer from "nodemailer";
-import { getEnv } from "@/lib/env";
+import { sendTransactionalEmail } from "@/lib/notifications/email";
 
 export type NotificationCategory =
   | "auth"
@@ -26,35 +25,6 @@ export interface DispatchNotificationInput {
 
 function renderTemplate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
-}
-
-async function sendSmtpEmail(to: string, subject: string, text: string): Promise<"sent" | "skipped" | "failed"> {
-  const env = getEnv();
-  if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
-    return "skipped";
-  }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_PORT === 465,
-      auth: {
-        user: env.SMTP_USER,
-        pass: env.SMTP_PASS,
-      },
-    });
-    await transporter.sendMail({
-      from: env.SMTP_FROM,
-      to,
-      subject,
-      text,
-    });
-    return "sent";
-  } catch (err) {
-    console.error("[notifications] SMTP delivery failed:", err);
-    return "failed";
-  }
 }
 
 export async function dispatchNotification(
@@ -104,7 +74,11 @@ export async function dispatchNotification(
         prefs[`email_${input.category}s`] !== false;
 
       if (shouldEmail) {
-        const result = await sendSmtpEmail(userRow.email, title, message);
+        const result = await sendTransactionalEmail({
+          to: userRow.email,
+          subject: title,
+          text: message,
+        });
         emailStatus = result;
         if (result === "sent") {
           emailSentAt = new Date();
