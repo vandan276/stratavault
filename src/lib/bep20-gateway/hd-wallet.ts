@@ -86,17 +86,56 @@ export function deriveBep20SweepSigner(
 
 /**
  * Instantiates the dedicated micro-BNB hot gas wallet strictly inside the sweep worker.
+ * Accepts either a standard 64-hex-char private key (`0x...`) OR a 12/24-word BIP-39
+ * mnemonic phrase (derives standard `m/44'/60'/0'/0/0` account). Never leaks key material in errors.
  */
-export function getHotGasWalletSigner(provider: ethers.Provider): ethers.Wallet {
+export function getHotGasWalletSigner(
+  provider: ethers.Provider
+): ethers.Wallet | HDNodeWallet {
   const env = getEnv();
-  const rawKey = env.HOT_GAS_WALLET_PRIVATE_KEY?.trim();
-  if (!rawKey) {
+  const raw = env.HOT_GAS_WALLET_PRIVATE_KEY?.trim().replace(/^["']|["']$/g, "");
+  if (!raw) {
     throw new AppError(
       "HOT_GAS_WALLET_PRIVATE_KEY is required to fund BNB gas for BEP-20 auto-sweeps.",
       503,
       "HOT_GAS_WALLET_UNCONFIGURED"
     );
   }
-  const normalized = rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`;
-  return new ethers.Wallet(normalized, provider);
+
+  // Support 12/24-word BIP-39 recovery phrase (derives default account m/44'/60'/0'/0/0)
+  const normalizedWords = raw.replace(/\s+/g, " ");
+  if (normalizedWords.includes(" ")) {
+    if (!Mnemonic.isValidMnemonic(normalizedWords)) {
+      throw new AppError(
+        "HOT_GAS_WALLET_PRIVATE_KEY appears to be a mnemonic phrase but failed BIP-39 checksum validation.",
+        500,
+        "INVALID_HOT_GAS_KEY"
+      );
+    }
+    return HDNodeWallet.fromPhrase(
+      normalizedWords,
+      undefined,
+      `${BIP44_ETH_BSC_BASE_PATH}/0`
+    ).connect(provider);
+  }
+
+  // Standard 32-byte hex private key
+  const hexKey = raw.startsWith("0x") || raw.startsWith("0X") ? raw : `0x${raw}`;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(hexKey)) {
+    throw new AppError(
+      "Invalid HOT_GAS_WALLET_PRIVATE_KEY format. Provide a 64-character hex private key or a valid 12/24-word BIP-39 phrase.",
+      500,
+      "INVALID_HOT_GAS_KEY"
+    );
+  }
+
+  try {
+    return new ethers.Wallet(hexKey, provider);
+  } catch {
+    throw new AppError(
+      "Unable to initialize hot gas wallet signer from HOT_GAS_WALLET_PRIVATE_KEY.",
+      500,
+      "INVALID_HOT_GAS_KEY"
+    );
+  }
 }

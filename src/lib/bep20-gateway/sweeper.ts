@@ -286,7 +286,11 @@ export async function sweepSessionToMaster(
       amountUsdt: result.amountUsdt,
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const message = rawMsg
+      .replace(/value="[^"]*"/g, 'value="[REDACTED]"')
+      .replace(/0x[0-9a-fA-F]{64}/g, "[REDACTED_KEY]")
+      .slice(0, 600);
     await markSweepFailed(job.sweep_id, message, gasTxHash, gasBnbSentStr);
     return {
       sessionId,
