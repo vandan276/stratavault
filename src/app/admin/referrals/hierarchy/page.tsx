@@ -565,8 +565,8 @@ export default function AdminCompleteHierarchyPage() {
         <div
           className={`group flex flex-col gap-2 rounded-xl border px-3 py-2.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
             selectedUserId === node.userId
-              ? "border-blue-600 bg-blue-50/70 dark:border-amber-400 dark:bg-blue-950/35"
-              : "border-slate-200/90 bg-white hover:border-blue-300 hover:bg-slate-50/70 dark:border-hairline dark:bg-surface dark:hover:bg-subtle/60"
+              ? "border-[#166534] bg-[#edf7d6]/70 dark:border-[#b8f22c] dark:bg-[#16260f]"
+              : "border-slate-200/90 bg-white hover:border-[#166534]/35 hover:bg-subtle/60 dark:border-hairline dark:bg-surface dark:hover:bg-subtle/60"
           }`}
           style={{ marginLeft: `${Math.min(visualDepth, 8) * 20}px` }}
         >
@@ -581,7 +581,7 @@ export default function AdminCompleteHierarchyPage() {
               disabled={!node.hasChildren}
               className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs transition-colors ${
                 node.hasChildren
-                  ? "cursor-pointer border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300"
+                  ? "cursor-pointer border-[#166534]/25 bg-[#e6f8b5]/80 text-[#0d3116] hover:bg-[#d9f786] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]"
                   : "cursor-default border-transparent text-slate-300 dark:text-slate-700"
               }`}
               aria-label={isExpanded ? "Collapse branch" : "Expand branch"}
@@ -603,13 +603,13 @@ export default function AdminCompleteHierarchyPage() {
               {/* Ancestor Path Breadcrumb when Searching */}
               {node.ancestorPath && node.ancestorPath.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted">
-                  <span className="font-semibold uppercase text-blue-700 dark:text-blue-400">Path:</span>
+                  <span className="font-semibold uppercase text-[#166534] dark:text-[#b8f22c]">Path:</span>
                   {node.ancestorPath.map((anc) => (
                     <span key={anc.userId} className="inline-flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => void openUserDetail(anc.userId)}
-                        className="cursor-pointer font-mono-tabular hover:text-blue-700 hover:underline"
+                        className="cursor-pointer font-mono-tabular hover:text-[#166534] dark:hover:text-[#b8f22c] hover:underline"
                       >
                         {anc.memberId} ({anc.fullName})
                       </button>
@@ -630,7 +630,7 @@ export default function AdminCompleteHierarchyPage() {
                 <button
                   type="button"
                   onClick={() => void openUserDetail(node.userId)}
-                  className="cursor-pointer text-left text-sm font-bold text-blue-950 hover:text-blue-700 hover:underline dark:text-heading dark:hover:text-amber-300"
+                  className="cursor-pointer text-left text-sm font-bold text-heading hover:text-[#166534] hover:underline dark:hover:text-[#b8f22c]"
                 >
                   {node.fullName}
                 </button>
@@ -674,7 +674,7 @@ export default function AdminCompleteHierarchyPage() {
               </span>
               <span className="text-slate-300">|</span>
               <span>
-                Activity: <strong className="font-mono-tabular text-blue-700 dark:text-blue-300">{node.eligibleActivityCount}</strong>
+                Activity: <strong className="font-mono-tabular text-[#166534] dark:text-[#b8f22c]">{node.eligibleActivityCount}</strong>
               </span>
               <span className="text-slate-300">|</span>
               <span>
@@ -701,7 +701,7 @@ export default function AdminCompleteHierarchyPage() {
             <Button
               size="sm"
               variant="outline"
-              className="h-7 border-blue-200 text-[11px] text-blue-800 hover:bg-blue-50 dark:border-blue-500/40 dark:text-blue-300"
+              className="h-7 border-hairline text-[11px] text-[#166534] hover:bg-subtle dark:border-[#b8f22c]/30 dark:text-[#b8f22c]"
               onClick={() => void openUserDetail(node.userId)}
             >
               Inspect
@@ -711,7 +711,7 @@ export default function AdminCompleteHierarchyPage() {
 
         {/* Lazy-Loaded Children Subtree */}
         {isExpanded && branch && (
-          <div className="mt-1.5 space-y-1.5 border-l-2 border-blue-200/80 pl-2 dark:border-blue-500/30">
+          <div className="mt-1.5 space-y-1.5 border-l-2 border-[#166534]/25 pl-2 dark:border-[#b8f22c]/30">
             {branch.nodes.map((child) => renderTreeNode(child, visualDepth + 1))}
             {branch.hasMore && (
               <div style={{ marginLeft: `${Math.min(visualDepth + 1, 8) * 20}px` }}>
@@ -737,7 +737,7 @@ export default function AdminCompleteHierarchyPage() {
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/20 bg-[#e6f8b5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0d3116] dark:border-[#b8f22c]/25 dark:bg-[#b8f22c]/12 dark:text-[#ccf852]">
             <FolderTree className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             Referral Management → Complete Hierarchy
           </div>
@@ -765,7 +765,7 @@ export default function AdminCompleteHierarchyPage() {
               </Button>
               <Button
                 size="sm"
-                className="bg-blue-700 text-white hover:bg-blue-800 dark:bg-amber-400 dark:text-slate-950"
+                className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
                 asChild
               >
                 <a href={exportUrl("xlsx")}>
@@ -793,9 +793,9 @@ export default function AdminCompleteHierarchyPage() {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {[
-              { label: "Root Users", val: analytics.totalRootUsers, cls: "text-blue-800 dark:text-blue-300" },
+              { label: "Root Users", val: analytics.totalRootUsers, cls: "text-[#166534] dark:text-[#b8f22c]" },
               { label: "Total Network", val: analytics.totalNetworkMembers, cls: "text-heading" },
-              { label: "Direct Referrals", val: analytics.totalDirectReferrals, cls: "text-indigo-700 dark:text-indigo-300" },
+              { label: "Direct Referrals", val: analytics.totalDirectReferrals, cls: "text-emerald-700 dark:text-emerald-400" },
               { label: "Qualified", val: analytics.qualifiedUsers, cls: "text-emerald-700 dark:text-emerald-400" },
               { label: "Partially Qualified", val: analytics.partiallyQualifiedUsers, cls: "text-amber-700 dark:text-amber-300" },
               { label: "Unqualified", val: analytics.unqualifiedUsers, cls: "text-slate-700 dark:text-slate-300" },
@@ -817,7 +817,7 @@ export default function AdminCompleteHierarchyPage() {
           {/* Members & Eligible Activity by Level Strip */}
           <Card className="bg-white dark:bg-surface">
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold text-blue-950 dark:text-heading">
+              <CardTitle className="text-sm font-bold text-heading">
                 Network Depth &amp; Eligible Activity Distribution (Levels 1–7 &amp; 8+)
               </CardTitle>
             </CardHeader>
@@ -828,7 +828,7 @@ export default function AdminCompleteHierarchyPage() {
                     key={lvl.level}
                     className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-center dark:border-hairline dark:bg-subtle/60"
                   >
-                    <p className="text-[11px] font-bold text-blue-800 dark:text-amber-300">
+                    <p className="text-[11px] font-bold text-[#166534] dark:text-[#b8f22c]">
                       {lvl.label}
                     </p>
                     <p className="font-mono-tabular mt-1 text-lg font-bold text-heading">
@@ -849,11 +849,11 @@ export default function AdminCompleteHierarchyPage() {
       )}
 
       {/* Search & 7-Filter Toolbar */}
-      <Card className="border-blue-200/80 bg-white dark:border-hairline dark:bg-surface">
+      <Card className="border-hairline bg-surface">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Search className="h-4 w-4 text-blue-700 dark:text-amber-400" />
+              <Search className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
               Search &amp; Server-Side Hierarchy Filters
             </CardTitle>
             <div className="flex gap-2">
@@ -870,7 +870,7 @@ export default function AdminCompleteHierarchyPage() {
               </Button>
               <Button
                 size="sm"
-                className="bg-blue-700 text-white hover:bg-blue-800"
+                className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
                 onClick={() => void loadHierarchy(1, true)}
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Apply
@@ -892,7 +892,7 @@ export default function AdminCompleteHierarchyPage() {
             <Button
               type="button"
               onClick={() => void loadHierarchy(1, false)}
-              className="bg-blue-700 text-white hover:bg-blue-800"
+              className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
             >
               <Search className="h-4 w-4" /> Search Network
             </Button>
@@ -992,8 +992,8 @@ export default function AdminCompleteHierarchyPage() {
       <Card className="bg-white dark:bg-surface">
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-blue-950 dark:text-heading">
-              <GitBranch className="h-5 w-5 text-blue-700 dark:text-amber-400" />
+            <CardTitle className="flex items-center gap-2 text-heading">
+              <GitBranch className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
               {mode === "search_results"
                 ? `Filtered Hierarchy Results (${total} users)`
                 : `Platform Root Hierarchy Tree (${total} root users)`}
@@ -1044,11 +1044,11 @@ export default function AdminCompleteHierarchyPage() {
 
       {/* COMPLETE DOWNLINE SUBTREE EXPLORER (Triggered by VIEW COMPLETE DOWNLINE) */}
       {downlineRoot && (
-        <Card className="border-amber-400 bg-white shadow-md dark:border-amber-400/70 dark:bg-surface">
-          <div className="h-1.5 w-full bg-gradient-to-r from-blue-800 via-blue-600 to-amber-500" />
+        <Card className="border-hairline bg-surface">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-blue-950 dark:text-heading">
+              <CardTitle className="flex items-center gap-2 text-heading">
                 <Users className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                 Complete Downline Subtree — {downlineRoot.fullName} ({downlineRoot.memberId})
               </CardTitle>
@@ -1126,7 +1126,7 @@ export default function AdminCompleteHierarchyPage() {
                         <TableCell className="font-mono-tabular text-xs">
                           {m.directReferralCount} / {m.totalDownlineCount}
                         </TableCell>
-                        <TableCell className="font-mono-tabular text-xs font-semibold text-blue-700 dark:text-blue-300">
+                        <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
                           {m.eligibleActivityCount}
                         </TableCell>
                         <TableCell>
@@ -1183,10 +1183,10 @@ export default function AdminCompleteHierarchyPage() {
       {/* INDIVIDUAL USER HIERARCHY DETAILS DRAWER / PANEL */}
       {selectedUserId && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
-          <div className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-blue-200 bg-white p-6 shadow-2xl dark:border-hairline dark:bg-surface">
+          <div className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-hairline bg-white p-6 shadow-2xl dark:border-hairline dark:bg-surface">
             <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-amber-400">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#166534] dark:text-[#b8f22c]">
                   Individual User Hierarchy Inspection
                 </p>
                 <h2 className="font-display mt-1 text-xl font-bold text-heading">
@@ -1218,7 +1218,7 @@ export default function AdminCompleteHierarchyPage() {
             ) : (
               <div className="mt-5 space-y-5">
                 {/* Action Banner + VIEW COMPLETE DOWNLINE */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-amber-50 p-4 dark:border-blue-500/30 dark:from-blue-950/30 dark:via-surface dark:to-amber-950/20">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-gradient-to-r from-[#edf7d6] via-surface to-[#f5f8f1] p-4 dark:border-[#b8f22c]/25 dark:from-[#15240e] dark:via-surface dark:to-[#111c0b]">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={detail.matchingProgress.matchingQualificationStatus} />
                     <StatusBadge status={detail.profile.kycStatus} />
@@ -1227,7 +1227,7 @@ export default function AdminCompleteHierarchyPage() {
                   {capabilities?.canViewCompleteHierarchy && (
                     <Button
                       size="sm"
-                      className="bg-blue-700 font-bold text-white hover:bg-blue-800 dark:bg-amber-400 dark:text-slate-950"
+                      className="bg-[#0d2b14] font-semibold text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
                       onClick={() => {
                         void loadCompleteDownline(
                           {
@@ -1270,7 +1270,7 @@ export default function AdminCompleteHierarchyPage() {
                       onClick={() => setDetailTab(t.id)}
                       className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                         detailTab === t.id
-                          ? "bg-blue-700 text-white dark:bg-amber-400 dark:text-slate-950"
+                          ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
                           : "bg-subtle text-body hover:text-heading"
                       }`}
                     >
@@ -1285,7 +1285,7 @@ export default function AdminCompleteHierarchyPage() {
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="rounded-xl border border-hairline bg-subtle/50 p-3.5 text-xs space-y-1.5">
                         <p className="flex items-center gap-1.5 font-bold text-heading">
-                          <User className="h-3.5 w-3.5 text-blue-700" /> Personal Information
+                          <User className="h-3.5 w-3.5 text-[#166534] dark:text-[#b8f22c]" /> Personal Information
                         </p>
                         <p>Name: <strong>{detail.profile.fullName}</strong></p>
                         <p>Email: <strong className="font-mono-tabular">{detail.profile.email}</strong></p>
@@ -1308,7 +1308,7 @@ export default function AdminCompleteHierarchyPage() {
                             <button
                               type="button"
                               onClick={() => void openUserDetail(detail.sponsor!.userId)}
-                              className="cursor-pointer font-mono-tabular font-bold text-blue-700 hover:underline dark:text-blue-400"
+                              className="cursor-pointer font-mono-tabular font-bold text-[#166534] hover:underline dark:text-[#b8f22c]"
                             >
                               {detail.sponsor.memberId} ({detail.sponsor.fullName})
                             </button>
@@ -1322,9 +1322,9 @@ export default function AdminCompleteHierarchyPage() {
                     </div>
 
                     {/* Matching Progress Summary */}
-                    <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3 dark:border-blue-500/30 dark:bg-blue-950/20">
+                    <div className="rounded-xl border border-[#166534]/20 bg-[#edf7d6]/55 p-4 space-y-3 dark:border-[#b8f22c]/25 dark:bg-[#15240e]">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-blue-300">
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#166534] dark:text-[#b8f22c]">
                           Matching Qualification ({detail.matchingProgress.policyMode})
                         </p>
                         <StatusBadge status={detail.matchingProgress.matchingQualificationStatus} />
@@ -1344,7 +1344,7 @@ export default function AdminCompleteHierarchyPage() {
                         </div>
                         <div>
                           <span className="text-muted">Eligible Directs</span>
-                          <p className="font-mono-tabular text-base font-bold text-blue-700 dark:text-blue-300">
+                          <p className="font-mono-tabular text-base font-bold text-[#166534] dark:text-[#b8f22c]">
                             {detail.matchingProgress.eligibleDirectReferralCount}
                           </p>
                         </div>

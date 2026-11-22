@@ -164,54 +164,58 @@ export default function InvestmentsPage() {
 
       {/* Live Daily ROI Profit Summary */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="bg-emerald-200 text-[#0a0a14] dark:bg-[#0b211a] dark:text-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+        <div className="paynx-lime-card rounded-2xl p-6">
+          <div className="flex items-center justify-between pb-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0d3116]">
               ROI Wallet Balance
             </span>
-            <Wallet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono-tabular text-2xl font-extrabold">
-              {formatUsdt(roiSummary.roiWalletBalance)} USDT
-            </p>
-            <p className="mt-1 text-[11px] opacity-80">
-              Total ROI earned: {formatUsdt(roiSummary.totalProfitPaid)} USDT
-            </p>
-          </CardContent>
-        </Card>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0c1a08] text-[#c8fa4e]">
+              <Wallet className="h-4 w-4" />
+            </div>
+          </div>
+          <p className="font-mono-tabular text-2xl font-extrabold text-[#091a07]">
+            {formatUsdt(roiSummary.roiWalletBalance)} USDT
+          </p>
+          <p className="mt-1 text-[11px] font-medium text-[#0d3116]/80">
+            Total ROI earned: {formatUsdt(roiSummary.totalProfitPaid)} USDT
+          </p>
+        </div>
 
-        <Card className="bg-yellow-200 text-[#0a0a14] dark:bg-[#1b180b] dark:text-white">
+        <Card className="fintech-card-hover">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted">
               Today&apos;s ROI Profit
             </span>
-            <Award className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+              <Award className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="font-mono-tabular text-2xl font-extrabold">
+            <p className="font-mono-tabular text-2xl font-bold text-[#166534] dark:text-[#b8f22c]">
               +{formatUsdt(roiSummary.todayProfit)} USDT
             </p>
-            <p className="mt-1 text-[11px] opacity-80">
+            <p className="mt-1 text-[11px] text-muted">
               Auto-credited every night at 12:00 AM IST (Mon–Fri)
             </p>
           </CardContent>
         </Card>
 
-        <Card className="bg-sky-200 text-[#0a0a14] dark:bg-[#0d1b33] dark:text-white">
+        <Card className="fintech-card-hover">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted">
               Next Midnight Payout
             </span>
-            <Clock className="h-4 w-4 text-sky-700 dark:text-sky-300" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+              <Clock className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="font-mono-tabular text-2xl font-extrabold">
+            <p className="font-mono-tabular text-2xl font-bold text-heading">
               {roiSummary.nextPayoutDate
                 ? `+${formatUsdt(roiSummary.nextPayoutAmount)} USDT`
                 : "—"}
             </p>
-            <p className="mt-1 text-[11px] opacity-80">
+            <p className="mt-1 text-[11px] text-muted">
               {roiSummary.nextPayoutDate
                 ? `${roiSummary.nextPayoutDate} at 12:00 AM IST`
                 : "Activate a plan to schedule Mon–Fri payouts"}

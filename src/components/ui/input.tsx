@@ -9,7 +9,7 @@ export const Input = React.forwardRef<
     <input
       type={type}
       className={cn(
-        "flex h-10 w-full rounded-lg border border-hairline bg-surface px-3.5 py-2 text-sm text-heading placeholder:text-muted shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded-xl border border-hairline bg-surface px-3.5 py-2 text-sm text-heading placeholder:text-muted shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#84cc16]/45 focus-visible:border-[#166534] dark:focus-visible:border-[#b8f22c] disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       ref={ref}
@@ -26,7 +26,7 @@ export const Textarea = React.forwardRef<
   return (
     <textarea
       className={cn(
-        "flex min-h-[96px] w-full rounded-lg border border-hairline bg-surface px-3.5 py-2.5 text-sm text-heading placeholder:text-muted shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-[96px] w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-sm text-heading placeholder:text-muted shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#84cc16]/45 focus-visible:border-[#166534] dark:focus-visible:border-[#b8f22c] disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       ref={ref}

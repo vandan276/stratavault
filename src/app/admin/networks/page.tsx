@@ -629,7 +629,7 @@ export default function AdminNetworksPage() {
         <Card className="lg:col-span-4">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <PlusCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <PlusCircle className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
               Import Custody Address Pool
             </CardTitle>
             <CardDescription>
@@ -640,7 +640,7 @@ export default function AdminNetworksPage() {
             <form onSubmit={handleImportPool} className="space-y-3">
               <textarea
                 rows={8}
-                className="w-full rounded-xl border border-hairline bg-subtle/40 p-3 font-mono-tabular text-xs text-heading focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+                className="w-full rounded-xl border border-hairline bg-subtle/40 p-3 font-mono-tabular text-xs text-heading focus:outline-none focus:ring-2 focus:ring-[#84cc16]/40"
                 placeholder="0x...\n0x... (one BEP20 address per line)"
                 value={poolText}
                 onChange={(e) => setPoolText(e.target.value)}

@@ -1,4 +1,5 @@
 import { PublicShell } from "@/components/layout/public-shell";
+import { PageHero } from "@/components/layout/page-hero";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function AmlKycPolicyPage() {
@@ -23,17 +24,13 @@ export default function AmlKycPolicyPage() {
 
   return (
     <PublicShell>
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 space-y-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-            Financial Crime Prevention
-          </p>
-          <h1 className="font-display mt-1 text-4xl font-bold text-heading">
-            AML &amp; KYC Compliance Policy
-          </h1>
-          <p className="mt-2 text-sm text-muted">Effective Date: November 2026</p>
-        </div>
-
+      <PageHero
+        sticker="Financial Crime Prevention"
+        title="AML & KYC"
+        highlight="Compliance Policy"
+        subtitle="Effective Date: November 2026 · Institutional safeguards covering client onboarding, sanctions screening, and continuous transaction monitoring."
+      />
+      <div className="mx-auto max-w-4xl space-y-5 px-4 py-14 sm:px-6 lg:px-8">
         {sections.map((s) => (
           <Card key={s.title}>
             <CardHeader className="pb-2">

@@ -103,60 +103,61 @@ export default function WalletPage() {
 
       {/* Dedicated ROI & Referral Wallets */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="border-emerald-600/30 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-500/5">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <div className="paynx-lime-card rounded-2xl p-6">
+          <div className="flex flex-row items-center justify-between pb-3">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0d3116]">
                 ROI Wallet (Yield Distributions)
               </span>
-              <CardDescription className="text-[11px]">
-                Approved investment returns &amp; admin ROI credits
-              </CardDescription>
+              <p className="text-[11px] font-medium text-[#0d3116]/75">
+                Approved investment returns &amp; automated weekday ROI credits
+              </p>
             </div>
-            <Wallet className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono-tabular text-2xl font-bold text-emerald-700 dark:text-emerald-300">
-              {w?.roiBalance ?? "0.0000"} USDT
-            </p>
-          </CardContent>
-        </Card>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0c1a08] text-[#c8fa4e]">
+              <Wallet className="h-5 w-5" />
+            </div>
+          </div>
+          <p className="font-mono-tabular text-3xl font-extrabold text-[#091a07]">
+            {w?.roiBalance ?? "0.0000"} <span className="text-base font-bold opacity-75">USDT</span>
+          </p>
+        </div>
 
-        <Card className="border-blue-600/30 bg-blue-50/40 dark:border-blue-500/30 dark:bg-blue-500/5">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <div className="paynx-obsidian-card rounded-2xl p-6">
+          <div className="flex flex-row items-center justify-between pb-3">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">
-                Referral Wallet (Referral Rewards)
+              <span className="text-xs font-bold uppercase tracking-wider text-[#b8f22c]">
+                Referral Wallet (Partner Commissions)
               </span>
-              <CardDescription className="text-[11px]">
-                Approved multi-level referral earnings &amp; admin referral credits
-              </CardDescription>
+              <p className="text-[11px] font-medium text-[#9cb48e]">
+                Approved 7-level referral rewards &amp; partner credits
+              </p>
             </div>
-            <Wallet className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono-tabular text-2xl font-bold text-blue-700 dark:text-blue-300">
-              {w?.referralBalance ?? "0.0000"} USDT
-            </p>
-          </CardContent>
-        </Card>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1b2e12] text-[#b8f22c]">
+              <Wallet className="h-5 w-5" />
+            </div>
+          </div>
+          <p className="font-mono-tabular text-3xl font-extrabold text-[#f2f8ea]">
+            {w?.referralBalance ?? "0.0000"}{" "}
+            <span className="text-base font-bold text-[#9cb48e]">USDT</span>
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { label: "Total Balance", val: w?.totalBalance ?? "0.0000" },
-          { label: "Main Available Balance", val: w?.availableBalance ?? "0.0000", cls: "text-emerald-700 dark:text-emerald-400" },
+          { label: "Main Available Balance", val: w?.availableBalance ?? "0.0000", cls: "text-[#166534] dark:text-[#b8f22c]" },
           { label: "Pending Balance", val: w?.pendingBalance ?? "0.0000", cls: "text-amber-700 dark:text-amber-300" },
           { label: "Restricted Balance", val: w?.restrictedBalance ?? "0.0000", cls: "text-body" },
-          { label: "Invested Principal", val: w?.investedBalance ?? "0.0000", cls: "text-blue-700 dark:text-blue-300" },
-          { label: "Cumulative Approved ROI", val: w?.approvedDistributions ?? "0.0000", cls: "text-emerald-700 dark:text-emerald-400" },
+          { label: "Invested Principal", val: w?.investedBalance ?? "0.0000", cls: "text-emerald-700 dark:text-emerald-400" },
+          { label: "Cumulative Approved ROI", val: w?.approvedDistributions ?? "0.0000", cls: "text-[#166534] dark:text-[#b8f22c]" },
         ].map((item) => (
-          <Card key={item.label}>
+          <Card key={item.label} className="fintech-card-hover">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                 {item.label}
               </span>
-              <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <Wallet className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
             </CardHeader>
             <CardContent>
               <p className={`font-mono-tabular text-xl font-semibold ${item.cls ?? "text-heading"}`}>

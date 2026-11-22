@@ -46,25 +46,32 @@ function VerifyEmailInner() {
   }, [token]);
 
   return (
-    <div className="mx-auto max-w-md px-4 py-20">
-      <Card className="border-t-2 border-t-indigo-600 text-center shadow-lg">
-        <CardHeader>
-          <div className="flex justify-center pb-2">
-            <RoyaltyLogo className="h-20 w-auto" />
-          </div>
-          <CardTitle className="flex flex-col items-center gap-3">
-            {status === "verified" && <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />}
-            {status === "error" && <XCircle className="h-10 w-10 text-red-600 dark:text-red-400" />}
-            Email Verification
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-body">{message}</p>
-          <Button asChild className="w-full">
-            <Link href="/login">Go to Sign In</Link>
-          </Button>
-        </CardContent>
-      </Card>
+    <div className="corp-hero-canvas min-h-[calc(100vh-10rem)] py-20">
+      <div className="corp-grid-bg mx-auto max-w-md px-4">
+        <Card className="overflow-hidden rounded-3xl text-center">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+          <CardHeader>
+            <div className="flex justify-center pb-2">
+              <RoyaltyLogo className="h-20 w-auto" />
+            </div>
+            <CardTitle className="flex flex-col items-center gap-3">
+              {status === "verified" && (
+                <CheckCircle2 className="h-10 w-10 text-[#166534] dark:text-[#b8f22c]" />
+              )}
+              {status === "error" && (
+                <XCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
+              )}
+              Email Verification
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-body">{message}</p>
+            <Button size="lg" asChild className="w-full">
+              <Link href="/login">Go to Sign In</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

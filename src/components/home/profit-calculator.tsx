@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CalendarDays, Flame, Rocket, Users } from "lucide-react";
+import { ArrowRight, Calculator, CalendarDays, Users, Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const PRESETS = [100, 500, 1000, 5000, 10000];
 const DAYS = [
@@ -36,49 +37,59 @@ export function ProfitCalculator({
   const estTeamBonus = friends * 500 * (l1Pct / 100);
 
   return (
-    <div className="meme-card w-full max-w-full overflow-hidden bg-white dark:bg-[#0c0e1f]">
-      {/* Top Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b-2 border-[#0a0a14] bg-yellow-300 px-4 py-3.5 text-[#0a0a14] sm:px-5 sm:py-4 dark:border-amber-400/70">
-        <div className="flex items-center gap-2 font-display text-base font-extrabold sm:text-lg">
-          <Flame className="h-5 w-5 shrink-0" />
-          <span>Interactive Estimator</span>
+    <div className="fintech-card w-full max-w-full overflow-hidden rounded-3xl">
+      {/* Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-subtle/70 px-5 py-4 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0d2b14] text-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]">
+            <Calculator className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="font-display text-base font-bold text-heading">
+              Allocation Estimator
+            </p>
+            <p className="text-[11px] text-muted">Illustrative weekday projection</p>
+          </div>
         </div>
-        <div className="inline-flex rounded-full border-2 border-[#0a0a14] bg-white p-0.5 text-[11px] font-extrabold sm:text-xs">
+
+        <div className="inline-flex rounded-full border border-hairline bg-surface p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setTab("roi")}
-            className={`cursor-pointer rounded-full px-2.5 py-1.5 transition-all sm:px-3.5 ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-all ${
               tab === "roi"
-                ? "bg-violet-600 text-white"
-                : "text-[#0a0a14] hover:bg-slate-100"
+                ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                : "text-muted hover:text-heading"
             }`}
           >
-            💎 ROI Wallet
+            <Wallet className="h-3.5 w-3.5" />
+            ROI Wallet
           </button>
           <button
             type="button"
             onClick={() => setTab("team")}
-            className={`cursor-pointer rounded-full px-2.5 py-1.5 transition-all sm:px-3.5 ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-all ${
               tab === "team"
-                ? "bg-violet-600 text-white"
-                : "text-[#0a0a14] hover:bg-slate-100"
+                ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                : "text-muted hover:text-heading"
             }`}
           >
-            🤝 7-Level Team
+            <Users className="h-3.5 w-3.5" />
+            7-Level Team
           </button>
         </div>
       </div>
 
-      <div className="space-y-5 p-4 sm:space-y-6 sm:p-7">
+      <div className="space-y-6 p-5 sm:p-7">
         {tab === "roi" ? (
           <>
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-muted">
-                  Pick Your USDT Amount
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Principal Allocation
                 </span>
-                <span className="font-mono-tabular rounded-xl border-2 border-[#0a0a14] bg-yellow-200 px-3 py-1 text-xl font-extrabold text-[#0a0a14] dark:border-amber-300">
-                  {amount.toLocaleString()} USDT
+                <span className="font-mono-tabular rounded-xl border border-hairline bg-subtle px-3.5 py-1.5 text-xl font-bold text-heading">
+                  {amount.toLocaleString()} <span className="text-xs font-semibold text-muted">USDT</span>
                 </span>
               </div>
 
@@ -90,19 +101,19 @@ export function ProfitCalculator({
                 value={amount}
                 onChange={(e) => setAmount(Number(e.target.value))}
                 aria-label="USDT amount"
-                className="meme-slider w-full cursor-pointer"
+                className="corp-slider w-full cursor-pointer"
               />
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {PRESETS.map((val) => (
                   <button
                     key={val}
                     type="button"
                     onClick={() => setAmount(val)}
-                    className={`cursor-pointer rounded-full border-2 border-[#0a0a14] px-3 py-1 font-mono-tabular text-xs font-extrabold transition-all dark:border-amber-400/70 ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 font-mono-tabular text-xs font-semibold transition-all ${
                       amount === val
-                        ? "bg-violet-600 text-white shadow-[2px_2px_0_0_#0a0a14]"
-                        : "bg-subtle text-heading hover:bg-yellow-200 hover:text-[#0a0a14]"
+                        ? "border-[#0d2b14] bg-[#0d2b14] text-[#d5fa69] dark:border-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                        : "border-hairline bg-subtle text-body hover:border-[#166534]/40 hover:text-heading dark:hover:border-[#b8f22c]/40"
                     }`}
                   >
                     ${val.toLocaleString()}
@@ -112,64 +123,74 @@ export function ProfitCalculator({
                   value={ratePct}
                   onChange={(e) => setRatePct(Number(e.target.value))}
                   aria-label="Illustrative daily rate"
-                  className="ml-auto cursor-pointer rounded-full border-2 border-[#0a0a14] bg-emerald-200 px-3 py-1 font-mono-tabular text-xs font-extrabold text-[#0a0a14]"
+                  className="ml-auto cursor-pointer rounded-full border border-hairline bg-subtle px-3 py-1 font-mono-tabular text-xs font-semibold text-heading focus:outline-none focus:ring-2 focus:ring-[#84cc16]/50"
                 >
-                  <option value={3}>3% Sample</option>
-                  <option value={5}>5% Sample</option>
-                  <option value={7}>7% Sample</option>
+                  <option value={3}>3% Daily Sample</option>
+                  <option value={5}>5% Daily Sample</option>
+                  <option value={7}>7% Daily Sample</option>
                 </select>
               </div>
             </div>
 
-            {/* Live Big Output Tiles */}
+            {/* Output Metrics */}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border-2 border-[#0a0a14] bg-emerald-200 p-4 text-[#0a0a14] shadow-[4px_4px_0_0_#0a0a14]">
-                <p className="text-[11px] font-extrabold uppercase tracking-wide opacity-80">
+              <div className="rounded-2xl border border-hairline bg-subtle/75 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Per Weekday
                 </p>
-                <p className="font-mono-tabular mt-1 text-xl font-extrabold">
+                <p className="font-mono-tabular mt-1.5 text-xl font-bold text-heading">
                   +{dailyRoi.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-[11px] font-bold">USDT / day</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#166534] dark:text-[#b8f22c]">
+                  USDT / day
+                </p>
               </div>
-              <div className="rounded-2xl border-2 border-[#0a0a14] bg-sky-200 p-4 text-[#0a0a14] shadow-[4px_4px_0_0_#0a0a14]">
-                <p className="text-[11px] font-extrabold uppercase tracking-wide opacity-80">
+
+              <div className="rounded-2xl border border-hairline bg-subtle/75 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                   5 Weekdays
                 </p>
-                <p className="font-mono-tabular mt-1 text-xl font-extrabold">
+                <p className="font-mono-tabular mt-1.5 text-xl font-bold text-heading">
                   +{weeklyRoi.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-[11px] font-bold">USDT / week</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#166534] dark:text-[#b8f22c]">
+                  USDT / week
+                </p>
               </div>
-              <div className="rounded-2xl border-2 border-[#0a0a14] bg-yellow-300 p-4 text-[#0a0a14] shadow-[4px_4px_0_0_#0a0a14]">
-                <p className="text-[11px] font-extrabold uppercase tracking-wide opacity-80">
+
+              <div className="paynx-lime-card rounded-2xl p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#0d3116]/75">
                   20 Weekdays
                 </p>
-                <p className="font-mono-tabular mt-1 text-xl font-extrabold">
+                <p className="font-mono-tabular mt-1.5 text-xl font-extrabold text-[#091a07]">
                   +{total20Weekdays.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-[11px] font-bold">USDT total</p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#0d3116]/80">
+                  USDT projected
+                </p>
               </div>
             </div>
 
-            {/* Live Mon-Fri Schedule Strip */}
-            <div className="space-y-2">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-muted">
-                <CalendarDays className="h-3.5 w-3.5 text-violet-600 dark:text-yellow-300" />
-                Mon–Fri Active Payout Calendar
+            {/* Mon-Fri Schedule Strip */}
+            <div className="space-y-2.5">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+                <CalendarDays className="h-3.5 w-3.5 text-[#166534] dark:text-[#b8f22c]" />
+                Monday – Friday Automated Distribution Calendar
               </p>
-              <div className="grid grid-cols-7 gap-1 text-center sm:gap-1.5">
+              <div className="grid grid-cols-7 gap-1.5 text-center">
                 {DAYS.map((d) => (
                   <div
                     key={d.label}
-                    className={`rounded-lg border-2 py-1.5 text-[10px] font-extrabold sm:rounded-xl sm:py-2 sm:text-xs ${
+                    className={`rounded-xl border py-2 text-[10px] font-semibold sm:text-xs ${
                       d.active
-                        ? "border-[#0a0a14] bg-emerald-300 text-[#0a0a14] shadow-[2px_2px_0_0_#0a0a14]"
-                        : "border-dashed border-hairline bg-subtle text-muted"
+                        ? "border-[#166534]/25 bg-[#e6f8b5] text-[#0a2310] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#d5fa69]"
+                        : "border-dashed border-hairline bg-subtle/40 text-muted"
                     }`}
                   >
                     <div>{d.label}</div>
-                    <div className="mt-0.5 text-[9px] sm:text-[10px]">{d.active ? "✓" : "OFF"}</div>
+                    <div className="mt-0.5 text-[9px] font-bold uppercase opacity-75">
+                      {d.active ? "Active" : "Off"}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -177,14 +198,14 @@ export function ProfitCalculator({
           </>
         ) : (
           <div className="space-y-5">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-muted">
-                  <Users className="h-4 w-4 text-violet-600 dark:text-yellow-300" />
-                  Direct Friends You Invite
+                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+                  <Users className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+                  Direct Level-1 Referrals
                 </span>
-                <span className="font-mono-tabular rounded-xl border-2 border-[#0a0a14] bg-pink-200 px-3 py-1 text-lg font-extrabold text-[#0a0a14]">
-                  {friends} Friends
+                <span className="font-mono-tabular rounded-xl border border-hairline bg-subtle px-3 py-1 text-base font-bold text-heading">
+                  {friends} Members
                 </span>
               </div>
               <input
@@ -194,36 +215,35 @@ export function ProfitCalculator({
                 step={1}
                 value={friends}
                 onChange={(e) => setFriends(Number(e.target.value))}
-                aria-label="Number of invited friends"
-                className="meme-slider w-full cursor-pointer"
+                aria-label="Number of invited members"
+                className="corp-slider w-full cursor-pointer"
               />
             </div>
 
-            <div className="rounded-2xl border-2 border-[#0a0a14] bg-violet-600 p-5 text-white shadow-[4px_4px_0_0_#0a0a14]">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-yellow-300">
-                Sample Level-1 Bonus ({l1Pct}% at $500 avg)
+            <div className="paynx-obsidian-card rounded-2xl p-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#b8f22c]">
+                Illustrative Level-1 Commission ({l1Pct}% at $500 avg allocation)
               </p>
-              <p className="font-mono-tabular mt-1 text-3xl font-extrabold text-white">
+              <p className="font-mono-tabular mt-2 text-3xl font-extrabold text-white">
                 +{estTeamBonus.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDT
               </p>
-              <p className="mt-1 text-xs text-violet-100">
-                Plus levels 2 through 7 flow directly into your dedicated Referral Wallet!
+              <p className="mt-2 text-xs leading-relaxed text-[#a8bd9b]">
+                Additional commissions across Levels 2 through 7 are tracked and credited
+                automatically into your segregated Referral Wallet.
               </p>
             </div>
           </div>
         )}
 
         <div className="space-y-2.5">
-          <Link
-            href="/register"
-            className="meme-btn meme-btn-purple w-full justify-center text-base"
-          >
-            <Rocket className="h-5 w-5" />
-            Start with {amount.toLocaleString()} USDT
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <Button size="lg" className="w-full" asChild>
+            <Link href="/register">
+              Allocate {amount.toLocaleString()} USDT
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
           <p className="text-center text-[11px] text-muted">
-            Illustrative preview only. Active plan rates are configurable and crypto returns are never guaranteed.
+            Illustrative projection only. Plan rates are governed by active terms and digital asset returns are not guaranteed.
           </p>
         </div>
       </div>

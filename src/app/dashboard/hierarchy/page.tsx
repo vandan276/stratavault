@@ -351,7 +351,7 @@ export default function UserTeamHierarchyPage() {
       <div key={node.userId} className="select-none">
         <div
           style={{ marginLeft: `${Math.min(visualDepth, 8) * 20}px` }}
-          className="group flex flex-col gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-3 shadow-xs transition-colors hover:border-blue-300 hover:bg-blue-50/30 dark:border-hairline dark:bg-surface dark:hover:border-blue-500/40 dark:hover:bg-blue-950/20 sm:flex-row sm:items-center sm:justify-between"
+          className="group flex flex-col gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-3 shadow-xs transition-colors hover:border-[#166534]/35 hover:bg-subtle/60 dark:border-hairline dark:bg-surface dark:hover:border-[#b8f22c]/35 dark:hover:bg-subtle/60 sm:flex-row sm:items-center sm:justify-between"
         >
           {/* Left: Expand Chevron + Member Identity */}
           <div className="flex items-start gap-2.5 min-w-0">
@@ -361,7 +361,7 @@ export default function UserTeamHierarchyPage() {
               disabled={!node.hasChildren}
               className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs transition-colors ${
                 node.hasChildren
-                  ? "cursor-pointer border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300"
+                  ? "cursor-pointer border-[#166534]/25 bg-[#e6f8b5]/80 text-[#0d3116] hover:bg-[#d9f786] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]"
                   : "cursor-default border-transparent text-slate-300 dark:text-slate-700"
               }`}
               aria-label={isExpanded ? "Collapse branch" : "Expand branch"}
@@ -382,7 +382,7 @@ export default function UserTeamHierarchyPage() {
             <div className="min-w-0 space-y-1">
               {node.pathFromYou && node.pathFromYou.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted">
-                  <span className="font-semibold uppercase text-blue-700 dark:text-blue-400">
+                  <span className="font-semibold uppercase text-[#166534] dark:text-[#b8f22c]">
                     Path:
                   </span>
                   {node.pathFromYou.map((anc) => (
@@ -404,7 +404,7 @@ export default function UserTeamHierarchyPage() {
                 >
                   L{node.relativeLevel}
                 </Badge>
-                <span className="text-sm font-bold text-blue-950 dark:text-heading">
+                <span className="text-sm font-bold text-heading">
                   {node.fullName}
                 </span>
                 <span className="font-mono-tabular rounded border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
@@ -454,7 +454,7 @@ export default function UserTeamHierarchyPage() {
               <span className="text-slate-300">|</span>
               <span>
                 Activity:{" "}
-                <strong className="font-mono-tabular text-blue-700 dark:text-blue-300">
+                <strong className="font-mono-tabular text-[#166534] dark:text-[#b8f22c]">
                   {node.eligibleActivityCount}
                 </strong>
               </span>
@@ -467,7 +467,7 @@ export default function UserTeamHierarchyPage() {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 border-blue-200 text-[11px] text-blue-800 hover:bg-blue-50 dark:border-blue-500/40 dark:text-blue-300"
+                className="h-7 border-hairline text-[11px] text-[#166534] hover:bg-subtle dark:border-[#b8f22c]/30 dark:text-[#b8f22c]"
                 onClick={() =>
                   void loadCompleteDownline({
                     userId: node.userId,
@@ -484,7 +484,7 @@ export default function UserTeamHierarchyPage() {
 
         {/* Lazy-Loaded Children Subtree */}
         {isExpanded && branch && (
-          <div className="mt-1.5 space-y-1.5 border-l-2 border-blue-200/80 pl-2 dark:border-blue-500/30">
+          <div className="mt-1.5 space-y-1.5 border-l-2 border-[#166534]/25 pl-2 dark:border-[#b8f22c]/30">
             {branch.nodes.map((child) => renderTreeNode(child, visualDepth + 1))}
             {branch.hasMore && (
               <div style={{ marginLeft: `${Math.min(visualDepth + 1, 8) * 20}px` }}>
@@ -512,7 +512,7 @@ export default function UserTeamHierarchyPage() {
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/20 bg-[#e6f8b5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0d3116] dark:border-[#b8f22c]/25 dark:bg-[#b8f22c]/12 dark:text-[#ccf852]">
             <FolderTree className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             Royalty 7 · Multi-Generation Team Tree
           </div>
@@ -574,17 +574,17 @@ export default function UserTeamHierarchyPage() {
               {
                 label: "Total Team",
                 val: analytics.totalTeamMembers,
-                cls: "text-blue-800 dark:text-blue-300",
+                cls: "text-[#166534] dark:text-[#b8f22c]",
               },
               {
                 label: "Directs (L1)",
                 val: analytics.directReferrals,
-                cls: "text-indigo-700 dark:text-indigo-300",
+                cls: "text-emerald-700 dark:text-emerald-400",
               },
               {
                 label: "Deepest Level",
                 val: analytics.deepestLevel > 0 ? `L${analytics.deepestLevel}` : "—",
-                cls: "text-violet-700 dark:text-violet-300",
+                cls: "text-[#166534] dark:text-[#b8f22c]",
               },
               {
                 label: "Active Members",
@@ -618,7 +618,7 @@ export default function UserTeamHierarchyPage() {
           {/* Members by Level Strip (Clickable Filter Tiles) */}
           <Card className="bg-white dark:bg-surface">
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold text-blue-950 dark:text-heading">
+              <CardTitle className="text-sm font-bold text-heading">
                 Your Team by Generation Level (Click any level to filter)
               </CardTitle>
             </CardHeader>
@@ -638,11 +638,11 @@ export default function UserTeamHierarchyPage() {
                       }}
                       className={`cursor-pointer rounded-xl border p-3 text-center transition-colors ${
                         isSelected
-                          ? "border-blue-600 bg-blue-50 dark:border-amber-400 dark:bg-amber-400/15"
-                          : "border-slate-200 bg-slate-50/70 hover:border-blue-300 dark:border-hairline dark:bg-subtle/60"
+                          ? "border-[#166534] bg-[#e6f8b5]/65 dark:border-[#b8f22c] dark:bg-[#b8f22c]/14"
+                          : "border-slate-200 bg-slate-50/70 hover:border-[#166534]/35 dark:hover:border-[#b8f22c]/35 dark:border-hairline dark:bg-subtle/60"
                       }`}
                     >
-                      <p className="text-[11px] font-bold text-blue-800 dark:text-amber-300">
+                      <p className="text-[11px] font-bold text-[#166534] dark:text-[#b8f22c]">
                         {lvl.label}
                       </p>
                       <p className="font-mono-tabular mt-1 text-lg font-bold text-heading">
@@ -662,11 +662,11 @@ export default function UserTeamHierarchyPage() {
       )}
 
       {/* Search & Filter Toolbar */}
-      <Card className="border-blue-200/80 bg-white dark:border-hairline dark:bg-surface">
+      <Card className="border-hairline bg-surface">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Search className="h-4 w-4 text-blue-700 dark:text-amber-400" />
+              <Search className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
               Search &amp; Filter Your Team
             </CardTitle>
             <div className="flex gap-2">
@@ -683,7 +683,7 @@ export default function UserTeamHierarchyPage() {
               </Button>
               <Button
                 size="sm"
-                className="bg-blue-700 text-white hover:bg-blue-800"
+                className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
                 onClick={() => void loadHierarchy(1, true)}
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Refresh
@@ -705,7 +705,7 @@ export default function UserTeamHierarchyPage() {
             <Button
               type="button"
               onClick={() => void loadHierarchy(1, false)}
-              className="bg-blue-700 text-white hover:bg-blue-800"
+              className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
             >
               <Search className="h-4 w-4" /> Search Team
             </Button>
@@ -765,8 +765,8 @@ export default function UserTeamHierarchyPage() {
       <Card className="bg-white dark:bg-surface">
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-blue-950 dark:text-heading">
-              <GitBranch className="h-5 w-5 text-blue-700 dark:text-amber-400" />
+            <CardTitle className="flex items-center gap-2 text-heading">
+              <GitBranch className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
               {mode === "search_results"
                 ? `Filtered Team Members (${total})`
                 : `Your Referral Hierarchy Tree (${total} direct referrals)`}
@@ -801,7 +801,7 @@ export default function UserTeamHierarchyPage() {
         <CardContent className="space-y-3">
           {/* Root Member Banner (YOU) */}
           {rootNode && mode === "tree" && (
-            <div className="flex flex-col gap-2 rounded-xl border-2 border-indigo-500/40 bg-indigo-50/70 px-4 py-3 dark:border-amber-400/40 dark:bg-indigo-950/30 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 rounded-xl border border-[#166534]/35 bg-[#edf7d6]/70 px-4 py-3 dark:border-[#b8f22c]/35 dark:bg-[#16260f] sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="violet" className="font-mono-tabular text-[10px]">
                   YOU · ROOT
@@ -860,7 +860,7 @@ export default function UserTeamHierarchyPage() {
           ) : (
             <div
               className={`space-y-2 overflow-x-auto pb-2 ${
-                mode === "tree" ? "border-l-2 border-indigo-300/80 pl-3 dark:border-amber-400/40" : ""
+                mode === "tree" ? "border-l-2 border-[#166534]/30 pl-3 dark:border-[#b8f22c]/35" : ""
               }`}
             >
               {nodes.map((node) => renderTreeNode(node, 0))}
@@ -871,11 +871,11 @@ export default function UserTeamHierarchyPage() {
 
       {/* Complete Downline Flat Explorer */}
       {downlineRoot && (
-        <Card className="border-amber-400 bg-white shadow-md dark:border-amber-400/70 dark:bg-surface">
-          <div className="h-1.5 w-full bg-gradient-to-r from-blue-800 via-blue-600 to-amber-500" />
+        <Card className="border-hairline bg-surface">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-blue-950 dark:text-heading">
+              <CardTitle className="flex items-center gap-2 text-heading">
                 <Users className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                 Complete Downline — {downlineRoot.fullName} ({downlineRoot.memberId})
               </CardTitle>
@@ -954,7 +954,7 @@ export default function UserTeamHierarchyPage() {
                         <TableCell className="font-mono-tabular text-xs">
                           {m.directReferralCount} / {m.totalDownlineCount}
                         </TableCell>
-                        <TableCell className="font-mono-tabular text-xs font-semibold text-blue-700 dark:text-blue-300">
+                        <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
                           {m.eligibleActivityCount}
                         </TableCell>
                         <TableCell>

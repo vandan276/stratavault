@@ -16,51 +16,49 @@ export default async function ProductsPage() {
   return (
     <PublicShell>
       <PageHero
-        sticker="🔥 INVESTMENT PLANS"
-        stickerBg="bg-emerald-300"
-        title="Simple, Transparent"
+        sticker="Investment Products"
+        title="Structured, Transparent"
         highlight="USDT Plans"
-        subtitle="Pick an open plan, activate instantly with your USDT balance, and collect Monday–Friday returns in your ROI Wallet."
+        subtitle="Select an open allocation plan, activate immediately from your USDT balance, and track automated Monday–Friday settlements inside your ROI Wallet."
       />
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
-
+      <div className="mx-auto max-w-6xl space-y-10 px-4 py-14 sm:px-6 lg:px-8">
         {approvedProducts.length === 0 ? (
-          <Card className="border-indigo-500/20">
+          <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-xl">
-                  <CalendarDays className="h-5 w-5 text-indigo-600 dark:text-amber-400" />
-                  New Plans Opening Soon
+                  <CalendarDays className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+                  Upcoming Allocation Window
                 </CardTitle>
-                <Badge variant="violet">Early Access Open</Badge>
+                <Badge variant="default">Early Access Open</Badge>
               </div>
               <CardDescription>
-                Create your free Royalty 7 account today so your wallet and referral link
-                are ready as soon as the next plan opens.
+                Register your Royalty 7 client account today so your wallet infrastructure and
+                referral link are prepared as soon as the next plan opens.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-body">
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
-                  "Instant self-service activation once a plan is live",
-                  "Predictable Monday–Friday payout schedule (no weekends)",
-                  "Separate ROI Wallet & Referral Wallet for clear tracking",
-                  "Fast BEP20 (BNB Smart Chain) USDT deposits and withdrawals",
+                  "Immediate self-service activation once a plan is open",
+                  "Predictable Monday–Friday distribution schedule (no weekend accrual)",
+                  "Segregated ROI Wallet & Referral Wallet for institutional clarity",
+                  "Automated BEP-20 (BNB Smart Chain) USDT deposits and withdrawals",
                 ].map((point) => (
                   <div key={point} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
                     <span>{point}</span>
                   </div>
                 ))}
               </div>
-              <div className="pt-2 flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 pt-2">
                 <Button asChild>
                   <Link href="/register">
-                    Create Free Account <ArrowRight className="h-4 w-4" />
+                    Open Client Account <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link href="/how-it-works">See How It Works</Link>
+                  <Link href="/how-it-works">Review Process</Link>
                 </Button>
               </div>
             </CardContent>
@@ -68,20 +66,18 @@ export default async function ProductsPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {approvedProducts.map((product) => (
-              <Card
-                key={product.id}
-                className="fintech-card-hover overflow-hidden border-t-2 border-t-indigo-600"
-              >
+              <Card key={product.id} className="fintech-card-hover overflow-hidden">
+                <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
-                    <Badge variant="verified">Open Now · Instant Start</Badge>
-                    <Badge variant="warning">Mon–Fri Schedule</Badge>
+                    <Badge variant="verified">Open · Instant Start</Badge>
+                    <Badge variant="default">Mon–Fri Schedule</Badge>
                   </div>
                   <CardTitle className="pt-2 text-xl">{product.name}</CardTitle>
                   <CardDescription>{product.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 text-sm">
-                  <div className="grid grid-cols-2 gap-3 rounded-xl border border-hairline bg-subtle/60 p-4">
+                  <div className="grid grid-cols-2 gap-3 rounded-xl border border-hairline bg-subtle/70 p-4">
                     <div>
                       <p className="text-xs text-muted">Minimum – Maximum</p>
                       <p className="font-mono-tabular mt-0.5 font-semibold text-heading">
@@ -91,26 +87,26 @@ export default async function ProductsPage() {
                     </div>
                     <div>
                       <p className="text-xs text-muted">Duration &amp; Payouts</p>
-                      <p className="mt-0.5 font-semibold text-heading capitalize">
+                      <p className="mt-0.5 font-semibold capitalize text-heading">
                         {product.duration_days} Days · {product.distribution_frequency}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted">Principal Return</p>
-                      <p className="mt-0.5 font-medium text-heading capitalize">
+                      <p className="text-xs text-muted">Principal Policy</p>
+                      <p className="mt-0.5 font-medium capitalize text-heading">
                         {product.principal_repayment_policy.replace(/_/g, " ")}
                       </p>
                     </div>
                     <div>
                       <p className="text-xs text-muted">Activation</p>
-                      <p className="mt-0.5 flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                      <p className="mt-0.5 flex items-center gap-1 font-semibold text-[#166534] dark:text-[#b8f22c]">
                         <Zap className="h-3.5 w-3.5" /> Immediate
                       </p>
                     </div>
                   </div>
                   <Button size="lg" className="w-full" asChild>
                     <Link href="/dashboard/investments">
-                      Invest Now in Portal <ArrowRight className="h-4 w-4" />
+                      Allocate in Client Portal <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
                 </CardContent>
@@ -119,13 +115,13 @@ export default async function ProductsPage() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-hairline bg-subtle/60 p-4 text-xs leading-relaxed text-muted">
+        <div className="rounded-2xl border border-hairline bg-subtle/70 p-4 text-xs leading-relaxed text-muted">
           <div className="flex items-start gap-2.5">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-amber-400" />
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
             <p>
-              <span className="font-semibold text-heading">Transparency Note:</span>{" "}
-              Cryptocurrency plans involve market risk and returns are not guaranteed.
-              Please review our{" "}
+              <span className="font-semibold text-heading">Transparency Disclosure:</span>{" "}
+              Digital asset plans involve market risk and returns are not guaranteed. Please review
+              our{" "}
               <Link href="/risk-disclosure" className="underline hover:text-heading">
                 Risk Disclosure
               </Link>{" "}

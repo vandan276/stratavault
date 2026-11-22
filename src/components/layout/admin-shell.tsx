@@ -75,8 +75,8 @@ export function AdminShell({
   const sidebar = (
     <div className="flex h-full flex-col justify-between">
       <div className="space-y-5">
-        <div className="px-2">
-          <BrandMark subtitle="Admin Console" />
+        <div className="px-1">
+          <BrandMark subtitle="Governance Console" />
         </div>
 
         <nav className="space-y-1">
@@ -89,13 +89,18 @@ export function AdminShell({
                 prefetch={false}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
+                  "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-all",
                   active
-                    ? "bg-yellow-300 text-[#0a0a14] font-bold border-2 border-[#0a0a14] shadow-[3px_3px_0_0_#0a0a14]"
+                    ? "bg-[#0d2b14] text-[#d5fa69] font-semibold shadow-xs dark:bg-[#b8f22c] dark:text-[#091a07]"
                     : "text-body hover:bg-subtle hover:text-heading"
                 )}
               >
-                <item.icon className="h-4 w-4 shrink-0" />
+                <item.icon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    active ? "text-[#b8f22c] dark:text-[#091a07]" : "text-muted"
+                  )}
+                />
                 {item.label}
               </Link>
             );
@@ -106,7 +111,7 @@ export function AdminShell({
           <Link
             href="/dashboard"
             prefetch={false}
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted hover:bg-subtle hover:text-heading"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-heading"
           >
             <ArrowLeft className="h-4 w-4" />
             Switch to Client Portal
@@ -115,11 +120,11 @@ export function AdminShell({
       </div>
 
       <div className="space-y-3 border-t border-hairline pt-4">
-        <div className="rounded-xl border border-hairline bg-subtle/70 p-3">
+        <div className="rounded-xl border border-hairline bg-subtle/75 p-3">
           <p className="truncate text-xs font-semibold text-heading">{user.fullName}</p>
           <p className="truncate text-[11px] text-muted">{user.email}</p>
           <div className="mt-2 flex items-center gap-1.5">
-            <Badge variant="violet" className="uppercase">
+            <Badge variant="default" className="uppercase">
               <Activity className="h-3 w-3" /> {user.primaryRole.replace(/_/g, " ")}
             </Badge>
           </div>
@@ -127,7 +132,7 @@ export function AdminShell({
         <Button
           variant="outline"
           size="sm"
-          className="w-full justify-start"
+          className="w-full justify-start rounded-xl"
           onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" /> Sign Out
@@ -142,16 +147,16 @@ export function AdminShell({
         {sidebar}
       </aside>
 
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-hairline bg-surface/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-hairline bg-surface/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
-              className="rounded-lg border border-hairline bg-surface p-1.5 text-body hover:bg-subtle lg:hidden cursor-pointer"
+              className="cursor-pointer rounded-xl border border-hairline bg-surface p-2 text-body hover:bg-subtle lg:hidden"
               aria-label="Toggle Admin Navigation"
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
             <Link href="/admin" className="lg:hidden">
               <Image
@@ -159,15 +164,15 @@ export function AdminShell({
                 alt="Royalty 7"
                 width={28}
                 height={28}
-                className="h-7 w-7 rounded-lg border border-indigo-500/20 bg-white/95 p-0.5 object-contain dark:bg-slate-900/95"
+                className="h-7 w-7 rounded-lg border border-hairline bg-surface p-0.5 object-contain"
               />
             </Link>
-            <span className="hidden text-xs font-medium text-muted sm:inline">
-              Royalty 7 Governance &amp; Treasury Controls
+            <span className="hidden text-xs font-medium tracking-wide text-muted sm:inline">
+              Royalty 7 · Governance &amp; Treasury Controls
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <Badge variant="violet" className="hidden uppercase sm:inline-flex">
+            <Badge variant="default" className="hidden uppercase sm:inline-flex">
               {user.primaryRole.replace(/_/g, " ")}
             </Badge>
             <ThemeToggle />

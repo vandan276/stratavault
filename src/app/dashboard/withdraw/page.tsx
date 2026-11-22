@@ -183,22 +183,42 @@ export default function WithdrawPage() {
             setSourceWallet("roi");
             setAmount("");
           }}
-          className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition-all ${
+          className={`cursor-pointer rounded-2xl border p-4 text-left transition-all ${
             sourceWallet === "roi"
-              ? "border-emerald-600 bg-emerald-100 ring-2 ring-emerald-500/25 dark:border-emerald-400 dark:bg-emerald-950/40"
-              : "border-hairline bg-surface hover:border-emerald-400"
+              ? "paynx-lime-card"
+              : "fintech-card hover:border-[#166534]/40 dark:hover:border-[#b8f22c]/40"
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+            <span
+              className={`text-[11px] font-bold uppercase tracking-wider ${
+                sourceWallet === "roi"
+                  ? "text-[#0d3116]"
+                  : "text-[#166534] dark:text-[#b8f22c]"
+              }`}
+            >
               ROI Wallet · Withdrawable
             </span>
-            <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <Award
+              className={`h-4 w-4 ${
+                sourceWallet === "roi"
+                  ? "text-[#091a07]"
+                  : "text-[#166534] dark:text-[#b8f22c]"
+              }`}
+            />
           </div>
-          <p className="font-mono-tabular mt-2 text-2xl font-extrabold text-heading">
+          <p
+            className={`font-mono-tabular mt-2 text-2xl font-extrabold ${
+              sourceWallet === "roi" ? "text-[#091a07]" : "text-heading"
+            }`}
+          >
             {formatUsdt(balances.roiBalance)} USDT
           </p>
-          <p className="mt-1 text-[11px] text-muted">
+          <p
+            className={`mt-1 text-[11px] ${
+              sourceWallet === "roi" ? "font-semibold text-[#0d3116]/80" : "text-muted"
+            }`}
+          >
             {sourceWallet === "roi" ? "Selected for withdrawal" : "Click to withdraw from ROI"}
           </p>
         </button>
@@ -209,22 +229,42 @@ export default function WithdrawPage() {
             setSourceWallet("referral");
             setAmount("");
           }}
-          className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition-all ${
+          className={`cursor-pointer rounded-2xl border p-4 text-left transition-all ${
             sourceWallet === "referral"
-              ? "border-blue-600 bg-blue-100 ring-2 ring-blue-500/25 dark:border-blue-400 dark:bg-blue-950/40"
-              : "border-hairline bg-surface hover:border-blue-400"
+              ? "paynx-lime-card"
+              : "fintech-card hover:border-[#166534]/40 dark:hover:border-[#b8f22c]/40"
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+            <span
+              className={`text-[11px] font-bold uppercase tracking-wider ${
+                sourceWallet === "referral"
+                  ? "text-[#0d3116]"
+                  : "text-[#166534] dark:text-[#b8f22c]"
+              }`}
+            >
               Referral Wallet · Withdrawable
             </span>
-            <Users className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Users
+              className={`h-4 w-4 ${
+                sourceWallet === "referral"
+                  ? "text-[#091a07]"
+                  : "text-[#166534] dark:text-[#b8f22c]"
+              }`}
+            />
           </div>
-          <p className="font-mono-tabular mt-2 text-2xl font-extrabold text-heading">
+          <p
+            className={`font-mono-tabular mt-2 text-2xl font-extrabold ${
+              sourceWallet === "referral" ? "text-[#091a07]" : "text-heading"
+            }`}
+          >
             {formatUsdt(balances.referralBalance)} USDT
           </p>
-          <p className="mt-1 text-[11px] text-muted">
+          <p
+            className={`mt-1 text-[11px] ${
+              sourceWallet === "referral" ? "font-semibold text-[#0d3116]/80" : "text-muted"
+            }`}
+          >
             {sourceWallet === "referral"
               ? "Selected for withdrawal"
               : "Click to withdraw from Referral"}
@@ -275,7 +315,7 @@ export default function WithdrawPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <KeyRound className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
               Submit Withdrawal Request
             </CardTitle>
             <CardDescription>

@@ -89,7 +89,7 @@ export function StatusBadge({ status }: { status: string }) {
   }
   return (
     <Badge variant="default">
-      <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+      <span className="h-1.5 w-1.5 rounded-full bg-[#166534] dark:bg-[#b8f22c]" />
       {status}
     </Badge>
   );

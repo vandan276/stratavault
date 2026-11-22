@@ -62,109 +62,114 @@ export default function LoginPage() {
 
   return (
     <PublicShell>
-      <div className="meme-hero min-h-[calc(100vh-10rem)] py-16">
-        <div className="meme-dots mx-auto flex max-w-md flex-col justify-center px-4 sm:px-6">
-          <Card className="meme-card">
-            <CardHeader className="space-y-1.5 text-center">
-              <div className="flex justify-center pb-2">
-                <RoyaltyLogo priority className="h-24 w-auto" />
+      <div className="corp-hero-canvas min-h-[calc(100vh-10rem)] py-16">
+        <div className="corp-grid-bg mx-auto flex max-w-md flex-col justify-center px-4 sm:px-6">
+          <Card className="overflow-hidden rounded-3xl">
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+            <CardHeader className="space-y-2 text-center">
+              <div className="flex justify-center pb-1">
+                <RoyaltyLogo priority className="h-20 w-auto" />
               </div>
-              <div className="flex items-center justify-center gap-1.5 text-indigo-600 dark:text-amber-400">
+              <div className="flex items-center justify-center gap-1.5 text-[#166534] dark:text-[#b8f22c]">
                 <ShieldCheck className="h-4 w-4" />
                 <span className="text-xs font-semibold uppercase tracking-widest">
-                  Member Portal
+                  Client Portal Access
                 </span>
               </div>
-              <CardTitle className="text-2xl">Welcome Back</CardTitle>
+              <CardTitle className="text-2xl">Sign In to Royalty 7</CardTitle>
               <CardDescription>
-                Sign in to view your USDT wallets, weekday ROI, and team rewards.
+                Access your segregated USDT wallets, weekday ROI credits, and partner ledger.
               </CardDescription>
             </CardHeader>
-          <CardContent>
-            {error && (
-              <Alert variant="destructive" className="mb-4">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            {requiresMfa && (
-              <Alert variant="info" className="mb-4">
-                <AlertTitle className="flex items-center gap-1.5">
-                  <KeyRound className="h-4 w-4" /> Two-Factor Authentication Required
-                </AlertTitle>
-                <AlertDescription>
-                  Enter the 6-digit TOTP code from your authenticator app or a backup recovery code.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={requiresMfa}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={requiresMfa}
-                  required
-                />
-              </div>
+            <CardContent>
+              {error && (
+                <Alert variant="destructive" className="mb-4">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
 
               {requiresMfa && (
+                <Alert variant="info" className="mb-4">
+                  <AlertTitle className="flex items-center gap-1.5">
+                    <KeyRound className="h-4 w-4" /> Two-Factor Authentication Required
+                  </AlertTitle>
+                  <AlertDescription>
+                    Enter the 6-digit TOTP code from your authenticator app or a backup recovery
+                    code.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="totpCode">2FA / Backup Code</Label>
+                  <Label htmlFor="email">Email Address</Label>
                   <Input
-                    id="totpCode"
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value)}
-                    placeholder="123456"
-                    autoFocus
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={requiresMfa}
                     required
                   />
                 </div>
-              )}
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                <Lock className="h-4 w-4" />
-                {loading
-                  ? "Verifying..."
-                  : requiresMfa
-                  ? "Verify & Sign In"
-                  : "Sign In"}
-              </Button>
-            </form>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password">Password</Label>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={requiresMfa}
+                    required
+                  />
+                </div>
 
-            <p className="mt-6 text-center text-xs text-muted">
-              Don&apos;t have an account?{" "}
-              <Link href="/register" className="font-medium text-blue-600 hover:underline dark:text-blue-400">
-                Open a Client Account
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
+                {requiresMfa && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="totpCode">2FA / Backup Code</Label>
+                    <Input
+                      id="totpCode"
+                      value={totpCode}
+                      onChange={(e) => setTotpCode(e.target.value)}
+                      placeholder="123456"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                )}
+
+                <Button type="submit" size="lg" className="w-full" disabled={loading}>
+                  <Lock className="h-4 w-4" />
+                  {loading
+                    ? "Authenticating..."
+                    : requiresMfa
+                    ? "Verify & Sign In"
+                    : "Sign In"}
+                </Button>
+              </form>
+
+              <p className="mt-6 text-center text-xs text-muted">
+                New to Royalty 7?{" "}
+                <Link
+                  href="/register"
+                  className="font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                >
+                  Open a Client Account
+                </Link>
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </PublicShell>

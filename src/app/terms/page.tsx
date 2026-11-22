@@ -1,4 +1,5 @@
 import { PublicShell } from "@/components/layout/public-shell";
+import { PageHero } from "@/components/layout/page-hero";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function TermsPage() {
@@ -31,17 +32,13 @@ export default function TermsPage() {
 
   return (
     <PublicShell>
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 space-y-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-            Legal Agreement
-          </p>
-          <h1 className="font-display mt-1 text-4xl font-bold text-heading">
-            Terms and Conditions
-          </h1>
-          <p className="mt-2 text-sm text-muted">Effective Date: November 2026</p>
-        </div>
-
+      <PageHero
+        sticker="Legal Agreement"
+        title="Terms and"
+        highlight="Conditions"
+        subtitle="Effective Date: November 2026 · Governing terms for Royalty 7 client accounts, BEP-20 deposits, structured allocations, and profit withdrawals."
+      />
+      <div className="mx-auto max-w-4xl space-y-5 px-4 py-14 sm:px-6 lg:px-8">
         {sections.map((s) => (
           <Card key={s.title}>
             <CardHeader className="pb-2">

@@ -37,7 +37,7 @@ export default function AdminReportsPage() {
         {REPORT_TYPES.map((r) => (
           <Card key={r.kind}>
             <CardHeader>
-              <FileSpreadsheet className="mb-1 h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <FileSpreadsheet className="mb-1 h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
               <CardTitle className="text-sm">{r.title}</CardTitle>
               <CardDescription className="text-xs">{r.desc}</CardDescription>
             </CardHeader>

@@ -8,8 +8,7 @@ import { cn } from "@/lib/utils";
 const emptySubscribe = () => () => {};
 
 /**
- * Two-option switch: the highlighted side is ALWAYS the mode you are currently in.
- * Click "Light" to go light, click "Dark" to go dark — no guessing.
+ * Corporate segmented theme switch — clearly highlights active mode.
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
@@ -21,14 +20,14 @@ export function ThemeToggle({ className }: { className?: string }) {
   const current = mounted ? theme : "dark";
 
   const base =
-    "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition-all cursor-pointer";
+    "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-all cursor-pointer";
 
   return (
     <div
       role="group"
       aria-label="Color theme"
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full border-2 border-[#0a0a14] bg-white p-0.5 dark:border-amber-400/60 dark:bg-[#0d0f1f]",
+        "inline-flex items-center gap-0.5 rounded-full border border-hairline bg-subtle p-0.5",
         className
       )}
     >
@@ -40,8 +39,8 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           base,
           current === "light"
-            ? "bg-yellow-300 text-[#0a0a14]"
-            : "text-slate-400 hover:text-slate-200"
+            ? "bg-[#0d2b14] text-[#d5fa69] shadow-xs"
+            : "text-muted hover:text-heading"
         )}
       >
         <Sun className="h-3.5 w-3.5" />
@@ -55,8 +54,8 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           base,
           current === "dark"
-            ? "bg-violet-600 text-white"
-            : "text-slate-500 hover:text-slate-900"
+            ? "bg-[#b8f22c] text-[#091a07] shadow-xs"
+            : "text-muted hover:text-heading"
         )}
       >
         <Moon className="h-3.5 w-3.5" />

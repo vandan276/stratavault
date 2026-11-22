@@ -181,7 +181,7 @@ export default function ReferralsPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/20 bg-[#e6f8b5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0d3116] dark:border-[#b8f22c]/25 dark:bg-[#b8f22c]/12 dark:text-[#ccf852]">
             <Award className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             Royalty 7 · 7-Level Network &amp; Matching Engine
           </div>
@@ -201,7 +201,7 @@ export default function ReferralsPage() {
           </Button>
           {matching && (
             <>
-              <Badge variant="outline" className="border-blue-300 text-blue-800 dark:border-blue-500/40 dark:text-blue-300">
+              <Badge variant="outline" className="border-[#166534]/30 text-[#0d3116] dark:border-[#b8f22c]/35 dark:text-[#ccf852]">
                 Policy: {matching.policyMode === "cumulative" ? "Cumulative Matching" : "Per-Level Matching"}
               </Badge>
               <StatusBadge status={matching.matchingQualificationStatus} />
@@ -213,7 +213,7 @@ export default function ReferralsPage() {
       {data && !data.programActive && (
         <Alert variant="info">
           <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-blue-700 dark:text-blue-400" /> Referral Commission Governance Notice
+            <ShieldAlert className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" /> Referral Commission Governance Notice
           </AlertTitle>
           <AlertDescription>
             Proposed 7-level commission rates (5%, 3%, 2%, 1%, 1%, 0.50%, 0.50%) remain inactive
@@ -224,11 +224,11 @@ export default function ReferralsPage() {
       )}
 
       {/* Personal Referral Link Card */}
-      <Card className="border-blue-200 bg-white shadow-sm dark:border-blue-500/25 dark:bg-surface">
-        <CardHeader className="border-b border-hairline bg-gradient-to-r from-blue-50/80 via-white to-amber-50/70 dark:from-blue-950/35 dark:via-surface dark:to-amber-950/20">
+      <Card className="border-hairline bg-surface">
+        <CardHeader className="border-b border-hairline bg-gradient-to-r from-[#edf7d6] via-surface to-[#f5f8f1] dark:from-[#15240e] dark:via-surface dark:to-[#111c0b]">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="text-blue-950 dark:text-heading">Your Personal Referral Link</CardTitle>
+              <CardTitle className="text-heading">Your Personal Referral Link</CardTitle>
               <CardDescription>
                 Direct referrals registered through your link count toward your matching qualification.
               </CardDescription>
@@ -236,7 +236,7 @@ export default function ReferralsPage() {
             <Button
               size="sm"
               onClick={copyLink}
-              className="bg-blue-700 text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+              className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
             >
               {copied ? <Check className="h-4 w-4 text-amber-300" /> : <Copy className="h-4 w-4" />}
               {copied ? "Copied Link" : "Copy Referral URL"}
@@ -250,7 +250,7 @@ export default function ReferralsPage() {
               {data?.referralCode || "Loading..."}
             </span>
           </p>
-          <p className="font-mono-tabular break-all text-xs text-blue-900 dark:text-blue-300">
+          <p className="font-mono-tabular break-all text-xs text-[#166534] dark:text-[#b8f22c]">
             {data?.referralUrl || "—"}
           </p>
         </CardContent>
@@ -264,7 +264,7 @@ export default function ReferralsPage() {
             value: String(matching?.totalDirectReferrals ?? data?.directReferrals ?? 0),
             sub: "Level 1 direct signups",
             icon: Users,
-            accent: "text-blue-700 dark:text-blue-400",
+            accent: "text-[#166534] dark:text-[#b8f22c]",
           },
           {
             label: "Eligible Direct Referrals",
@@ -274,14 +274,14 @@ export default function ReferralsPage() {
                 ? "Additional qualifying directs"
                 : "Active qualifying directs",
             icon: UserCheck,
-            accent: "text-blue-800 dark:text-blue-300",
+            accent: "text-[#166534] dark:text-[#b8f22c]",
           },
           {
             label: "Total Downline Members",
             value: String(matching?.totalDownlineMembers ?? data?.totalNetworkMembers ?? 0),
             sub: "All authorized generations",
             icon: GitBranch,
-            accent: "text-indigo-700 dark:text-indigo-300",
+            accent: "text-emerald-700 dark:text-emerald-400",
           },
           {
             label: "Eligible Downline Activity",
@@ -312,7 +312,7 @@ export default function ReferralsPage() {
                 ? "Evaluated per level (L1–L7)"
                 : "Cumulative across L1–L7",
             icon: ShieldCheck,
-            accent: "text-blue-700 dark:text-blue-400",
+            accent: "text-[#166534] dark:text-[#b8f22c]",
           },
           {
             label: "Approved Rewards",
@@ -359,13 +359,13 @@ export default function ReferralsPage() {
       </div>
 
       {/* Visual Matching Progress Component */}
-      <Card className="overflow-hidden border-blue-200 bg-white shadow-sm dark:border-blue-500/30 dark:bg-surface">
-        <div className="h-1.5 w-full bg-gradient-to-r from-blue-700 via-blue-500 to-amber-500" />
+      <Card className="overflow-hidden border-hairline bg-surface">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
         <CardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-blue-950 dark:text-heading">
-                <Target className="h-5 w-5 text-blue-700 dark:text-amber-400" />
+              <CardTitle className="flex items-center gap-2 text-heading">
+                <Target className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
                 Referral Matching Qualification Progress
               </CardTitle>
               <CardDescription>
@@ -385,11 +385,11 @@ export default function ReferralsPage() {
                 {matching?.eligibleDownlineActivity ?? 0}
               </p>
             </div>
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-500/30 dark:bg-blue-950/25">
-              <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
+            <div className="rounded-xl border border-[#166534]/20 bg-[#edf7d6]/65 p-4 dark:border-[#b8f22c]/25 dark:bg-[#15240e]">
+              <p className="text-xs font-medium text-[#166534] dark:text-[#b8f22c]">
                 Required Direct Referrals
               </p>
-              <p className="font-mono-tabular mt-1 text-2xl font-bold text-blue-900 dark:text-blue-200">
+              <p className="font-mono-tabular mt-1 text-2xl font-bold text-[#0d3116] dark:text-[#ccf852]">
                 {matching?.matchingRequirement ?? 0}
               </p>
             </div>
@@ -408,7 +408,7 @@ export default function ReferralsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="font-semibold text-heading">
                 Matching progress:{" "}
-                <span className="font-mono-tabular text-blue-700 dark:text-amber-400">
+                <span className="font-mono-tabular text-[#166534] dark:text-[#b8f22c]">
                   {matching?.eligibleDirectReferrals ?? 0} / {matching?.matchingRequirement ?? 0}
                 </span>
               </span>
@@ -418,7 +418,7 @@ export default function ReferralsPage() {
             </div>
             <div className="h-3.5 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-hairline dark:bg-subtle">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-blue-700 via-blue-500 to-amber-500 transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c] transition-all duration-500"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -466,7 +466,7 @@ export default function ReferralsPage() {
             onClick={() => setActiveTab(t.id)}
             className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
               activeTab === t.id
-                ? "border-blue-700 bg-blue-700 text-white shadow-sm dark:border-amber-400 dark:bg-amber-400 dark:text-slate-950"
+                ? "border-[#0d2b14] bg-[#0d2b14] text-[#d5fa69] shadow-sm dark:border-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]"
                 : "border-hairline bg-white text-body hover:bg-slate-50 dark:bg-surface dark:hover:bg-subtle"
             }`}
           >
@@ -481,7 +481,7 @@ export default function ReferralsPage() {
         <Card className="bg-white dark:bg-surface">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-5 w-5 text-blue-700 dark:text-amber-400" />
+              <GitBranch className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
               7-Level Referral Tree &amp; Level-Wise Breakdown
             </CardTitle>
             <CardDescription>
@@ -500,7 +500,7 @@ export default function ReferralsPage() {
                     className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5 dark:border-hairline dark:bg-subtle/50"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-blue-950 dark:text-heading">
+                      <span className="text-sm font-bold text-heading">
                         Level {lvl.level}
                       </span>
                       <Badge variant={lvl.isActive ? "verified" : "secondary"}>
@@ -542,7 +542,7 @@ export default function ReferralsPage() {
                               [lvl.level]: !prev[lvl.level],
                             }))
                           }
-                          className="cursor-pointer text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                          className="cursor-pointer text-[11px] font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
                         >
                           {isOpen ? "Hide members" : `Show ${nodes.length} members`}
                         </button>
@@ -600,7 +600,7 @@ export default function ReferralsPage() {
                 <TableBody>
                   {data.directReferralList.map((d) => (
                     <TableRow key={d.memberIdentifier + d.joinedAt}>
-                      <TableCell className="font-mono-tabular text-xs font-semibold text-blue-900 dark:text-blue-300">
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
                         {d.memberIdentifier}
                       </TableCell>
                       <TableCell className="text-xs text-muted">
@@ -713,7 +713,7 @@ export default function ReferralsPage() {
                 <TableBody>
                   {data.rewardsHistory.map((rw) => (
                     <TableRow key={rw.id}>
-                      <TableCell className="font-mono-tabular text-xs font-semibold text-blue-900 dark:text-blue-300">
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
                         L{rw.level}
                       </TableCell>
                       <TableCell className="text-xs">

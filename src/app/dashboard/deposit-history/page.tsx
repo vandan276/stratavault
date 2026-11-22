@@ -203,7 +203,7 @@ export default function DepositHistoryPage() {
                           href={row.explorerTxUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400"
+                          className="inline-flex items-center gap-1 text-[#166534] hover:underline dark:text-[#b8f22c]"
                         >
                           {truncateMiddle(row.tx_hash, 8, 8)}
                           <ArrowUpRight className="h-3 w-3" />

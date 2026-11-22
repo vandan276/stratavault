@@ -256,7 +256,7 @@ export default function ProfileSettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <KeyRound className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Change Password
+                <KeyRound className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" /> Change Password
               </CardTitle>
               <CardDescription>
                 Updating your password automatically signs out all other active sessions.
@@ -319,7 +319,7 @@ export default function ProfileSettingsPage() {
                       <TableCell className="text-xs font-medium text-heading">
                         {s.device_label}
                         {s.id === sessionsData.currentSessionId && (
-                          <span className="ml-2 text-blue-600 dark:text-blue-400">(Current)</span>
+                          <span className="ml-2 font-semibold text-[#166534] dark:text-[#b8f22c]">(Current)</span>
                         )}
                       </TableCell>
                       <TableCell className="font-mono-tabular text-xs">

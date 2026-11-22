@@ -3,33 +3,32 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { PageHero } from "@/components/layout/page-hero";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 
 const STEPS = [
   {
     num: "01",
-    title: "Create Your Free Account",
-    desc: "Sign up with your name, email, and password in less than a minute. You instantly get your unique Member ID, personal referral link, and your Main, ROI, and Referral USDT wallets.",
+    title: "Open Your Client Account",
+    desc: "Register with your sponsor's referral code, contact details, and password in under a minute. You receive an instant Member ID, personal referral link, and segregated Main, ROI, and Referral USDT wallets.",
   },
   {
     num: "02",
-    title: "Deposit USDT (BEP20)",
-    desc: "Open Deposit USDT in your dashboard, generate your BEP20 (BNB Smart Chain) address, and scan the QR code or copy the deposit address. Confirmations are tracked automatically until your USDT balance is ready.",
+    title: "Deposit USDT via BEP-20",
+    desc: "Open Deposit USDT inside your client portal to generate a dedicated BNB Smart Chain (BEP-20) address and QR code. On-chain confirmations are tracked automatically until your Main Wallet is credited.",
   },
   {
     num: "03",
-    title: "Choose a Plan & Activate Instantly",
-    desc: "Browse active USDT plans, review the simple terms, enter your amount, and click Invest Now. Your plan starts immediately—no waiting for manual approval.",
+    title: "Select a Plan & Activate Immediately",
+    desc: "Review active USDT plans and disclosure terms, specify your allocation (from 10 USDT), and activate immediately with self-service execution — zero manual approval delays.",
   },
   {
     num: "04",
-    title: "Earn Mon–Fri ROI & Grow Your Team",
-    desc: "Weekday payouts (Monday–Friday) credit straight into your ROI Wallet, while team rewards across up to 7 levels go straight into your Referral Wallet.",
+    title: "Receive Mon–Fri Distributions & Network Rewards",
+    desc: "Automated weekday payouts (Monday–Friday at 12:00 AM IST) credit directly to your ROI Wallet, while partner commissions across up to 7 levels settle in your Referral Wallet.",
   },
   {
     num: "05",
-    title: "Withdraw USDT Anytime",
-    desc: "Save your preferred BEP20 (BNB Smart Chain) withdrawal wallet and request payouts from your ROI or Referral wallet with full live status tracking.",
+    title: "Withdraw Profits on BEP-20",
+    desc: "Allowlist your preferred BEP-20 (BNB Smart Chain) destination address and request withdrawals in standardized round steps (10 USDT minimum) with full status tracking.",
   },
 ];
 
@@ -37,20 +36,18 @@ export default function HowItWorksPage() {
   return (
     <PublicShell>
       <PageHero
-        sticker="🗺️ STEP BY STEP"
-        stickerBg="bg-violet-300"
+        sticker="Process Overview"
         title="How Royalty 7"
-        highlight="Works"
-        subtitle="From sign-up to weekday payouts and withdrawals, everything is fast, clear, and self-service."
+        highlight="Operates"
+        subtitle="From client onboarding to automated weekday ROI settlements and allowlisted BEP-20 withdrawals, every workflow is structured, auditable, and self-service."
       />
-      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
-
+      <div className="mx-auto max-w-5xl space-y-10 px-4 py-14 sm:px-6 lg:px-8">
         <div className="space-y-4">
           {STEPS.map((s) => (
             <Card key={s.num} className="fintech-card-hover">
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-3">
-                  <span className="font-mono-tabular rounded-lg border border-indigo-600/25 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+                  <span className="font-mono-tabular rounded-full border border-[#166534]/25 bg-[#e6f8b5] px-3 py-1 text-xs font-bold text-[#0a2310] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]">
                     STEP {s.num}
                   </span>
                   <CardTitle className="text-lg">{s.title}</CardTitle>
@@ -63,26 +60,27 @@ export default function HowItWorksPage() {
           ))}
         </div>
 
-        <Card className="border-indigo-500/25 bg-gradient-to-r from-indigo-50/70 via-surface to-amber-50/40 dark:from-indigo-950/35 dark:to-amber-950/15">
-          <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div className="paynx-lime-card rounded-3xl p-6 sm:p-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0d2b14]" />
               <div>
-                <h3 className="text-base font-semibold text-heading">
-                  Ready to Get Started?
+                <h3 className="font-display text-lg font-bold text-[#091a07]">
+                  Ready to Activate Your Portal?
                 </h3>
-                <p className="text-xs text-muted">
-                  Open your free account now and unlock your dual ROI &amp; Referral wallets.
+                <p className="text-sm text-[#0d3116]/80">
+                  Open your client account now and access your segregated ROI and Referral wallets.
                 </p>
               </div>
             </div>
-            <Button size="lg" asChild>
-              <Link href="/register">
-                Create Free Account <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+            <Link
+              href="/register"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#0a1d08] px-6 text-sm font-semibold text-[#d5fa69] transition-colors hover:bg-[#143310]"
+            >
+              Open Client Account <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
       </div>
     </PublicShell>
   );

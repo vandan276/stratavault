@@ -220,7 +220,7 @@ export default function AdminFinancialPage() {
               </div>
               <div className="rounded-xl border border-hairline bg-subtle/60 p-3.5">
                 <p className="text-muted">Invested Principal</p>
-                <p className="font-mono-tabular mt-1 text-base font-semibold text-blue-700 dark:text-blue-300">
+                <p className="font-mono-tabular mt-1 text-base font-semibold text-[#166534] dark:text-[#b8f22c]">
                   {formatUsdt(data?.clientLiabilities.invested ?? "0")} USDT
                 </p>
               </div>

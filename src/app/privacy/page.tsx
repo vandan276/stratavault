@@ -1,4 +1,5 @@
 import { PublicShell } from "@/components/layout/public-shell";
+import { PageHero } from "@/components/layout/page-hero";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function PrivacyPolicyPage() {
@@ -27,15 +28,13 @@ export default function PrivacyPolicyPage() {
 
   return (
     <PublicShell>
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 space-y-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-            Data Protection
-          </p>
-          <h1 className="font-display mt-1 text-4xl font-bold text-heading">Privacy Policy</h1>
-          <p className="mt-2 text-sm text-muted">Effective Date: November 2026</p>
-        </div>
-
+      <PageHero
+        sticker="Data Protection"
+        title="Privacy"
+        highlight="Policy"
+        subtitle="Effective Date: November 2026 · How Royalty 7 safeguards client credentials, encrypted identity records, and double-entry ledger data."
+      />
+      <div className="mx-auto max-w-4xl space-y-5 px-4 py-14 sm:px-6 lg:px-8">
         {sections.map((s) => (
           <Card key={s.title}>
             <CardHeader className="pb-2">

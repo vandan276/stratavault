@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -47,25 +46,25 @@ export default async function DashboardOverviewPage() {
       label: "Available Wallet Balance",
       value: `${dashboard.metrics.availableWalletBalance} USDT`,
       icon: Wallet,
-      accent: "text-blue-600 dark:text-blue-400",
+      accent: "text-[#166534] dark:text-[#b8f22c]",
     },
     {
       label: "Total Deposits",
       value: `${dashboard.metrics.totalDeposits} USDT`,
       icon: ArrowDownToLine,
-      accent: "text-emerald-600 dark:text-emerald-400",
+      accent: "text-emerald-700 dark:text-emerald-400",
     },
     {
       label: "Total Withdrawals",
       value: `${dashboard.metrics.totalWithdrawals} USDT`,
       icon: ArrowUpFromLine,
-      accent: "text-indigo-600 dark:text-indigo-400",
+      accent: "text-[#166534] dark:text-[#b8f22c]",
     },
     {
       label: "Active Investment Value",
       value: `${dashboard.metrics.activeInvestmentValue} USDT`,
       icon: TrendingUp,
-      accent: "text-violet-600 dark:text-indigo-300",
+      accent: "text-emerald-700 dark:text-emerald-400",
     },
   ];
 
@@ -74,19 +73,19 @@ export default async function DashboardOverviewPage() {
       label: "ROI Wallet Balance",
       value: `${dashboard.metrics.roiWalletBalance} USDT`,
       icon: Award,
-      accent: "text-emerald-600 dark:text-emerald-400",
+      accent: "text-[#166534] dark:text-[#b8f22c]",
     },
     {
       label: "Referral Wallet Balance",
       value: `${dashboard.metrics.referralWalletBalance} USDT`,
       icon: Users,
-      accent: "text-blue-600 dark:text-blue-300",
+      accent: "text-emerald-700 dark:text-emerald-400",
     },
     {
       label: "Approved Distributions",
       value: `${dashboard.metrics.approvedDistributions} USDT`,
       icon: Award,
-      accent: "text-emerald-600 dark:text-emerald-400",
+      accent: "text-[#166534] dark:text-[#b8f22c]",
     },
     {
       label: "Pending Transactions",
@@ -98,85 +97,75 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div className="meme-card overflow-hidden bg-violet-600 p-6 text-white dark:bg-violet-700">
-        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
-            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300 bg-white p-2 shadow-lg sm:flex">
-              <Image
-                src="/royalty7-mark.png"
-                alt="Royalty 7"
-                width={48}
-                height={48}
-                className="h-10 w-10 object-contain"
-              />
+      {/* Paynx-Inspired Luminous Lime Executive Balance Banner */}
+      <div className="paynx-lime-card overflow-hidden rounded-3xl p-6 sm:p-7">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#0d2b14] px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#d5fa69]">
+                Client Capital Portal
+              </span>
+              <span className="font-mono-tabular text-xs font-semibold text-[#0d3116]/75">
+                {session.fullName}
+              </span>
             </div>
             <div>
-              <p className="font-royal text-[11px] font-bold uppercase tracking-widest text-amber-300">
-                Royalty 7 Member Portal
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#0d3116]/75">
+                Total Portfolio Balance
               </p>
-              <h1 className="font-display mt-0.5 text-2xl font-extrabold text-white sm:text-3xl">
-                Welcome back, {session.fullName}
+              <h1 className="font-display font-mono-tabular mt-1 text-3xl font-extrabold tracking-tight text-[#091a07] sm:text-4xl">
+                {dashboard.metrics.totalWalletBalance}{" "}
+                <span className="text-lg font-bold opacity-75">USDT</span>
               </h1>
-              <p className="mt-0.5 text-sm text-slate-200/90">
-                Live summary across your Main, ROI, and Referral USDT wallets.
-              </p>
             </div>
+            <p className="text-xs font-medium text-[#0d3116]/80">
+              Live consolidated position across your Main, ROI, and Referral BEP-20 USDT wallets.
+            </p>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Button size="sm" variant="gold" asChild>
-              <Link href="/dashboard/investments">Invest Now</Link>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-              asChild
-            >
-              <Link href="/dashboard/deposit">Deposit USDT</Link>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-              asChild
-            >
-              <Link href="/dashboard/withdraw">Withdraw</Link>
-            </Button>
+
+          {/* Signature Paynx Dark Squircle Action Buttons */}
+          <div className="grid grid-cols-4 gap-2.5 sm:gap-3 lg:shrink-0">
+            {[
+              { label: "Deposit", icon: ArrowDownToLine, href: "/dashboard/deposit" },
+              { label: "Invest", icon: TrendingUp, href: "/dashboard/investments" },
+              { label: "Withdraw", icon: ArrowUpFromLine, href: "/dashboard/withdraw" },
+              { label: "Wallets", icon: Wallet, href: "/dashboard/wallet" },
+            ].map((action) => (
+              <Link
+                key={action.label}
+                href={action.href}
+                className="group flex flex-col items-center gap-1.5 rounded-2xl px-2 py-1.5 transition-transform hover:-translate-y-0.5"
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0c1a08] text-[#c8fa4e] shadow-sm transition-colors group-hover:bg-[#152c0e]">
+                  <action.icon className="h-5 w-5" />
+                </span>
+                <span className="text-xs font-semibold text-[#091a07]">{action.label}</span>
+              </Link>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Symmetrical 4 + 3 KPI Card Grid */}
+      {/* Symmetrical 4 + 4 Institutional KPI Grid */}
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {primaryCards.map((m, idx) => {
-            const tileBg = [
-              "bg-yellow-200 text-[#0a0a14] dark:bg-[#1b180b] dark:text-white",
-              "bg-emerald-200 text-[#0a0a14] dark:bg-[#0b211a] dark:text-white",
-              "bg-sky-200 text-[#0a0a14] dark:bg-[#0d1b33] dark:text-white",
-              "bg-pink-200 text-[#0a0a14] dark:bg-[#241022] dark:text-white",
-            ];
-            return (
-              <Card
-                key={m.label}
-                className={`fintech-card-hover ${tileBg[idx % tileBg.length]}`}
-              >
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
-                    {m.label}
-                  </span>
-                  <div className="rounded-xl border-2 border-[#0a0a14] bg-white p-1.5 dark:border-amber-400/50 dark:bg-slate-900">
-                    <m.icon className={`h-4 w-4 ${m.accent}`} />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="font-mono-tabular text-2xl font-extrabold">
-                    {m.value}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
+          {primaryCards.map((m) => (
+            <Card key={m.label} className="fintech-card-hover">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  {m.label}
+                </span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle">
+                  <m.icon className={`h-4 w-4 ${m.accent}`} />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="font-mono-tabular text-xl font-bold text-heading sm:text-2xl">
+                  {m.value}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -237,7 +226,7 @@ export default async function DashboardOverviewPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Main Available</span>
-              <span className="font-mono-tabular font-medium text-emerald-700 dark:text-emerald-400">
+              <span className="font-mono-tabular font-semibold text-[#166534] dark:text-[#b8f22c]">
                 {dashboard.metrics.availableWalletBalance} USDT
               </span>
             </div>
@@ -255,11 +244,11 @@ export default async function DashboardOverviewPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Active Invested Amount</span>
-              <span className="font-mono-tabular text-blue-700 dark:text-blue-300">
+              <span className="font-mono-tabular font-medium text-emerald-700 dark:text-emerald-400">
                 {dashboard.metrics.activeInvestmentValue} USDT
               </span>
             </div>
-            <Button variant="outline" size="sm" className="w-full mt-2" asChild>
+            <Button variant="outline" size="sm" className="mt-2 w-full" asChild>
               <Link href="/dashboard/wallet">View My Wallets</Link>
             </Button>
           </CardContent>
@@ -269,13 +258,15 @@ export default async function DashboardOverviewPage() {
           <CardHeader>
             <CardTitle>My Referral Team</CardTitle>
             <CardDescription>
-              {referral.programActive ? "7-Level Rewards Active" : "Share your link & build your team"}
+              {referral.programActive
+                ? "7-Level Rewards Active"
+                : "Share your link & build your team"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <div className="flex justify-between">
               <span className="text-muted">Referral Code</span>
-              <span className="font-mono-tabular font-semibold text-blue-700 dark:text-blue-300">
+              <span className="font-mono-tabular font-bold text-[#166534] dark:text-[#b8f22c]">
                 {referral.referralCode}
               </span>
             </div>
@@ -285,16 +276,18 @@ export default async function DashboardOverviewPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Total 7-Level Team</span>
-              <span className="font-mono-tabular text-heading">{referral.totalNetworkMembers}</span>
+              <span className="font-mono-tabular text-heading">
+                {referral.totalNetworkMembers}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Total Referral Earnings</span>
-              <span className="font-mono-tabular font-medium text-emerald-700 dark:text-emerald-400">
+              <span className="font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400">
                 {referral.approvedRewardsTotal} USDT
               </span>
             </div>
-            <Button variant="outline" size="sm" className="w-full mt-2" asChild>
-              <Link href="/dashboard/referrals">Open Refer &amp; Earn</Link>
+            <Button variant="outline" size="sm" className="mt-2 w-full" asChild>
+              <Link href="/dashboard/referrals">Open Referral Dashboard</Link>
             </Button>
           </CardContent>
         </Card>
@@ -319,7 +312,7 @@ export default async function DashboardOverviewPage() {
               <span className="text-muted">Jurisdiction ({session.countryCode})</span>
               <StatusBadge status={session.jurisdictionStatus} />
             </div>
-            <Button variant="outline" size="sm" className="w-full mt-2" asChild>
+            <Button variant="outline" size="sm" className="mt-2 w-full" asChild>
               <Link href="/dashboard/profile">Manage Profile &amp; Security</Link>
             </Button>
           </CardContent>
@@ -340,9 +333,7 @@ export default async function DashboardOverviewPage() {
           </CardHeader>
           <CardContent>
             {dashboard.positions.length === 0 ? (
-              <p className="text-sm text-muted">
-                No investment positions recorded yet.
-              </p>
+              <p className="text-sm text-muted">No investment positions recorded yet.</p>
             ) : (
               <Table>
                 <TableHeader>
@@ -356,7 +347,9 @@ export default async function DashboardOverviewPage() {
                 <TableBody>
                   {dashboard.positions.map((pos) => (
                     <TableRow key={pos.id}>
-                      <TableCell className="text-xs font-medium text-heading">{pos.product_name}</TableCell>
+                      <TableCell className="text-xs font-medium text-heading">
+                        {pos.product_name}
+                      </TableCell>
                       <TableCell className="font-mono-tabular text-xs">
                         {formatUsdt(pos.principal_amount)} USDT
                       </TableCell>
@@ -395,7 +388,7 @@ export default async function DashboardOverviewPage() {
                 <TableBody>
                   {dashboard.distributions.map((dist) => (
                     <TableRow key={dist.id}>
-                      <TableCell className="font-mono-tabular text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
                         +{formatUsdt(dist.amount)} USDT
                       </TableCell>
                       <TableCell className="text-xs text-body">

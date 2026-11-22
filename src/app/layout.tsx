@@ -1,27 +1,20 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Cinzel, JetBrains_Mono, Manrope } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SplashScreen } from "@/components/layout/splash-screen";
 import "./globals.css";
 
-const manrope = Manrope({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-body",
   display: "swap",
 });
 
-const outfit = Bricolage_Grotesque({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["500", "600", "700", "800"],
   variable: "--font-heading",
-  display: "swap",
-});
-
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-royal",
   display: "swap",
 });
 
@@ -34,11 +27,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Royalty 7 — Invest, Earn & Grow with Transparent USDT Plans",
+    default: "Royalty 7 — Structured USDT Investment & Digital Asset Platform",
     template: "%s | Royalty 7",
   },
   description:
-    "Deposit USDT via BEP20 (BNB Smart Chain), activate structured plans instantly, track Mon–Fri ROI in your ROI Wallet, and earn across 7 referral levels.",
+    "Deposit USDT via BEP20 (BNB Smart Chain), activate structured plans immediately, receive automated Mon–Fri ROI distributions, and manage a 7-level referral ledger.",
 };
 
 const THEME_INIT_SCRIPT = `
@@ -62,12 +55,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${manrope.variable} ${outfit.variable} ${cinzel.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-canvas text-heading antialiased selection:bg-amber-400/25 selection:text-heading">
+      <body className="min-h-screen bg-canvas text-heading antialiased selection:bg-[#b8f22c]/30 selection:text-heading">
         <ThemeProvider>
           <SplashScreen />
           {children}

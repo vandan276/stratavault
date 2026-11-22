@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, ShieldCheck } from "lucide-react";
 
 export function NetworkBar({
   bep20Contract,
@@ -12,42 +12,40 @@ export function NetworkBar({
 }) {
   const [copied, setCopied] = useState(false);
 
-  const contract = bep20Contract;
-  const confs = bep20Confirmations;
-
   function handleCopy() {
-    void navigator.clipboard.writeText(contract);
+    void navigator.clipboard.writeText(bep20Contract);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
 
   return (
-    <div className="meme-card w-full max-w-full overflow-hidden bg-white p-3 sm:p-4 dark:bg-[#0d1024]">
+    <div className="fintech-card w-full max-w-full overflow-hidden rounded-2xl p-3 sm:p-3.5">
       <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border-2 border-[#0a0a14] bg-yellow-300 px-3 py-1 text-xs font-extrabold text-[#0a0a14] shadow-[2px_2px_0_0_#0a0a14]">
-            🟡 USDT BEP20 (BSC)
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0d2b14] px-3 py-1 text-xs font-semibold text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            USDT BEP-20 (BSC)
           </span>
-          <span className="ml-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-            {confs} blocks
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534] dark:text-[#b8f22c]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#22c55e] dark:bg-[#b8f22c]" />
+            {bep20Confirmations} confirmations
           </span>
         </div>
 
-        <div className="flex w-full min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full border-2 border-hairline bg-subtle px-3 py-1.5">
-          <span className="shrink-0 text-[11px] font-extrabold uppercase text-muted">
-            USDT:
+        <div className="flex w-full min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-xl border border-hairline bg-subtle px-3 py-1.5">
+          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Contract
           </span>
-          <span className="min-w-0 flex-1 truncate font-mono-tabular text-[11px] font-bold text-heading sm:text-xs">
-            {contract}
+          <span className="min-w-0 flex-1 truncate font-mono-tabular text-xs font-medium text-heading">
+            {bep20Contract}
           </span>
           <button
             type="button"
             onClick={handleCopy}
-            className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border-2 border-[#0a0a14] bg-yellow-300 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0a0a14] hover:bg-yellow-200"
+            className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#0d2b14] px-2.5 py-1 text-[11px] font-semibold text-[#e2fb8a] transition-colors hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
           >
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-            {copied ? "Copied!" : "Copy"}
+            {copied ? "Copied" : "Copy"}
           </button>
         </div>
       </div>

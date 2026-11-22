@@ -142,7 +142,7 @@ export default function AdminWithdrawalsPage() {
                     <p className="font-medium text-heading">{formatUsdt(w.net_amount)} USDT</p>
                   </TableCell>
                   <TableCell className="text-xs">
-                    <p className="font-semibold text-blue-700 dark:text-blue-300">{w.network}</p>
+                    <p className="font-semibold text-[#166534] dark:text-[#b8f22c]">{w.network}</p>
                     <p className="font-mono-tabular text-body">
                       {truncateMiddle(w.destination_address, 8, 6)}
                     </p>

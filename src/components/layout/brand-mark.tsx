@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 export function BrandMark({
-  subtitle = "Invest • Earn • Grow",
+  subtitle = "Capital & Digital Assets",
   inverted = false,
 }: {
   subtitle?: string;
@@ -9,27 +9,40 @@ export function BrandMark({
 }) {
   return (
     <div className="flex items-center gap-2.5">
-      <Image
-        src="/royalty7-mark.png"
-        alt="Royalty 7 Emblem"
-        width={658}
-        height={658}
-        priority
-        className={`h-11 w-11 shrink-0 object-contain ${
-          inverted ? "" : "drop-shadow-[0_4px_10px_rgba(37,99,235,0.25)] dark:drop-shadow-[0_4px_12px_rgba(251,191,36,0.25)]"
+      <div
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-1 transition-colors ${
+          inverted
+            ? "border-[#b8f22c]/30 bg-[#121f0c]"
+            : "border-hairline bg-surface shadow-2xs dark:bg-[#13200c]"
         }`}
-      />
+      >
+        <Image
+          src="/royalty7-mark.png"
+          alt="Royalty 7 Emblem"
+          width={658}
+          height={658}
+          priority
+          className="h-8 w-8 object-contain"
+        />
+      </div>
       <div className="flex flex-col leading-tight">
         <span
-          className={`font-display text-lg font-extrabold leading-none tracking-tight ${
-            inverted ? "text-white" : "text-heading"
+          className={`font-display text-base font-bold leading-none tracking-tight sm:text-lg ${
+            inverted ? "text-[#f2f8ea]" : "text-heading"
           }`}
         >
-          Royalty<span className="ml-1 meme-gradient-text">7</span>
+          Royalty
+          <span
+            className={`ml-0.5 ${
+              inverted ? "text-[#b8f22c]" : "text-[#166534] dark:text-[#b8f22c]"
+            }`}
+          >
+            7
+          </span>
         </span>
         <span
-          className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] ${
-            inverted ? "text-slate-300" : "text-muted"
+          className={`mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+            inverted ? "text-[#9cb48e]" : "text-muted"
           }`}
         >
           {subtitle}

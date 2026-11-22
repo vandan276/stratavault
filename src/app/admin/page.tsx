@@ -30,21 +30,50 @@ export default async function AdminOverviewPage() {
 
   const kpis = [
     { label: "Total Registered Users", val: String(cards.totalRegisteredUsers), icon: Users },
-    { label: "Total Deposits", val: `${cards.totalDeposits} USDT`, icon: ArrowDownToLine, cls: "text-emerald-700 dark:text-emerald-400" },
-    { label: "Total Withdrawals", val: `${cards.totalWithdrawals} USDT`, icon: ArrowUpFromLine, cls: "text-blue-700 dark:text-blue-400" },
-    { label: "Pending Withdrawals", val: String(cards.pendingWithdrawals), icon: Clock, cls: "text-amber-700 dark:text-amber-300" },
-    { label: "Active Positions", val: `${cards.activeInvestmentPositions} (${cards.activeInvestmentValue} USDT)`, icon: TrendingUp },
-    { label: "Outstanding Liabilities", val: `${cards.outstandingFinancialObligations} USDT`, icon: Landmark, cls: "text-indigo-700 dark:text-indigo-300" },
+    {
+      label: "Total Deposits",
+      val: `${cards.totalDeposits} USDT`,
+      icon: ArrowDownToLine,
+      cls: "text-[#166534] dark:text-[#b8f22c]",
+    },
+    {
+      label: "Total Withdrawals",
+      val: `${cards.totalWithdrawals} USDT`,
+      icon: ArrowUpFromLine,
+      cls: "text-emerald-700 dark:text-emerald-400",
+    },
+    {
+      label: "Pending Withdrawals",
+      val: String(cards.pendingWithdrawals),
+      icon: Clock,
+      cls: "text-amber-700 dark:text-amber-300",
+    },
+    {
+      label: "Active Positions",
+      val: `${cards.activeInvestmentPositions} (${cards.activeInvestmentValue} USDT)`,
+      icon: TrendingUp,
+    },
+    {
+      label: "Outstanding Liabilities",
+      val: `${cards.outstandingFinancialObligations} USDT`,
+      icon: Landmark,
+      cls: "text-heading",
+    },
     { label: "Pending Transactions", val: String(cards.pendingTransactions), icon: Scale },
     { label: "Referral Rewards", val: `${cards.referralRewards} USDT`, icon: Award },
-    { label: "Platform Fee Revenue", val: `${cards.platformRevenue} USDT`, icon: Landmark, cls: "text-emerald-700 dark:text-emerald-400" },
+    {
+      label: "Platform Fee Revenue",
+      val: `${cards.platformRevenue} USDT`,
+      icon: Landmark,
+      cls: "text-[#166534] dark:text-[#b8f22c]",
+    },
   ];
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="paynx-obsidian-card flex flex-col justify-between gap-4 rounded-3xl p-6 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3.5">
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-white/95 p-1.5 shadow-sm ring-1 ring-amber-400/30 dark:bg-slate-900/95 sm:flex">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#b8f22c]/25 bg-[#15240e] p-1.5 sm:flex">
             <Image
               src="/royalty7-mark.png"
               alt="Royalty 7"
@@ -54,17 +83,27 @@ export default async function AdminOverviewPage() {
             />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-bold text-heading">Super Admin Governance Overview</h1>
-            <p className="text-sm text-muted">
-              Real-time platform obligations, compliance queues, and immutable administrative audit log.
+            <span className="inline-flex items-center rounded-full bg-[#b8f22c]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#c8fa4e]">
+              Super Admin Governance
+            </span>
+            <h1 className="font-display mt-1 text-2xl font-bold text-white">
+              Treasury &amp; Operations Overview
+            </h1>
+            <p className="text-sm text-[#9cb48e]">
+              Real-time platform obligations, settlement queues, and immutable administrative audit log.
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button size="sm" asChild>
+          <Button size="sm" variant="gold" asChild>
             <Link href="/admin/financial">Run Ledger Reconciliation</Link>
           </Button>
-          <Button size="sm" variant="outline" asChild>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-[#b8f22c]/30 bg-transparent text-[#f2f8ea] hover:bg-[#1a2c12]"
+            asChild
+          >
             <Link href="/admin/reports">Export Reports</Link>
           </Button>
         </div>
@@ -72,15 +111,17 @@ export default async function AdminOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((k) => (
-          <Card key={k.label}>
+          <Card key={k.label} className="fintech-card-hover">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                 {k.label}
               </span>
-              <k.icon className={`h-4 w-4 ${k.cls ?? "text-blue-600 dark:text-blue-400"}`} />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle">
+                <k.icon className={`h-4 w-4 ${k.cls ?? "text-[#166534] dark:text-[#b8f22c]"}`} />
+              </div>
             </CardHeader>
             <CardContent>
-              <p className={`font-mono-tabular text-lg font-semibold ${k.cls ?? "text-heading"}`}>
+              <p className={`font-mono-tabular text-lg font-bold ${k.cls ?? "text-heading"}`}>
                 {k.val}
               </p>
             </CardContent>
@@ -91,7 +132,9 @@ export default async function AdminOverviewPage() {
       <Card>
         <CardHeader>
           <CardTitle>Recent Administrative Actions</CardTitle>
-          <CardDescription>Every governance &amp; compliance mutation is permanently logged</CardDescription>
+          <CardDescription>
+            Every governance &amp; compliance mutation is permanently logged
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {recentAdminActions.length === 0 ? (
@@ -110,7 +153,9 @@ export default async function AdminOverviewPage() {
               <TableBody>
                 {recentAdminActions.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell className="text-xs font-medium text-heading">{a.admin_email}</TableCell>
+                    <TableCell className="text-xs font-medium text-heading">
+                      {a.admin_email}
+                    </TableCell>
                     <TableCell className="text-xs capitalize">
                       {a.action_type.replace(/_/g, " ")}
                     </TableCell>

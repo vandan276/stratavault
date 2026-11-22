@@ -4,28 +4,60 @@
 
 :root {
   color-scheme: light;
-  --sv-canvas: #ffffff;
+  /* Corporate Fintech Light Mode — Crisp Alabaster-Sage + Deep Forest + Signature Lime */
+  --sv-canvas: #f5f8f1;
   --sv-surface: #ffffff;
-  --sv-subtle: #f5f6fb;
-  --sv-heading: #0a0a14;
-  --sv-body: #2a2f45;
-  --sv-muted: #5f6680;
-  --sv-border: #e6e8f0;
-  --sv-card-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 18px 36px -18px rgba(37, 99, 235, 0.16);
-  --sv-hero-glow: radial-gradient(80% 65% at 50% 0%, rgba(79, 70, 229, 0.18) 0%, rgba(37, 99, 235, 0.1) 42%, rgba(245, 158, 11, 0.12) 72%, transparent 100%);
+  --sv-subtle: #edf3e5;
+  --sv-heading: #0a2310;
+  --sv-body: #2c4030;
+  --sv-muted: #5d7260;
+  --sv-border: #d9e4cc;
+  --sv-lime: #b8f22c;
+  --sv-lime-bright: #c8fa4e;
+  --sv-lime-soft: #e6f8b5;
+  --sv-forest: #0d2b14;
+  --sv-forest-mid: #165b2b;
+  --sv-card-shadow:
+    0 1px 2px rgba(10, 35, 16, 0.04),
+    0 10px 28px -14px rgba(13, 43, 20, 0.12);
+  --sv-card-shadow-hover:
+    0 4px 12px rgba(10, 35, 16, 0.06),
+    0 20px 40px -18px rgba(22, 91, 43, 0.18);
+  --sv-hero-glow: radial-gradient(
+    80% 65% at 50% 0%,
+    rgba(184, 242, 44, 0.34) 0%,
+    rgba(164, 224, 54, 0.16) 46%,
+    transparent 100%
+  );
 }
 
 .dark {
   color-scheme: dark;
-  --sv-canvas: #040714;
-  --sv-surface: #0a1128;
-  --sv-subtle: #111c3d;
-  --sv-heading: #f8fafc;
-  --sv-body: #d3ddf2;
-  --sv-muted: #93a4c7;
-  --sv-border: rgba(148, 163, 184, 0.18);
-  --sv-card-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 24px 48px -22px rgba(2, 6, 23, 0.85);
-  --sv-hero-glow: radial-gradient(80% 65% at 50% 0%, rgba(79, 70, 229, 0.3) 0%, rgba(37, 99, 235, 0.18) 42%, rgba(245, 158, 11, 0.14) 72%, transparent 100%);
+  /* Corporate Fintech Dark Mode — Paynx Obsidian Forest + Electric Chartreuse Lime */
+  --sv-canvas: #080e05;
+  --sv-surface: #0f180a;
+  --sv-subtle: #16230f;
+  --sv-heading: #f2f8ea;
+  --sv-body: #c4d4b7;
+  --sv-muted: #7f9471;
+  --sv-border: rgba(184, 242, 44, 0.13);
+  --sv-lime: #b8f22c;
+  --sv-lime-bright: #c8fa4e;
+  --sv-lime-soft: rgba(184, 242, 44, 0.14);
+  --sv-forest: #0b1607;
+  --sv-forest-mid: #1e4d23;
+  --sv-card-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 18px 40px -22px rgba(0, 0, 0, 0.85);
+  --sv-card-shadow-hover:
+    0 4px 14px rgba(0, 0, 0, 0.55),
+    0 24px 48px -20px rgba(184, 242, 44, 0.12);
+  --sv-hero-glow: radial-gradient(
+    75% 60% at 50% 0%,
+    rgba(184, 242, 44, 0.14) 0%,
+    rgba(22, 101, 52, 0.16) 48%,
+    transparent 100%
+  );
 }
 
 @theme inline {
@@ -36,9 +68,11 @@
   --color-body: var(--sv-body);
   --color-muted: var(--sv-muted);
   --color-hairline: var(--sv-border);
+  --color-brand-lime: var(--sv-lime);
+  --color-brand-lime-bright: var(--sv-lime-bright);
+  --color-brand-forest: var(--sv-forest);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
-  --font-royal: var(--font-royal), Georgia, serif;
   --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -62,11 +96,6 @@ h3,
   letter-spacing: -0.025em;
 }
 
-.font-royal {
-  font-family: var(--font-royal), Georgia, serif;
-  letter-spacing: 0.06em;
-}
-
 .font-mono-tabular {
   font-family: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
@@ -76,100 +105,172 @@ h3,
   font-variant-numeric: tabular-nums;
 }
 
+/* ===== Institutional Corporate Cards ===== */
 .fintech-card {
   background-color: var(--sv-surface);
-  border: 2px solid #0a0a14;
-  box-shadow: 4px 4px 0 0 #0a0a14;
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.dark .fintech-card {
-  border-color: rgba(251, 191, 36, 0.55);
-  box-shadow: 4px 4px 0 0 rgba(251, 191, 36, 0.55);
+  border: 1px solid var(--sv-border);
+  box-shadow: var(--sv-card-shadow);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
 .fintech-card-hover:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 7px 7px 0 0 #0a0a14;
+  transform: translateY(-2px);
+  border-color: rgba(22, 91, 43, 0.32);
+  box-shadow: var(--sv-card-shadow-hover);
 }
 
 .dark .fintech-card-hover:hover {
-  border-color: #fbbf24;
-  box-shadow: 7px 7px 0 0 #fbbf24;
+  border-color: rgba(184, 242, 44, 0.34);
+  box-shadow: var(--sv-card-shadow-hover);
 }
 
-.fintech-hero-glow {
-  background-image: var(--sv-hero-glow);
-}
-
-/* Always-cinematic royal sapphire + metallic gold backdrop for hero & luxury headers */
-.royal-hero-canvas {
-  background:
-    radial-gradient(620px circle at 12% 18%, rgba(37, 99, 235, 0.32), transparent 60%),
-    radial-gradient(520px circle at 86% 24%, rgba(245, 158, 11, 0.18), transparent 58%),
-    radial-gradient(560px circle at 60% 95%, rgba(124, 58, 237, 0.24), transparent 62%),
-    linear-gradient(145deg, #040818 0%, #0b163f 45%, #161442 80%, #060c22 100%);
+/* ===== Paynx-Inspired Signature Surfaces ===== */
+.corp-hero-canvas {
   position: relative;
+  background:
+    radial-gradient(640px circle at 14% 12%, rgba(196, 248, 62, 0.36), transparent 62%),
+    radial-gradient(560px circle at 88% 18%, rgba(163, 224, 58, 0.24), transparent 60%),
+    linear-gradient(180deg, #ecf8c9 0%, #e5f3bd 38%, #f5f8f1 100%);
 }
 
-.royal-glass-card {
-  background: linear-gradient(160deg, rgba(16, 27, 64, 0.85) 0%, rgba(9, 15, 38, 0.92) 100%);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(251, 191, 36, 0.26);
+.dark .corp-hero-canvas {
+  background:
+    radial-gradient(640px circle at 18% 8%, rgba(184, 242, 44, 0.13), transparent 58%),
+    radial-gradient(520px circle at 85% 18%, rgba(22, 101, 52, 0.22), transparent 60%),
+    linear-gradient(180deg, #0c1607 0%, #091106 55%, #080e05 100%);
+}
+
+.corp-section-tint {
+  background: linear-gradient(180deg, #eef6dc 0%, #f5f8f1 100%);
+}
+
+.dark .corp-section-tint {
+  background: linear-gradient(180deg, #0c1508 0%, #080e05 100%);
+}
+
+.corp-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(13, 43, 20, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 43, 20, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.dark .corp-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(184, 242, 44, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(184, 242, 44, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Signature Paynx Luminous Lime Hero Card */
+.paynx-lime-card {
+  background: linear-gradient(145deg, #d1fb5c 0%, #b8f22c 52%, #a2e01e 100%);
+  color: #091a07;
+  border: 1px solid rgba(10, 35, 16, 0.14);
   box-shadow:
-    0 28px 65px -20px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    0 20px 44px -22px rgba(132, 204, 22, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
-.royal-banner {
-  background:
-    radial-gradient(480px circle at 15% 20%, rgba(251, 191, 36, 0.2), transparent 58%),
-    radial-gradient(520px circle at 85% 80%, rgba(79, 70, 229, 0.35), transparent 60%),
-    linear-gradient(135deg, #070e28 0%, #142257 48%, #281d66 85%, #0d1538 100%);
-  position: relative;
+/* Signature Paynx Deep Obsidian Forest Surface */
+.paynx-obsidian-card {
+  background: linear-gradient(160deg, #121f0c 0%, #0b1407 100%);
+  color: #f2f8ea;
+  border: 1px solid rgba(184, 242, 44, 0.16);
+  box-shadow:
+    0 24px 54px -24px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(184, 242, 44, 0.08);
 }
 
-.royal-grid-bg {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-.royalty-accent {
-  background-image: linear-gradient(120deg, #4f46e5 0%, #2563eb 50%, #d97706 100%);
+/* Corporate Accent Typography (mirrors Paynx two-tone forest green headline) */
+.corp-accent-text {
+  background-image: linear-gradient(120deg, #166534 0%, #15803d 55%, #3f7d18 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-.dark .royalty-accent {
-  background-image: linear-gradient(120deg, #93c5fd 0%, #818cf8 45%, #fbbf24 100%);
+.dark .corp-accent-text {
+  background-image: linear-gradient(120deg, #d8fc70 0%, #b8f22c 55%, #84cc16 100%);
 }
 
-.royalty-gold-text {
-  background-image: linear-gradient(120deg, #fef08a 0%, #fbbf24 42%, #f59e0b 70%, #fde68a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Refined Corporate Pill Badge */
+.corp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  padding: 0.32rem 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(22, 91, 43, 0.18);
+  background: rgba(217, 247, 134, 0.75);
+  color: #0d3116;
+  white-space: nowrap;
 }
 
-@keyframes r7-float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+.dark .corp-pill {
+  border-color: rgba(184, 242, 44, 0.24);
+  background: rgba(184, 242, 44, 0.11);
+  color: #ccf852;
 }
 
-.r7-float {
-  animation: r7-float 4.5s ease-in-out infinite;
+/* Refined Corporate Range Slider */
+.corp-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #166534 0%, #84cc16 65%, #b8f22c 100%);
+  outline: none;
 }
 
+.corp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #0d2b14;
+  border: 3px solid #b8f22c;
+  box-shadow: 0 2px 8px rgba(10, 35, 16, 0.35);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.corp-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.dark .corp-slider::-webkit-slider-thumb {
+  background: #b8f22c;
+  border: 3px solid #0b1407;
+  box-shadow: 0 0 0 3px rgba(184, 242, 44, 0.22);
+}
+
+.corp-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #0d2b14;
+  border: 3px solid #b8f22c;
+  box-shadow: 0 2px 8px rgba(10, 35, 16, 0.35);
+  cursor: pointer;
+}
+
+.dark .corp-slider::-moz-range-thumb {
+  background: #b8f22c;
+  border: 3px solid #0b1407;
+}
+
+/* Subtle Splash Animations */
 @keyframes r7-splash-pop {
   0% {
     opacity: 0;
-    transform: scale(0.9) translateY(8px);
+    transform: scale(0.94) translateY(6px);
   }
   100% {
     opacity: 1;
@@ -179,7 +280,7 @@ h3,
 
 @keyframes r7-splash-bar {
   0% {
-    width: 8%;
+    width: 10%;
   }
   100% {
     width: 100%;
@@ -187,208 +288,9 @@ h3,
 }
 
 .r7-splash-pop {
-  animation: r7-splash-pop 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: r7-splash-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .r7-splash-bar {
-  animation: r7-splash-bar 1.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-/* ===== Meme layer (components layer so utilities can override colors) ===== */
-@layer components {
-/* ===== Meme-coin style energy layer ===== */
-
-/* Chunky neo-brutalist card with offset shadow */
-.meme-card {
-  background: var(--sv-surface);
-  border: 2.5px solid #0a0a14;
-  border-radius: 1.5rem;
-  box-shadow: 6px 6px 0 0 #0a0a14;
-  transition: transform 160ms ease, box-shadow 160ms ease;
-}
-.meme-card:hover {
-  transform: translate(-3px, -3px);
-  box-shadow: 9px 9px 0 0 #0a0a14;
-}
-.dark .meme-card {
-  border-color: #fbbf24;
-  box-shadow: 6px 6px 0 0 #fbbf24;
-}
-.dark .meme-card:hover {
-  box-shadow: 9px 9px 0 0 #fbbf24;
-}
-
-/* Chunky pill button */
-.meme-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: 2.5px solid #0a0a14;
-  border-radius: 999px;
-  padding: 0.85rem 1.6rem;
-  font-weight: 800;
-  font-size: 0.95rem;
-  box-shadow: 4px 4px 0 0 #0a0a14;
-  transition: transform 140ms ease, box-shadow 140ms ease;
-}
-.meme-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 0 #0a0a14;
-}
-.meme-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 0 #0a0a14;
-}
-.meme-btn-yellow { background: #facc15; color: #0a0a14; }
-.meme-btn-purple { background: #7c3aed; color: #fff; }
-.meme-btn-white { background: #fff; color: #0a0a14; }
-
-/* Sticker badge */
-.meme-sticker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border: 2px solid #0a0a14;
-  border-radius: 999px;
-  padding: 0.3rem 0.7rem;
-  font-weight: 800;
-  font-size: 0.7rem;
-  letter-spacing: 0.03em;
-  box-shadow: 3px 3px 0 0 #0a0a14;
-  white-space: nowrap;
-}
-@media (min-width: 640px) {
-  .meme-sticker {
-    gap: 0.4rem;
-    padding: 0.35rem 0.9rem;
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-  }
-}
-
-/* Infinite marquee ticker */
-@keyframes meme-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-@keyframes meme-marquee-rev {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-.meme-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: meme-marquee 24s linear infinite;
-}
-.meme-marquee-reverse {
-  display: flex;
-  width: max-content;
-  animation: meme-marquee-rev 26s linear infinite;
-}
-
-/* Shiny diagonal coin sheen */
-@keyframes r7-sheen {
-  0% { transform: translateX(-140%) skewX(-22deg); }
-  45%, 100% { transform: translateX(240%) skewX(-22deg); }
-}
-.r7-coin-sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  animation: r7-sheen 3.6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* Fat neo-brutal range slider */
-.meme-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 14px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #7c3aed 0%, #facc15 100%);
-  border: 2px solid #0a0a14;
-}
-.meme-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: #fde047;
-  border: 3px solid #0a0a14;
-  box-shadow: 2px 2px 0 0 #0a0a14;
-  cursor: pointer;
-}
-.meme-slider::-moz-range-thumb {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: #fde047;
-  border: 3px solid #0a0a14;
-  box-shadow: 2px 2px 0 0 #0a0a14;
-  cursor: pointer;
-}
-
-/* Bouncy float & wiggle */
-@keyframes meme-bounce {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-14px) rotate(2deg); }
-}
-.meme-bounce { animation: meme-bounce 3.2s ease-in-out infinite; }
-
-@keyframes meme-wiggle {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(6deg); }
-}
-.meme-wiggle { animation: meme-wiggle 2.4s ease-in-out infinite; }
-
-@keyframes meme-spin-slow {
-  to { transform: rotate(360deg); }
-}
-.meme-spin-slow { animation: meme-spin-slow 18s linear infinite; }
-
-/* Rainbow-ish hero gradient text */
-.meme-gradient-text {
-  background-image: linear-gradient(90deg, #7c3aed 0%, #2563eb 35%, #f59e0b 70%, #ec4899 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.dark .meme-gradient-text {
-  background-image: linear-gradient(90deg, #c4b5fd 0%, #60a5fa 35%, #fde047 70%, #f9a8d4 100%);
-}
-
-/* Text outline stroke */
-.meme-stroke {
-  -webkit-text-stroke: 2px #0a0a14;
-  color: transparent;
-}
-.dark .meme-stroke { -webkit-text-stroke-color: #fde047; }
-
-/* Hero backdrop: white with colorful blobs in light, deep space in dark */
-.meme-hero {
-  position: relative;
-  background:
-    radial-gradient(420px circle at 8% 20%, rgba(250, 204, 21, 0.35), transparent 60%),
-    radial-gradient(460px circle at 92% 15%, rgba(124, 58, 237, 0.22), transparent 60%),
-    radial-gradient(420px circle at 70% 95%, rgba(236, 72, 153, 0.18), transparent 60%),
-    #ffffff;
-}
-.dark .meme-hero {
-  background:
-    radial-gradient(420px circle at 8% 20%, rgba(250, 204, 21, 0.18), transparent 60%),
-    radial-gradient(460px circle at 92% 15%, rgba(124, 58, 237, 0.35), transparent 60%),
-    radial-gradient(420px circle at 70% 95%, rgba(236, 72, 153, 0.2), transparent 60%),
-    #05060f;
-}
-
-.meme-dots {
-  background-image: radial-gradient(rgba(10, 10, 20, 0.12) 1.2px, transparent 1.2px);
-  background-size: 22px 22px;
-}
-.dark .meme-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.2px, transparent 1.2px);
-}
+  animation: r7-splash-bar 1.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }

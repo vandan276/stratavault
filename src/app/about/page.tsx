@@ -10,62 +10,62 @@ export default function AboutPage() {
   return (
     <PublicShell>
       <PageHero
-        sticker="👑 ABOUT ROYALTY 7"
-        title="Simple USDT Investing,"
-        highlight="Built for Everyone"
-        subtitle="One clear goal: make crypto plans easy to understand, simple to join, and fully transparent to track. No confusing screens, no hidden balances."
+        sticker="About Royalty 7"
+        title="Structured USDT Investing,"
+        highlight="Built on Transparency"
+        subtitle="Our mandate is straightforward: deliver disciplined digital asset plans backed by immutable ledger accounting, automated on-chain settlement, and clear client reporting."
       >
-        <div className="meme-card meme-bounce shrink-0 p-6">
-          <RoyaltyLogo className="h-32 w-auto" />
+        <div className="fintech-card shrink-0 rounded-3xl p-6">
+          <RoyaltyLogo className="h-28 w-auto sm:h-32" />
         </div>
       </PageHero>
-      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-12">
 
+      <div className="mx-auto max-w-6xl space-y-12 px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-6 md:grid-cols-3">
           {[
             {
               icon: Wallet,
-              title: "Dual Wallets for Clarity",
-              body: "Keep your investment returns inside your ROI Wallet and team earnings inside your Referral Wallet—always separate and easy to track.",
+              title: "Segregated Dual Wallets",
+              body: "Keep investment returns inside your ROI Wallet and multi-level commissions inside your Referral Wallet — permanently separated for effortless accounting.",
             },
             {
               icon: ShieldCheck,
-              title: "Automatic On-Chain Tracking",
-              body: "USDT deposits on BNB Smart Chain (BEP20) are verified directly on the blockchain with live confirmation updates and instant history records.",
+              title: "Automated On-Chain Verification",
+              body: "USDT deposits on BNB Smart Chain (BEP-20) are verified directly on-chain with real-time confirmation tracking and immutable BscScan audit records.",
             },
             {
               icon: Users,
-              title: "Community-First Growth",
-              body: "Share your personal Royalty 7 link to build a 7-level team and monitor every reward transparently right from your dashboard.",
+              title: "7-Level Partner Governance",
+              body: "Expand your partner network via a personal referral link and monitor multi-tier qualifications and commissions transparently from your dashboard.",
             },
           ].map((c) => (
             <Card key={c.title} className="fintech-card-hover">
               <CardHeader>
-                <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600/10 text-indigo-600 dark:bg-amber-400/15 dark:text-amber-400">
+                <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
                   <c.icon className="h-5 w-5" />
                 </div>
                 <CardTitle className="text-base">{c.title}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm leading-relaxed text-muted">{c.body}</p>
+                <p className="text-sm leading-relaxed text-body">{c.body}</p>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        <Card className="border-indigo-500/20">
+        <Card>
           <CardHeader>
-            <CardTitle>Our Promise to Every Member</CardTitle>
+            <CardTitle>Institutional Standards for Every Client</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-body">
             {[
-              "Instant plan activation—no unnecessary delays once your USDT is in your wallet.",
-              "Clear Monday-to-Friday payout schedules (no weekend interest surprises).",
-              "Live, easy-to-read wallet statements showing every deposit, credit, and payout.",
-              "Honest communication: digital assets involve market risk and we never make unrealistic guaranteed claims.",
+              "Immediate self-service plan activation once your BEP-20 USDT deposit settles.",
+              "Predictable Monday–Friday 12:00 AM IST distribution schedules with zero weekend ambiguity.",
+              "Real-time double-entry ledger statements documenting every deposit, credit, and payout.",
+              "Transparent risk disclosure: digital asset and commodity trading involve market risk and returns are never guaranteed.",
             ].map((item) => (
               <div key={item} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
                 <span>{item}</span>
               </div>
             ))}
@@ -75,7 +75,7 @@ export default function AboutPage() {
         <div className="flex flex-wrap gap-3">
           <Button size="lg" asChild>
             <Link href="/register">
-              Create Free Account <ArrowRight className="h-4 w-4" />
+              Open Client Account <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
           <Button size="lg" variant="outline" asChild>

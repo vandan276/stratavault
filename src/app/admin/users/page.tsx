@@ -258,7 +258,7 @@ export default function AdminUsersPage() {
                     <p className="font-medium text-emerald-700 dark:text-emerald-400">
                       ROI: {formatUsdt(u.roi_balance)} USDT
                     </p>
-                    <p className="font-medium text-blue-700 dark:text-blue-300">
+                    <p className="font-medium text-[#166534] dark:text-[#b8f22c]">
                       Ref: {formatUsdt(u.referral_balance)} USDT
                     </p>
                   </TableCell>
@@ -497,10 +497,10 @@ export default function AdminUsersPage() {
                   </p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-blue-700 dark:text-blue-300">
+                  <span className="text-[10px] text-[#166534] dark:text-[#b8f22c]">
                     Referral Wallet
                   </span>
-                  <p className="font-mono-tabular font-semibold text-blue-700 dark:text-blue-300">
+                  <p className="font-mono-tabular font-semibold text-[#166534] dark:text-[#b8f22c]">
                     {formatUsdt(fundsUser.referral_balance)}
                   </p>
                 </div>

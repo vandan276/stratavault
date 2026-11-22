@@ -1,31 +1,28 @@
 import { ShieldAlert } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
+import { PageHero } from "@/components/layout/page-hero";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function RiskDisclosurePage() {
   return (
     <PublicShell>
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 space-y-8">
-        <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-            Mandatory Legal Notice
-          </p>
-          <h1 className="font-display text-4xl font-bold text-heading">Risk Disclosure Statement</h1>
-          <p className="text-sm text-muted">
-            Last updated: November 2026 · Please read carefully prior to depositing assets or applying to any approved product.
-          </p>
-        </div>
-
+      <PageHero
+        sticker="Mandatory Legal Notice"
+        title="Risk Disclosure"
+        highlight="Statement"
+        subtitle="Last updated: November 2026 · Please review carefully prior to depositing assets or allocating capital to any active product."
+      />
+      <div className="mx-auto max-w-4xl space-y-6 px-4 py-14 sm:px-6 lg:px-8">
         <Alert variant="destructive">
           <AlertTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4" />
             High Risk Warning — Capital Loss Possible
           </AlertTitle>
           <AlertDescription className="mt-1 text-sm">
-            Digital assets and structured cryptocurrency products involve substantial
-            risk, including total loss of capital. Royalty 7 makes no guarantee
-            of principal preservation or yield performance.
+            Digital assets and structured cryptocurrency products involve substantial risk,
+            including total loss of capital. Royalty 7 makes no guarantee of principal preservation
+            or yield performance.
           </AlertDescription>
         </Alert>
 
