@@ -506,3 +506,171 @@ export async function reclaimBnbToMaster(
     };
   }
 }
+
+export interface UniqueAddressesBnbSummary {
+  totalBnbBalance: string;
+  addressesWithBnbCount: number;
+  reclaimableAddressesCount: number;
+  totalScannedAddresses: number;
+  estimatedGasFeeBnb: string;
+  balancesBySession: Record<string, string>;
+}
+
+/**
+ * Fetches live on-chain native BNB balances across all unique BIP-44 deposit addresses.
+ */
+export async function getUniqueAddressesBnbSummary(
+  limit = 200
+): Promise<UniqueAddressesBnbSummary> {
+  const rows = await withSystemContext(async (client) => {
+    const res = await client.query<{
+      id: string;
+      deposit_address: string;
+      has_pending_usdt_sweep: boolean;
+    }>(
+      `SELECT
+        ds.id,
+        ds.deposit_address,
+        EXISTS (
+          SELECT 1 FROM public.sweep_records sr
+          WHERE sr.session_id = ds.id AND sr.status IN ('PENDING', 'GAS_FUNDED')
+        ) AS has_pending_usdt_sweep
+       FROM public.deposit_sessions ds
+       ORDER BY ds.created_at DESC
+       LIMIT $1`,
+      [limit]
+    );
+    return res.rows;
+  });
+
+  if (rows.length === 0) {
+    return {
+      totalBnbBalance: "0",
+      addressesWithBnbCount: 0,
+      reclaimableAddressesCount: 0,
+      totalScannedAddresses: 0,
+      estimatedGasFeeBnb: "0.0000024",
+      balancesBySession: {},
+    };
+  }
+
+  return withBscProvider(
+    async (provider) => {
+      const feeData = await provider.getFeeData();
+      const rawGasPrice = feeData.gasPrice ?? ethers.parseUnits("1", "gwei");
+      const minBscGasPrice = ethers.parseUnits("0.1", "gwei");
+      const baseGasPrice = rawGasPrice > minBscGasPrice ? rawGasPrice : minBscGasPrice;
+      const gasPrice = (baseGasPrice * BigInt(115)) / BigInt(100);
+      const gasFeeWei = BigInt(21_000) * gasPrice;
+
+      let totalWei = BigInt(0);
+      let addressesWithBnbCount = 0;
+      let reclaimableAddressesCount = 0;
+      const balancesBySession: Record<string, string> = {};
+
+      const batchSize = 15;
+      for (let i = 0; i < rows.length; i += batchSize) {
+        const chunk = rows.slice(i, i + batchSize);
+        const results = await Promise.all(
+          chunk.map(async (r) => {
+            try {
+              const bal = await provider.getBalance(r.deposit_address);
+              return { r, bal };
+            } catch {
+              return { r, bal: BigInt(0) };
+            }
+          })
+        );
+        for (const { r, bal } of results) {
+          balancesBySession[r.id] = ethers.formatEther(bal);
+          if (bal > BigInt(0)) {
+            totalWei += bal;
+            addressesWithBnbCount += 1;
+            if (bal > gasFeeWei && !r.has_pending_usdt_sweep) {
+              reclaimableAddressesCount += 1;
+            }
+          }
+        }
+      }
+
+      return {
+        totalBnbBalance: ethers.formatEther(totalWei),
+        addressesWithBnbCount,
+        reclaimableAddressesCount,
+        totalScannedAddresses: rows.length,
+        estimatedGasFeeBnb: ethers.formatEther(gasFeeWei),
+        balancesBySession,
+      };
+    },
+    { timeoutMs: 25_000 }
+  );
+}
+
+export interface BulkBnbReclaimSummary {
+  scannedAddresses: number;
+  fundedAddresses: number;
+  reclaimedCount: number;
+  totalReclaimedBnb: string;
+  skippedCount: number;
+  errors: string[];
+  results: BnbReclaimResult[];
+}
+
+/**
+ * Automatically sweeps leftover native BNB from ALL funded unique BIP-44 deposit addresses
+ * (skipping any address with an active/pending USDT sweep) directly to MASTER_SWEEP_WALLET_ADDRESS.
+ * Invoked automatically daily via Vercel Cron (`/api/cron/reclaim-bnb`) or manually from Admin.
+ */
+export async function reclaimAllUniqueAddressesBnbToMaster(
+  adminUserId?: string,
+  limit = 200
+): Promise<BulkBnbReclaimSummary> {
+  const summary: BulkBnbReclaimSummary = {
+    scannedAddresses: 0,
+    fundedAddresses: 0,
+    reclaimedCount: 0,
+    totalReclaimedBnb: "0",
+    skippedCount: 0,
+    errors: [],
+    results: [],
+  };
+
+  const bnbScan = await getUniqueAddressesBnbSummary(limit);
+  summary.scannedAddresses = bnbScan.totalScannedAddresses;
+  summary.fundedAddresses = bnbScan.addressesWithBnbCount;
+
+  const minGasWei = ethers.parseEther(bnbScan.estimatedGasFeeBnb || "0.0000025");
+
+  // Load which sessions currently have pending USDT sweeps so we never drain gas needed for USDT
+  const busySessions = await withSystemContext(async (client) => {
+    const res = await client.query<{ session_id: string }>(
+      `SELECT session_id FROM public.sweep_records WHERE status IN ('PENDING', 'GAS_FUNDED')`
+    );
+    return new Set(res.rows.map((r) => r.session_id));
+  });
+
+  let totalReclaimedWei = BigInt(0);
+
+  for (const [sessionId, bnbStr] of Object.entries(bnbScan.balancesBySession)) {
+    const balWei = ethers.parseEther(bnbStr || "0");
+    if (balWei <= minGasWei) continue;
+    if (busySessions.has(sessionId)) {
+      summary.skippedCount += 1;
+      continue;
+    }
+
+    const res = await reclaimBnbToMaster(sessionId, adminUserId);
+    summary.results.push(res);
+    if (res.status === "RECLAIMED" && res.amountReclaimedBnb) {
+      summary.reclaimedCount += 1;
+      totalReclaimedWei += ethers.parseEther(res.amountReclaimedBnb);
+    } else if (res.status === "FAILED" && res.error) {
+      summary.errors.push(`${res.depositAddress || sessionId}: ${res.error}`);
+    } else {
+      summary.skippedCount += 1;
+    }
+  }
+
+  summary.totalReclaimedBnb = ethers.formatEther(totalReclaimedWei);
+  return summary;
+}

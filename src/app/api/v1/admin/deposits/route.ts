@@ -4,7 +4,12 @@ import { requireAnyAdminRole } from "@/lib/auth/session";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 import { getAdminBep20DepositSuite } from "@/lib/bep20-gateway/sessions";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
-import { reclaimBnbToMaster, sweepSessionToMaster } from "@/lib/bep20-gateway/sweeper";
+import {
+  getUniqueAddressesBnbSummary,
+  reclaimAllUniqueAddressesBnbToMaster,
+  reclaimBnbToMaster,
+  sweepSessionToMaster,
+} from "@/lib/bep20-gateway/sweeper";
 
 export const maxDuration = 60;
 
@@ -13,6 +18,7 @@ const adminActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("settle_session"), sessionId: z.string().uuid() }),
   z.object({ action: z.literal("retry_sweep"), sessionId: z.string().uuid() }),
   z.object({ action: z.literal("reclaim_bnb"), sessionId: z.string().uuid() }),
+  z.object({ action: z.literal("reclaim_all_bnb") }),
 ]);
 
 export async function GET(req: NextRequest) {
@@ -23,8 +29,18 @@ export async function GET(req: NextRequest) {
     const search = req.nextUrl.searchParams.get("search") ?? undefined;
 
     try {
-      const suite = await getAdminBep20DepositSuite({ status, sweepStatus, search });
-      return NextResponse.json(suite);
+      const [suite, bnbSummary] = await Promise.all([
+        getAdminBep20DepositSuite({ status, sweepStatus, search }),
+        getUniqueAddressesBnbSummary().catch(() => ({
+          totalBnbBalance: "0",
+          addressesWithBnbCount: 0,
+          reclaimableAddressesCount: 0,
+          totalScannedAddresses: 0,
+          estimatedGasFeeBnb: "0.0000024",
+          balancesBySession: {},
+        })),
+      ]);
+      return NextResponse.json({ ...suite, bnbSummary });
     } catch (err) {
       const code = (err as { code?: string } | null)?.code;
       if (code === "42P01") {
@@ -35,6 +51,14 @@ export async function GET(req: NextRequest) {
             totalSweptToMasterUsdt: "0",
             pendingSweepsCount: 0,
             totalUniqueAddressesGenerated: 0,
+          },
+          bnbSummary: {
+            totalBnbBalance: "0",
+            addressesWithBnbCount: 0,
+            reclaimableAddressesCount: 0,
+            totalScannedAddresses: 0,
+            estimatedGasFeeBnb: "0.0000024",
+            balancesBySession: {},
           },
           rows: [],
         });
@@ -72,6 +96,11 @@ export async function POST(req: NextRequest) {
     if (parsed.action === "reclaim_bnb") {
       const reclaimResult = await reclaimBnbToMaster(parsed.sessionId, admin.userId);
       return NextResponse.json({ ok: true, reclaimResult });
+    }
+
+    if (parsed.action === "reclaim_all_bnb") {
+      const bulkSummary = await reclaimAllUniqueAddressesBnbToMaster(admin.userId);
+      return NextResponse.json({ ok: true, bulkSummary });
     }
 
     const sweepResult = await sweepSessionToMaster(parsed.sessionId);

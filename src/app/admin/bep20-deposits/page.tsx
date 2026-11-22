@@ -79,12 +79,29 @@ interface SummaryMetrics {
   totalUniqueAddressesGenerated: number;
 }
 
+interface BnbSummaryMetrics {
+  totalBnbBalance: string;
+  addressesWithBnbCount: number;
+  reclaimableAddressesCount: number;
+  totalScannedAddresses: number;
+  estimatedGasFeeBnb: string;
+  balancesBySession: Record<string, string>;
+}
+
 export default function AdminBep20DepositsPage() {
   const [summary, setSummary] = useState<SummaryMetrics>({
     totalDepositedTodayUsdt: "0",
     totalSweptToMasterUsdt: "0",
     pendingSweepsCount: 0,
     totalUniqueAddressesGenerated: 0,
+  });
+  const [bnbSummary, setBnbSummary] = useState<BnbSummaryMetrics>({
+    totalBnbBalance: "0",
+    addressesWithBnbCount: 0,
+    reclaimableAddressesCount: 0,
+    totalScannedAddresses: 0,
+    estimatedGasFeeBnb: "0.0000024",
+    balancesBySession: {},
   });
   const [rows, setRows] = useState<AdminDepositRow[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
@@ -95,6 +112,7 @@ export default function AdminBep20DepositsPage() {
   const [scanning, setScanning] = useState(false);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [reclaimingId, setReclaimingId] = useState<string | null>(null);
+  const [reclaimingAll, setReclaimingAll] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,7 +123,11 @@ export default function AdminBep20DepositsPage() {
     if (search.trim()) qs.set("search", search.trim());
     const res = await fetch(`/api/v1/admin/deposits?${qs.toString()}`);
     if (!res.ok) return null;
-    return (await res.json()) as { summary: SummaryMetrics; rows?: AdminDepositRow[] };
+    return (await res.json()) as {
+      summary: SummaryMetrics;
+      bnbSummary?: BnbSummaryMetrics;
+      rows?: AdminDepositRow[];
+    };
   }, [statusFilter, sweepFilter, search]);
 
   const loadSuite = useCallback(async () => {
@@ -114,6 +136,7 @@ export default function AdminBep20DepositsPage() {
       const data = await fetchSuiteData();
       if (data) {
         setSummary(data.summary);
+        if (data.bnbSummary) setBnbSummary(data.bnbSummary);
         setRows(data.rows ?? []);
       }
     } finally {
@@ -127,6 +150,7 @@ export default function AdminBep20DepositsPage() {
       .then((data) => {
         if (!active || !data) return;
         setSummary(data.summary);
+        if (data.bnbSummary) setBnbSummary(data.bnbSummary);
         setRows(data.rows ?? []);
       })
       .finally(() => {
@@ -143,6 +167,7 @@ export default function AdminBep20DepositsPage() {
       void fetchSuiteData().then((data) => {
         if (!data) return;
         setSummary(data.summary);
+        if (data.bnbSummary) setBnbSummary(data.bnbSummary);
         setRows(data.rows ?? []);
       });
     }, 10_000);
@@ -260,6 +285,40 @@ export default function AdminBep20DepositsPage() {
     }
   }
 
+  async function reclaimAllBnb() {
+    setReclaimingAll(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/admin/deposits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reclaim_all_bnb" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Bulk BNB sweep failed.");
+      } else {
+        const s = data.bulkSummary;
+        if (s.errors && s.errors.length > 0) {
+          setError(`Bulk BNB sweep warnings: ${s.errors.join(" | ")}`);
+        }
+        if (s.reclaimedCount > 0) {
+          setNotice(
+            `Swept ${Number(s.totalReclaimedBnb).toFixed(6)} BNB from ${s.reclaimedCount} unique HD address(es) to Master Wallet!`
+          );
+        } else {
+          setNotice(
+            `Scanned ${s.scannedAddresses} unique HD address(es): no reclaimable BNB above gas fee right now.`
+          );
+        }
+      }
+      await loadSuite();
+    } finally {
+      setReclaimingAll(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -299,8 +358,39 @@ export default function AdminBep20DepositsPage() {
         </Alert>
       )}
 
-      {/* 4 Summary KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 5 Summary KPI Cards (including Unique HD Addresses Live BNB Balance & Daily Auto-Sweep) */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Card className="border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/15">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardDescription className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              Unique Addresses BNB
+            </CardDescription>
+            <Coins className="h-4 w-4 text-amber-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="font-mono-tabular text-2xl font-black text-heading">
+              {Number(bnbSummary.totalBnbBalance).toFixed(6)} BNB
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              {bnbSummary.addressesWithBnbCount} funded · Auto-transfers daily to Master (12:30 AM IST)
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2.5 w-full text-xs"
+              disabled={reclaimingAll || bnbSummary.reclaimableAddressesCount === 0}
+              onClick={() => void reclaimAllBnb()}
+            >
+              <Send className={`h-3.5 w-3.5 ${reclaimingAll ? "animate-pulse" : ""}`} />
+              {reclaimingAll
+                ? "Sweeping BNB..."
+                : bnbSummary.reclaimableAddressesCount > 0
+                  ? `Sweep All BNB (${bnbSummary.reclaimableAddressesCount})`
+                  : "All BNB Swept"}
+            </Button>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardDescription className="text-xs font-bold uppercase tracking-wider">
@@ -648,10 +738,22 @@ export default function AdminBep20DepositsPage() {
                               </Button>
                             )
                           )}
+                          <div className="font-mono-tabular text-[11px] text-muted">
+                            BNB:{" "}
+                            <span
+                              className={
+                                Number(bnbSummary.balancesBySession[r.sessionId] ?? 0) > 0
+                                  ? "font-bold text-amber-600 dark:text-amber-400"
+                                  : ""
+                              }
+                            >
+                              {Number(bnbSummary.balancesBySession[r.sessionId] ?? 0).toFixed(6)}
+                            </span>
+                          </div>
                           <Button
                             size="sm"
                             variant="secondary"
-                            disabled={reclaimingId === r.sessionId || retryingId === r.sessionId}
+                            disabled={reclaimingId === r.sessionId || retryingId === r.sessionId || reclaimingAll}
                             onClick={() => void reclaimBnb(r.sessionId)}
                             title="Transfer all remaining BNB from this unique HD deposit address to the Master Wallet"
                           >

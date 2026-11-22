@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
-import { processPendingSweeps } from "@/lib/bep20-gateway/sweeper";
+import {
+  processPendingSweeps,
+  reclaimAllUniqueAddressesBnbToMaster,
+} from "@/lib/bep20-gateway/sweeper";
 import { getPool } from "@/lib/db/pool";
 
 function loadEnvFile(filePath: string) {
@@ -24,6 +27,8 @@ loadEnvFile(path.join(process.cwd(), ".env.local"));
 loadEnvFile(path.join(process.cwd(), ".env"));
 
 const POLL_MS = Number(process.env.BEP20_WORKER_POLL_MS || 5000);
+const DAILY_BNB_RECLAIM_INTERVAL_MS = 24 * 60 * 60 * 1000;
+let lastBnbReclaimAt = 0;
 let shuttingDown = false;
 
 async function runCycle() {
@@ -31,6 +36,19 @@ async function runCycle() {
   try {
     const summary = await scanActiveBep20Sessions();
     const extraSweeps = await processPendingSweeps(10);
+
+    if (Date.now() - lastBnbReclaimAt >= DAILY_BNB_RECLAIM_INTERVAL_MS) {
+      lastBnbReclaimAt = Date.now();
+      const bnbSweep = await reclaimAllUniqueAddressesBnbToMaster().catch((err) => {
+        console.error("[bep20-worker] daily BNB reclaim failed:", err);
+        return null;
+      });
+      if (bnbSweep && bnbSweep.reclaimedCount > 0) {
+        console.log(
+          `[bep20-worker] daily BNB reclaim complete: ${bnbSweep.totalReclaimedBnb} BNB from ${bnbSweep.reclaimedCount} address(es) -> Master Wallet`
+        );
+      }
+    }
     const ms = Date.now() - started;
 
     if (
