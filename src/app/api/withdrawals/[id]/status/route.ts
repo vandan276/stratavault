@@ -4,6 +4,7 @@ import { AppError, handleApiError } from "@/lib/security/http";
 import {
   checkBep20WithdrawalOnChain,
   getWithdrawalPayoutView,
+  toClientSafePayoutView,
 } from "@/lib/bep20-gateway/withdrawal-payout";
 import { withUserContext } from "@/lib/db/pool";
 import { add } from "@/lib/math/decimal";
@@ -66,7 +67,10 @@ export async function GET(
       };
     });
 
-    return NextResponse.json({ payout, balances });
+    return NextResponse.json({
+      payout: payout ? toClientSafePayoutView(payout) : null,
+      balances,
+    });
   } catch (err) {
     return handleApiError(err);
   }

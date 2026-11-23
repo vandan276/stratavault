@@ -692,6 +692,24 @@ export async function settleApprovedWithdrawal(input: {
       [finalTxHash, settleTx.transactionId, wd.id]
     );
 
+    const payoutTblCheck = await client.query<{ has_payouts: boolean }>(
+      `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
+    );
+    if (payoutTblCheck.rows[0]?.has_payouts) {
+      await client.query(
+        `UPDATE public.bep20_withdrawal_payouts
+         SET status = 'COMPLETED',
+             user_tx_hash = $2,
+             confirmations = GREATEST(confirmations, required_confirmations),
+             bscscan_verified_at = COALESCE(bscscan_verified_at, NOW()),
+             completed_at = COALESCE(completed_at, NOW()),
+             error_log = NULL,
+             updated_at = NOW()
+         WHERE withdrawal_id = $1`,
+        [wd.id, finalTxHash]
+      );
+    }
+
     const netCfg = await getGatewayNetworkConfig(client, wd.network);
     const settledReq = await client.query<{ id: string }>(
       `UPDATE public.crypto_withdrawal_requests

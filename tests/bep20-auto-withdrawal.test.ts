@@ -29,6 +29,7 @@ import {
   executeTwoHopBep20Withdrawal,
   finalizeConfirmedBep20Withdrawal,
   getWithdrawalPayoutView,
+  toClientSafePayoutView,
 } from "@/lib/bep20-gateway/withdrawal-payout";
 import { buildWithdrawalOtpEmail } from "@/lib/notifications/email";
 import { resetEnvCacheForTesting } from "@/lib/env";
@@ -300,6 +301,17 @@ describe("Automated BEP-20 2-Hop Withdrawal, BscScan Beneficiary Verification & 
     expect(finalPayout?.status).toBe("COMPLETED");
     expect(finalPayout?.withdrawalStatus).toBe("Completed");
     expect(finalPayout?.confirmations).toBe(15);
+
+    // 8b. Privacy Check: Client-safe view MUST NEVER expose Master Wallet, Relay Wallet, Hop-1 TX, or error logs
+    const safeClientView = toClientSafePayoutView(finalPayout!);
+    const safeJson = JSON.stringify(safeClientView);
+    expect(safeJson).not.toContain("masterWallet");
+    expect(safeJson).not.toContain("masterTxHash");
+    expect(safeJson).not.toContain("relayAddress");
+    expect(safeJson).not.toContain("gasTxHash");
+    expect(safeJson).not.toContain(finalPayout!.relayAddress);
+    expect(safeClientView.stage).toBe("completed");
+    expect(safeClientView.txHash).toBe(mockTxHash);
 
     const walletAfter = await withSystemContext(async (client) => {
       const r = await client.query<{ roi_balance: string; restricted_balance: string }>(

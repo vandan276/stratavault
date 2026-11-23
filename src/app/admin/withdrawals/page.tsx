@@ -584,37 +584,39 @@ export default function AdminWithdrawalsPage() {
                               )}
                             </div>
 
-                            {w.status === "Approved" && isSuperAdmin && (
-                              <div className="flex gap-1.5 pt-1">
-                                <Input
-                                  className="h-7 w-36 text-xs"
-                                  placeholder="Manual tx hash"
-                                  value={settleHash[w.id] ?? ""}
-                                  onChange={(e) =>
-                                    setSettleHash((prev) => ({ ...prev, [w.id]: e.target.value }))
-                                  }
-                                />
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-7 text-[11px]"
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    void act(
-                                      {
-                                        action: "settle",
-                                        withdrawalId: w.id,
-                                        mode: "manual_verified_hash",
-                                        txHash: settleHash[w.id] ?? "",
-                                      },
-                                      w.id
-                                    )
-                                  }
-                                >
-                                  Record Tx
-                                </Button>
-                              </div>
-                            )}
+                            {(w.status === "Approved" ||
+                              (w.status === "Processing" && w.payout?.status === "FAILED")) &&
+                              isSuperAdmin && (
+                                <div className="flex gap-1.5 pt-1">
+                                  <Input
+                                    className="h-7 w-36 text-xs"
+                                    placeholder="Verified payout tx hash"
+                                    value={settleHash[w.id] ?? ""}
+                                    onChange={(e) =>
+                                      setSettleHash((prev) => ({ ...prev, [w.id]: e.target.value }))
+                                    }
+                                  />
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 text-[11px]"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      void act(
+                                        {
+                                          action: "settle",
+                                          withdrawalId: w.id,
+                                          mode: "manual_verified_hash",
+                                          txHash: settleHash[w.id] ?? "",
+                                        },
+                                        w.id
+                                      )
+                                    }
+                                  >
+                                    Record Tx
+                                  </Button>
+                                </div>
+                              )}
                           </div>
                         )}
                       </div>

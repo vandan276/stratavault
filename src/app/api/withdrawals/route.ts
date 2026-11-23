@@ -7,7 +7,7 @@ import { add } from "@/lib/math/decimal";
 import { submitVerifiedOtpBep20Withdrawal } from "@/lib/withdrawals/service";
 import { ensureWithdrawalMigration0015 } from "@/lib/withdrawals/ensure-migration";
 import { getBscScanAddressUrl, getBscScanTxUrl } from "@/lib/bep20-gateway/config";
-import { inspectMasterWalletSignerConfig } from "@/lib/bep20-gateway/hd-wallet";
+import { toClientSafePayoutView } from "@/lib/bep20-gateway/withdrawal-payout";
 import { getEnv } from "@/lib/env";
 import { AppError, enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
@@ -37,7 +37,6 @@ export async function GET() {
     }
 
     const env = getEnv();
-    const signerInfo = inspectMasterWalletSignerConfig();
 
     const data = await withUserContext(session.userId, session.primaryRole, async (client) => {
       const walletRes = await client.query<{
@@ -98,29 +97,19 @@ export async function GET() {
           tx_hash: string | null;
           created_at: string;
           payout_id: string | null;
-          relay_address: string | null;
-          relay_derivation_path: string | null;
-          master_tx_hash: string | null;
-          gas_tx_hash: string | null;
-          gas_bnb_sent: string | null;
           user_tx_hash: string | null;
-          block_number: string | null;
           confirmations: number | null;
           required_confirmations: number | null;
           payout_status: string | null;
-          error_log: string | null;
           last_checked_at: string | null;
-          bscscan_verified_at: string | null;
           completed_at: string | null;
         }>(
           `SELECT
             w.id, w.network, w.amount::text, w.fee_amount::text, w.net_amount::text,
             w.destination_address, w.status, w.rejection_reason, w.tx_hash, w.created_at::text,
-            p.id AS payout_id, p.relay_address, p.relay_derivation_path,
-            p.master_tx_hash, p.gas_tx_hash, p.gas_bnb_sent::text, p.user_tx_hash,
-            p.block_number::text, p.confirmations, p.required_confirmations,
-            p.status AS payout_status, p.error_log, p.last_checked_at::text,
-            p.bscscan_verified_at::text, p.completed_at::text
+            p.id AS payout_id, p.user_tx_hash,
+            p.confirmations, p.required_confirmations,
+            p.status AS payout_status, p.last_checked_at::text, p.completed_at::text
            FROM public.crypto_withdrawals w
            LEFT JOIN public.bep20_withdrawal_payouts p ON p.withdrawal_id = w.id
            WHERE w.user_id = $1
@@ -130,7 +119,19 @@ export async function GET() {
         );
 
         withdrawals = wdRes.rows.map((r) => {
-          const finalHash = r.user_tx_hash || r.tx_hash;
+          const isCompleted = r.payout_status === "COMPLETED" || r.status === "Completed";
+          const isRejected = r.status === "Rejected";
+          const isQueued = r.status === "Pending" || r.status === "Under Review";
+          const isSafeTx = r.payout_status !== "FAILED";
+          const finalHash = isSafeTx ? r.user_tx_hash || r.tx_hash : null;
+          const displayStatus = isCompleted
+            ? "Completed"
+            : isRejected
+            ? "Rejected"
+            : isQueued
+            ? "Pending"
+            : "Processing";
+
           return {
             id: r.id,
             network: r.network,
@@ -139,35 +140,31 @@ export async function GET() {
             net_amount: r.net_amount,
             destination_address: r.destination_address,
             destinationExplorerUrl: getBscScanAddressUrl(r.destination_address),
-            status: r.status,
+            status: displayStatus,
             rejection_reason: r.rejection_reason,
             tx_hash: finalHash,
             explorerTxUrl: finalHash ? getBscScanTxUrl(finalHash) : null,
             created_at: r.created_at,
             payout: r.payout_id
               ? {
-                  id: r.payout_id,
                   withdrawalId: r.id,
                   destinationAddress: r.destination_address,
+                  destinationExplorerUrl: getBscScanAddressUrl(r.destination_address),
                   amountUsdt: r.net_amount,
-                  relayAddress: r.relay_address,
-                  relayDerivationPath: r.relay_derivation_path,
-                  relayExplorerUrl: r.relay_address ? getBscScanAddressUrl(r.relay_address) : null,
-                  masterTxHash: r.master_tx_hash,
-                  masterTxExplorerUrl: r.master_tx_hash ? getBscScanTxUrl(r.master_tx_hash) : null,
-                  gasTxHash: r.gas_tx_hash,
-                  gasTxExplorerUrl: r.gas_tx_hash ? getBscScanTxUrl(r.gas_tx_hash) : null,
-                  gasBnbSent: r.gas_bnb_sent,
-                  userTxHash: r.user_tx_hash,
-                  userTxExplorerUrl: r.user_tx_hash ? getBscScanTxUrl(r.user_tx_hash) : null,
-                  blockNumber: r.block_number ? Number(r.block_number) : null,
-                  confirmations: r.confirmations ?? 0,
+                  txHash: finalHash,
+                  txExplorerUrl: finalHash ? getBscScanTxUrl(finalHash) : null,
+                  confirmations: isSafeTx ? (r.confirmations ?? 0) : 0,
                   requiredConfirmations: r.required_confirmations ?? 15,
-                  status: r.payout_status,
-                  withdrawalStatus: r.status,
-                  errorLog: r.error_log,
+                  stage: isCompleted
+                    ? "completed"
+                    : isRejected
+                    ? "rejected"
+                    : isQueued
+                    ? "queued"
+                    : "processing",
+                  withdrawalStatus: displayStatus,
+                  estimatedCreditWindow: "10–15 minutes",
                   lastCheckedAt: r.last_checked_at,
-                  bscscanVerifiedAt: r.bscscan_verified_at,
                   completedAt: r.completed_at,
                 }
               : null,
@@ -273,9 +270,6 @@ export async function GET() {
         limits: limitsRes.rows[0]?.setting_value ?? {},
         gateway: {
           migrationPending,
-          autoWithdrawalEnabled: env.BEP20_AUTO_WITHDRAWAL_ENABLED,
-          masterSignerConfigured: signerInfo.configured,
-          hdConfigured: Boolean(env.HD_WALLET_MNEMONIC?.trim()),
           pollIntervalSeconds: 10,
           requiredConfirmations: env.BSC_REQUIRED_CONFIRMATIONS || 15,
         },
@@ -324,7 +318,13 @@ export async function POST(req: NextRequest) {
         otpCode: parsed.otpCode,
         beneficiaryLabel: parsed.beneficiaryLabel,
       });
-      return NextResponse.json(res, { status: 201 });
+      return NextResponse.json(
+        {
+          ...res,
+          payout: res.payout ? toClientSafePayoutView(res.payout) : null,
+        },
+        { status: 201 }
+      );
     } catch (err) {
       if (isMigrationMissingError(err)) {
         throw new AppError(

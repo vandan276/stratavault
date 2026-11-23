@@ -46,35 +46,18 @@ import {
 } from "@/lib/withdrawals/rules";
 
 interface PayoutTelemetry {
-  id: string;
   withdrawalId: string;
   destinationAddress: string;
+  destinationExplorerUrl?: string;
   amountUsdt: string;
-  relayAddress: string | null;
-  relayDerivationPath: string | null;
-  relayExplorerUrl: string | null;
-  masterTxHash: string | null;
-  masterTxExplorerUrl: string | null;
-  gasTxHash: string | null;
-  gasTxExplorerUrl: string | null;
-  gasBnbSent: string | null;
-  userTxHash: string | null;
-  userTxExplorerUrl: string | null;
-  blockNumber: number | null;
+  txHash: string | null;
+  txExplorerUrl: string | null;
   confirmations: number;
   requiredConfirmations: number;
-  status:
-    | "PENDING"
-    | "MASTER_SENT"
-    | "RELAY_GAS_FUNDED"
-    | "USER_BROADCASTED"
-    | "CONFIRMING"
-    | "COMPLETED"
-    | "FAILED";
+  stage: "queued" | "processing" | "completed" | "rejected";
   withdrawalStatus: string;
-  errorLog: string | null;
+  estimatedCreditWindow: string;
   lastCheckedAt: string | null;
-  bscscanVerifiedAt: string | null;
   completedAt: string | null;
 }
 
@@ -117,9 +100,6 @@ interface WalletBalances {
 
 interface GatewayInfo {
   migrationPending?: boolean;
-  autoWithdrawalEnabled: boolean;
-  masterSignerConfigured: boolean;
-  hdConfigured: boolean;
   pollIntervalSeconds: number;
   requiredConfirmations: number;
 }
@@ -210,13 +190,14 @@ export default function WithdrawPage() {
       setAddressMode("new");
     }
 
-    // Automatically attach live 10s tracker to any active in-flight 2-hop withdrawal
+    // Automatically attach live 10s tracker to any active in-flight withdrawal
     const inFlight = wdList.find(
       (w) =>
         w.payout &&
         w.status !== "Completed" &&
         w.status !== "Rejected" &&
-        w.payout.status !== "COMPLETED"
+        w.payout.stage !== "completed" &&
+        w.payout.stage !== "rejected"
     );
     if (inFlight?.payout) {
       setTrackedPayout((prev) =>
@@ -266,12 +247,14 @@ export default function WithdrawPage() {
     return () => clearInterval(id);
   }, [otpChallenge]);
 
-  // Live 10-second BscScan verification poller for active 2-hop withdrawal
+  // Live 10-second status poller for active withdrawal
   const pollWithdrawalStatus = useCallback(
     async (withdrawalId: string) => {
       setPollingBsc(true);
       try {
-        const res = await fetch(`/api/withdrawals/${encodeURIComponent(withdrawalId)}/status`);
+        const res = await fetch(`/api/withdrawals/${encodeURIComponent(withdrawalId)}/status`, {
+          cache: "no-store",
+        });
         if (res.ok) {
           const data = await res.json();
           if (data.payout) {
@@ -280,9 +263,9 @@ export default function WithdrawPage() {
           if (data.balances) {
             setBalances(data.balances as WalletBalances);
           }
-          if (data.payout?.status === "COMPLETED") {
+          if (data.payout?.stage === "completed") {
             setNotice(
-              `Withdrawal of ${formatUsdt(data.payout.amountUsdt)} USDT confirmed on BscScan (${data.payout.confirmations}/${data.payout.requiredConfirmations} blocks)!`
+              `Withdrawal of ${formatUsdt(data.payout.amountUsdt)} USDT has been credited to your USDT (BEP-20) wallet!`
             );
             void load();
           }
@@ -296,7 +279,7 @@ export default function WithdrawPage() {
   );
 
   const trackedId = trackedPayout?.withdrawalId ?? null;
-  const trackedStatus = trackedPayout?.status ?? null;
+  const trackedStage = trackedPayout?.stage ?? null;
 
   useEffect(() => {
     if (pollTimerRef.current) {
@@ -306,8 +289,8 @@ export default function WithdrawPage() {
 
     const shouldPoll =
       Boolean(trackedId) &&
-      trackedStatus !== "COMPLETED" &&
-      trackedStatus !== "FAILED";
+      trackedStage !== "completed" &&
+      trackedStage !== "rejected";
 
     if (!shouldPoll || !trackedId) return;
 
@@ -326,7 +309,7 @@ export default function WithdrawPage() {
         pollTimerRef.current = null;
       }
     };
-  }, [trackedId, trackedStatus, pollWithdrawalStatus]);
+  }, [trackedId, trackedStage, pollWithdrawalStatus]);
 
   async function verifyAddressOnBscScan(addr: string) {
     const trimmed = addr.trim();
@@ -506,9 +489,7 @@ export default function WithdrawPage() {
       }
 
       setNotice(
-        data.payout?.userTxHash
-          ? `OTP verified! 2-hop BEP-20 payout broadcasted via unique relay wallet. Checking BscScan every 10 seconds for finality.`
-          : `Withdrawal request confirmed! Your ${formatUsdt(data.netAmount ?? amount)} USDT (BEP-20) will be credited to your wallet within 10–15 minutes.`
+        `Withdrawal request confirmed! Your ${formatUsdt(data.netAmount ?? amount)} USDT (BEP-20) will be credited to your wallet within 10–15 minutes.`
       );
       await load();
     } catch {
@@ -526,9 +507,8 @@ export default function WithdrawPage() {
 
   const payoutStepIndex = (() => {
     if (!trackedPayout) return 0;
-    if (trackedPayout.status === "COMPLETED") return 4;
-    if (trackedPayout.status === "CONFIRMING" || trackedPayout.status === "USER_BROADCASTED") return 3;
-    if (trackedPayout.status === "MASTER_SENT" || trackedPayout.status === "RELAY_GAS_FUNDED") return 2;
+    if (trackedPayout.stage === "completed") return 3;
+    if (trackedPayout.stage === "processing") return 2;
     return 1;
   })();
 
@@ -549,8 +529,8 @@ export default function WithdrawPage() {
             Withdraw USDT (BEP-20)
           </h1>
           <p className="text-sm text-muted">
-            BscScan-verified beneficiaries, email OTP security, 10–15 min USDT (BEP-20) settlement
-            via unique relay wallet, and live 10-second BscScan tracking.
+            BscScan-verified beneficiaries, email OTP security, and fast USDT (BEP-20) settlement
+            within 10–15 minutes.
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => void load()}>
@@ -712,54 +692,53 @@ export default function WithdrawPage() {
         </Alert>
       )}
 
-      {/* ============ LIVE 2-HOP WITHDRAWAL TRACKER (POLLS BSCSCAN EVERY 10s) ============ */}
-      {trackedPayout && (() => {
-        const isAwaitingDispatch =
-          trackedPayout.withdrawalStatus === "Pending" ||
-          trackedPayout.withdrawalStatus === "Under Review";
-        return (
+      {/* ============ PRIVATE CLIENT WITHDRAWAL STATUS TRACKER (NO INTERNAL WALLET EXPOSURE) ============ */}
+      {trackedPayout && (
         <Card className="overflow-hidden border border-hairline bg-surface">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
           <CardHeader className="border-b border-hairline pb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {trackedPayout.status === "COMPLETED" ? (
+                  {trackedPayout.stage === "completed" ? (
                     <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                  ) : trackedPayout.status === "FAILED" ? (
+                  ) : trackedPayout.stage === "rejected" ? (
                     <AlertTriangle className="h-5 w-5 text-red-500" />
                   ) : (
                     <Loader2 className="h-5 w-5 animate-spin text-[#166534] dark:text-[#b8f22c]" />
                   )}
                   <CardTitle>
-                    Live BEP-20 Withdrawal Tracker · {formatUsdt(trackedPayout.amountUsdt)}{" "}
-                    USDT
+                    Withdrawal Status · {formatUsdt(trackedPayout.amountUsdt)} USDT
                   </CardTitle>
-                  {isAwaitingDispatch ? (
-                    <Badge variant="warning">Processing · 10–15 mins</Badge>
+                  {trackedPayout.stage === "completed" ? (
+                    <Badge variant="verified">Completed</Badge>
+                  ) : trackedPayout.stage === "rejected" ? (
+                    <StatusBadge status="Rejected" />
                   ) : (
-                    <StatusBadge status={trackedPayout.status} />
+                    <Badge variant="warning">Processing · 10–15 mins</Badge>
                   )}
                 </div>
                 <CardDescription className="mt-1">
-                  {isAwaitingDispatch
-                    ? "Your withdrawal request is confirmed. Funds will be credited to your USDT (BEP-20) wallet within 10–15 minutes."
-                    : "Master Wallet → Unique Relay Wallet → Your Beneficiary Wallet · Checked on BscScan every 10 seconds"}
+                  {trackedPayout.stage === "completed"
+                    ? "Your USDT (BEP-20) withdrawal has been credited to your beneficiary wallet."
+                    : trackedPayout.stage === "rejected"
+                    ? "This withdrawal request was declined and funds were returned to your wallet."
+                    : "Your withdrawal request is confirmed. Funds will be credited to your USDT (BEP-20) wallet within 10–15 minutes."}
                 </CardDescription>
               </div>
 
               <div className="flex items-center gap-2">
-                {trackedPayout.status !== "COMPLETED" && trackedPayout.status !== "FAILED" && (
+                {trackedPayout.stage !== "completed" && trackedPayout.stage !== "rejected" && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3 py-1 font-mono-tabular text-xs font-semibold text-heading">
                     <Clock className="h-3.5 w-3.5 text-[#166534] dark:text-[#b8f22c]" />
-                    Status check in {nextPollIn}s
+                    Auto-refresh in {nextPollIn}s
                   </span>
                 )}
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => void pollWithdrawalStatus(trackedPayout.withdrawalId)}
-                  disabled={pollingBsc || trackedPayout.status === "COMPLETED"}
+                  disabled={pollingBsc || trackedPayout.stage === "completed"}
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${pollingBsc ? "animate-spin" : ""}`} />
                   Refresh Status
@@ -769,60 +748,52 @@ export default function WithdrawPage() {
           </CardHeader>
 
           <CardContent className="space-y-4 pt-5">
-            {isAwaitingDispatch && (
+            {trackedPayout.stage !== "completed" && trackedPayout.stage !== "rejected" && (
               <div className="flex items-start gap-3 rounded-xl border border-[#166534]/30 bg-[#e6f8b5]/55 p-3.5 text-xs text-[#0a2310] dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/12 dark:text-[#e6f9b8]">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
                 <div>
-                  <p className="font-bold">
-                    Estimated Credit Time: 10–15 Minutes
-                  </p>
+                  <p className="font-bold">Estimated Credit Time: 10–15 Minutes</p>
                   <p className="mt-0.5 opacity-90">
                     Your {formatUsdt(trackedPayout.amountUsdt)} USDT withdrawal to{" "}
                     <span className="font-mono-tabular font-semibold">
                       {truncateMiddle(trackedPayout.destinationAddress, 8, 6)}
                     </span>{" "}
-                    is queued for treasury release. This tracker updates automatically every 10
-                    seconds as soon as your transfer hits BNB Smart Chain.
+                    is being processed. You will also receive an email receipt once credited on
+                    BNB Smart Chain.
                   </p>
                 </div>
               </div>
             )}
 
-            {/* 4-Stage Visual Flow */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Clean 3-Stage Client Progress (no internal treasury/master wallet steps) */}
+            <div className="grid gap-3 sm:grid-cols-3">
               {[
                 {
                   step: 1,
-                  title: "Email OTP Verified",
-                  desc: isAwaitingDispatch ? "Queued · Est. 10–15 mins" : "Funds locked in ledger",
+                  title: "Request Confirmed",
+                  desc: "Email OTP verified",
                   done: payoutStepIndex >= 1,
                 },
                 {
                   step: 2,
-                  title: "Hop 1: Master → Unique",
-                  desc: trackedPayout.masterTxHash
-                    ? truncateMiddle(trackedPayout.relayAddress ?? "", 6, 5)
-                    : isAwaitingDispatch
-                    ? "Queued for treasury release"
-                    : "Dispatching to relay...",
+                  title: "Processing Payout",
+                  desc:
+                    trackedPayout.stage === "completed"
+                      ? "Transfer dispatched"
+                      : "Est. credit: 10–15 mins",
                   done: payoutStepIndex >= 2,
-                  txUrl: trackedPayout.masterTxExplorerUrl,
                 },
                 {
                   step: 3,
-                  title: "Hop 2: Unique → You",
-                  desc: trackedPayout.userTxHash
-                    ? truncateMiddle(trackedPayout.userTxHash, 6, 5)
-                    : "Awaiting relay dispatch...",
+                  title: "Credited to Wallet",
+                  desc:
+                    trackedPayout.stage === "completed"
+                      ? "Confirmed on BNB Smart Chain"
+                      : trackedPayout.txHash
+                      ? `${trackedPayout.confirmations} / ${trackedPayout.requiredConfirmations} confirmations`
+                      : "Pending network finality",
                   done: payoutStepIndex >= 3,
-                  txUrl: trackedPayout.userTxExplorerUrl,
-                },
-                {
-                  step: 4,
-                  title: "BscScan Finality",
-                  desc: `${trackedPayout.confirmations} / ${trackedPayout.requiredConfirmations} blocks`,
-                  done: payoutStepIndex >= 4,
-                  txUrl: trackedPayout.userTxExplorerUrl,
+                  txUrl: trackedPayout.txExplorerUrl,
                 },
               ].map((s) => (
                 <div
@@ -835,7 +806,7 @@ export default function WithdrawPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono-tabular text-[10px] font-bold uppercase text-muted">
-                      Stage {s.step}
+                      Step {s.step}
                     </span>
                     {s.done ? (
                       <CheckCircle2 className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
@@ -845,30 +816,30 @@ export default function WithdrawPage() {
                   </div>
                   <p className="mt-1.5 font-semibold text-heading">{s.title}</p>
                   <p className="font-mono-tabular mt-0.5 text-[11px] text-muted">{s.desc}</p>
-                  {s.txUrl && (
+                  {s.txUrl && trackedPayout.stage === "completed" && (
                     <a
                       href={s.txUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
                     >
-                      BscScan <ExternalLink className="h-3 w-3" />
+                      View Receipt <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
                 </div>
               ))}
             </div>
 
-            {/* Confirmation progress bar */}
-            {trackedPayout.userTxHash && (
+            {/* Confirmation progress bar — ONLY when final user payout TX is active & healthy */}
+            {trackedPayout.txHash && (
               <div className="space-y-1.5 rounded-xl border border-hairline bg-subtle/50 p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-heading">
-                    On-Chain BscScan Confirmation Progress
+                    BNB Smart Chain Confirmation Progress
                   </span>
                   <span className="font-mono-tabular font-bold text-[#166534] dark:text-[#b8f22c]">
-                    {trackedPayout.confirmations} / {trackedPayout.requiredConfirmations} blocks (
-                    {confirmPct}%)
+                    {Math.min(trackedPayout.confirmations, trackedPayout.requiredConfirmations)} /{" "}
+                    {trackedPayout.requiredConfirmations} blocks ({confirmPct}%)
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
@@ -879,51 +850,27 @@ export default function WithdrawPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] text-muted">
                   <span>
-                    To:{" "}
+                    Beneficiary:{" "}
                     <strong className="font-mono-tabular text-heading">
                       {truncateMiddle(trackedPayout.destinationAddress, 8, 6)}
                     </strong>
                   </span>
-                  {trackedPayout.relayAddress && (
-                    <span>
-                      Unique Relay:{" "}
-                      <a
-                        href={trackedPayout.relayExplorerUrl ?? "#"}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-mono-tabular text-[#166534] hover:underline dark:text-[#b8f22c]"
-                      >
-                        {truncateMiddle(trackedPayout.relayAddress, 8, 6)}
-                      </a>
-                    </span>
-                  )}
-                  {trackedPayout.userTxExplorerUrl && (
+                  {trackedPayout.txExplorerUrl && (
                     <a
-                      href={trackedPayout.userTxExplorerUrl}
+                      href={trackedPayout.txExplorerUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
                     >
-                      Inspect Payout TX on BscScan <ArrowUpRight className="h-3.5 w-3.5" />
+                      View Receipt on BscScan <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
                   )}
                 </div>
               </div>
             )}
-
-            {trackedPayout.errorLog && (
-              <Alert variant="warning">
-                <AlertTitle className="text-xs">Payout Dispatch Notice</AlertTitle>
-                <AlertDescription>
-                  {trackedPayout.errorLog} — Your funds remain safely reserved in the ledger while
-                  treasury processes the dispatch.
-                </AlertDescription>
-              </Alert>
-            )}
           </CardContent>
         </Card>
-        );
-      })()}
+      )}
 
       {/* ============ MAIN 2-COLUMN WITHDRAW + BENEFICIARY MANAGEMENT ============ */}
       <div className="grid gap-6 lg:grid-cols-2">
@@ -932,7 +879,7 @@ export default function WithdrawPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <KeyRound className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
-              Automated USDT (BEP-20) Withdrawal
+              Request USDT (BEP-20) Withdrawal
             </CardTitle>
             <CardDescription>
               Min: 10 USDT · Steps: 10, 20 … 100, 200 … 1000 … · 0% Fee · 24h Limit:{" "}
@@ -1403,12 +1350,12 @@ export default function WithdrawPage() {
         </Card>
       </div>
 
-      {/* ============ WITHDRAWAL HISTORY TABLE ============ */}
+      {/* ============ WITHDRAWAL HISTORY TABLE (PRIVATE — NO INTERNAL RELAY/MASTER WALLET DATA) ============ */}
       <Card>
         <CardHeader>
-          <CardTitle>Withdrawal &amp; 2-Hop Payout History</CardTitle>
+          <CardTitle>Withdrawal History</CardTitle>
           <CardDescription>
-            Full on-chain BscScan trail across unique relay wallets and beneficiary transfers
+            Track your USDT (BEP-20) withdrawal requests and confirmed payout receipts
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -1419,10 +1366,8 @@ export default function WithdrawPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Beneficiary</TableHead>
-                  <TableHead>Unique Relay Wallet</TableHead>
-                  <TableHead>BscScan TX Proof</TableHead>
-                  <TableHead>Confirmations</TableHead>
+                  <TableHead>Beneficiary Wallet</TableHead>
+                  <TableHead>Payout Receipt</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Requested</TableHead>
                 </TableRow>
@@ -1448,75 +1393,33 @@ export default function WithdrawPage() {
                       </a>
                     </TableCell>
                     <TableCell className="font-mono-tabular text-xs">
-                      {wd.payout?.relayAddress ? (
+                      {wd.tx_hash && wd.explorerTxUrl ? (
                         <a
-                          href={wd.payout.relayExplorerUrl ?? "#"}
+                          href={wd.explorerTxUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-muted hover:text-[#166534] hover:underline dark:hover:text-[#b8f22c]"
+                          className="inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
                         >
-                          {truncateMiddle(wd.payout.relayAddress, 7, 5)}
-                          <ExternalLink className="h-3 w-3" />
+                          {truncateMiddle(wd.tx_hash, 8, 6)}
+                          <ArrowUpRight className="h-3 w-3" />
                         </a>
                       ) : (
-                        <span className="text-muted">—</span>
+                        <span className="text-muted">
+                          {wd.status === "Rejected" ? "—" : "Processing..."}
+                        </span>
                       )}
-                    </TableCell>
-                    <TableCell className="font-mono-tabular text-xs space-y-1">
-                      {wd.payout?.masterTxExplorerUrl && (
-                        <div>
-                          <a
-                            href={wd.payout.masterTxExplorerUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] text-muted hover:underline"
-                          >
-                            Hop 1: {truncateMiddle(wd.payout.masterTxHash!, 6, 4)}
-                            <ArrowUpRight className="h-3 w-3" />
-                          </a>
-                        </div>
-                      )}
-                      {wd.tx_hash && wd.explorerTxUrl ? (
-                        <div>
-                          <a
-                            href={wd.explorerTxUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
-                          >
-                            Payout: {truncateMiddle(wd.tx_hash, 6, 4)}
-                            <ArrowUpRight className="h-3 w-3" />
-                          </a>
-                        </div>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-mono-tabular text-xs text-body">
-                      {wd.payout
-                        ? `${wd.payout.confirmations}/${wd.payout.requiredConfirmations}`
-                        : "—"}
                     </TableCell>
                     <TableCell className="space-y-1">
                       <StatusBadge status={wd.status} />
-                      {(wd.status === "Pending" || wd.status === "Under Review") && (
+                      {(wd.status === "Pending" || wd.status === "Processing") && (
                         <p className="text-[10px] font-medium text-muted">
                           Est. credit: 10–15 mins
                         </p>
                       )}
-                      {wd.payout && wd.status !== "Completed" && wd.status !== "Rejected" && (
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTrackedPayout(wd.payout!);
-                              void pollWithdrawalStatus(wd.id);
-                            }}
-                            className="cursor-pointer text-[11px] font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
-                          >
-                            Track Live (10s)
-                          </button>
-                        </div>
+                      {wd.status === "Rejected" && wd.rejection_reason && (
+                        <p className="max-w-[200px] text-[10px] text-red-500">
+                          {wd.rejection_reason}
+                        </p>
                       )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-xs text-muted">

@@ -145,6 +145,61 @@ function mapPayoutRow(r: RawPayoutRow): Bep20WithdrawalPayoutView {
   };
 }
 
+export interface ClientSafePayoutView {
+  withdrawalId: string;
+  destinationAddress: string;
+  destinationExplorerUrl: string;
+  amountUsdt: string;
+  txHash: string | null;
+  txExplorerUrl: string | null;
+  confirmations: number;
+  requiredConfirmations: number;
+  stage: "queued" | "processing" | "completed" | "rejected";
+  withdrawalStatus: string;
+  estimatedCreditWindow: string;
+  lastCheckedAt: string | null;
+  completedAt: string | null;
+}
+
+/**
+ * Strips ALL internal treasury / Master Wallet / Unique Relay / Hop-1 / Gas / raw error fields
+ * so end users NEVER see internal wallet architecture or master wallet addresses.
+ */
+export function toClientSafePayoutView(p: Bep20WithdrawalPayoutView): ClientSafePayoutView {
+  const isCompleted = p.status === "COMPLETED" || p.withdrawalStatus === "Completed";
+  const isRejected = p.withdrawalStatus === "Rejected";
+  const isQueued = p.withdrawalStatus === "Pending" || p.withdrawalStatus === "Under Review";
+  const isSafeUserTx = Boolean(p.userTxHash) && p.status !== "FAILED";
+
+  return {
+    withdrawalId: p.withdrawalId,
+    destinationAddress: p.destinationAddress,
+    destinationExplorerUrl: getBscScanAddressUrl(p.destinationAddress),
+    amountUsdt: p.amountUsdt,
+    txHash: isSafeUserTx ? p.userTxHash : null,
+    txExplorerUrl: isSafeUserTx && p.userTxHash ? getBscScanTxUrl(p.userTxHash) : null,
+    confirmations: isSafeUserTx ? p.confirmations : 0,
+    requiredConfirmations: p.requiredConfirmations,
+    stage: isCompleted
+      ? "completed"
+      : isRejected
+      ? "rejected"
+      : isQueued
+      ? "queued"
+      : "processing",
+    withdrawalStatus: isCompleted
+      ? "Completed"
+      : isRejected
+      ? "Rejected"
+      : isQueued
+      ? "Pending"
+      : "Processing",
+    estimatedCreditWindow: "10–15 minutes",
+    lastCheckedAt: p.lastCheckedAt,
+    completedAt: p.completedAt,
+  };
+}
+
 function redactError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   return raw
@@ -261,6 +316,81 @@ export async function getWithdrawalPayoutView(
 }
 
 /**
+ * Scans BNB Smart Chain USDT Transfer logs from a specific relay address to the user's
+ * beneficiary address to recover a confirmed successful Hop-2 transaction (e.g. if a
+ * duplicate tx reverted or a connection timed out after broadcast).
+ */
+async function findSuccessfulRelayToUserTransferOnChain(input: {
+  provider: ethers.JsonRpcProvider;
+  relayAddress: string;
+  destinationAddress: string;
+  minAmountWei: bigint;
+  anchorBlock?: number | null;
+  latestBlock: number;
+}): Promise<{ txHash: string; blockNumber: number; confirmations: number } | null> {
+  const usdtContract = getUsdtContractAddress();
+  const iface = new ethers.Interface(ERC20_USDT_ABI);
+  const fromTopic = ethers.zeroPadValue(ethers.getAddress(input.relayAddress), 32);
+  const toTopic = ethers.zeroPadValue(ethers.getAddress(input.destinationAddress), 32);
+
+  const windows: Array<{ fromBlock: number; toBlock: number }> = [];
+  if (input.anchorBlock && input.anchorBlock > 0) {
+    windows.push({
+      fromBlock: Math.max(0, input.anchorBlock - 250),
+      toBlock: Math.min(input.latestBlock, input.anchorBlock + 250),
+    });
+  } else {
+    // Search most recent ~2000 blocks (~100 minutes on BSC) in 500-block chunks
+    for (let offset = 0; offset < 2000; offset += 500) {
+      const toBlock = input.latestBlock - offset;
+      const fromBlock = Math.max(0, toBlock - 500);
+      if (toBlock < 0) break;
+      windows.push({ fromBlock, toBlock });
+    }
+  }
+
+  for (const w of windows) {
+    try {
+      const logs = await input.provider.getLogs({
+        address: usdtContract,
+        fromBlock: w.fromBlock,
+        toBlock: w.toBlock,
+        topics: [ERC20_TRANSFER_TOPIC, fromTopic, toTopic],
+      });
+
+      for (const log of logs) {
+        try {
+          const parsed = iface.parseLog({
+            topics: log.topics as string[],
+            data: log.data,
+          });
+          if (!parsed) continue;
+          const amountWei = BigInt(parsed.args[2]);
+          if (amountWei < input.minAmountWei) continue;
+
+          const rcpt = await input.provider.getTransactionReceipt(log.transactionHash);
+          if (rcpt && rcpt.status === 1) {
+            return {
+              txHash: log.transactionHash,
+              blockNumber: rcpt.blockNumber,
+              confirmations: Math.max(1, input.latestBlock - rcpt.blockNumber + 1),
+            };
+          }
+        } catch {
+          // ignore unparseable log
+        }
+      }
+    } catch {
+      // try next window
+    }
+  }
+
+  return null;
+}
+
+const DISPATCH_IN_PROGRESS_MARKER = "DISPATCH_IN_PROGRESS";
+
+/**
  * Executes the crash-safe, idempotent 2-Hop Automated BEP-20 Payout:
  *  - Hop 1: Master Wallet -> Unique HD Relay Wallet (USDT BEP-20)
  *  - Gas:   Hot Gas Wallet (or Master fallback) -> Unique HD Relay Wallet (micro-BNB)
@@ -271,7 +401,7 @@ export async function executeTwoHopBep20Withdrawal(
 ): Promise<Bep20WithdrawalPayoutView | null> {
   const env = getEnv();
 
-  const job = await withSystemContext(async (client) => {
+  const claimResult = await withSystemContext(async (client) => {
     const res = await client.query<RawPayoutRow>(
       `SELECT
         p.id, p.withdrawal_id, p.user_id, p.destination_address, p.amount_usdt::text,
@@ -285,39 +415,63 @@ export async function executeTwoHopBep20Withdrawal(
        JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
        LEFT JOIN public.crypto_withdrawal_requests r ON r.withdrawal_id = w.id
        WHERE p.withdrawal_id = $1
-       FOR UPDATE OF p SKIP LOCKED`,
+       FOR UPDATE OF p`,
       [withdrawalId]
     );
-    return res.rows[0] ?? null;
+    const row = res.rows[0] ?? null;
+    if (!row) return { job: null as RawPayoutRow | null, claimed: false };
+
+    if (row.status === "COMPLETED" || row.withdrawal_status === "Rejected") {
+      return { job: row, claimed: false };
+    }
+
+    // HARD SECURITY GATE: NEVER execute on-chain transfer until Super Admin has confirmed & approved!
+    const superAdminConfirmed =
+      (row.withdrawal_status === "Approved" || row.withdrawal_status === "Processing") &&
+      Boolean(row.reviewed_by || row.approved_by);
+    if (!superAdminConfirmed) {
+      return { job: row, claimed: false };
+    }
+
+    // If Hop-2 already has a tx hash, do NOT broadcast again!
+    if (row.user_tx_hash) {
+      return { job: row, claimed: false };
+    }
+
+    // Atomic distributed lease: prevent concurrent double-dispatch across serverless invocations!
+    if (
+      row.error_log === DISPATCH_IN_PROGRESS_MARKER &&
+      row.last_checked_at &&
+      Date.now() - new Date(row.last_checked_at).getTime() < 75_000
+    ) {
+      return { job: row, claimed: false };
+    }
+
+    if (!env.BEP20_AUTO_WITHDRAWAL_ENABLED) {
+      return { job: row, claimed: false };
+    }
+
+    await client.query(
+      `UPDATE public.bep20_withdrawal_payouts
+       SET error_log = $2,
+           last_checked_at = NOW(),
+           updated_at = NOW()
+       WHERE id = $1`,
+      [row.id, DISPATCH_IN_PROGRESS_MARKER]
+    );
+
+    return { job: row, claimed: true };
   });
 
+  const job = claimResult.job;
   if (!job) {
     return getWithdrawalPayoutView(withdrawalId);
   }
 
-  if (job.status === "COMPLETED") {
-    return mapPayoutRow(job);
-  }
-
-  if (job.withdrawal_status === "Rejected") {
-    return mapPayoutRow(job);
-  }
-
-  // HARD SECURITY GATE: NEVER execute on-chain transfer until Super Admin has confirmed & approved!
-  const superAdminConfirmed =
-    (job.withdrawal_status === "Approved" || job.withdrawal_status === "Processing") &&
-    Boolean(job.reviewed_by || job.approved_by);
-
-  if (!superAdminConfirmed) {
-    return mapPayoutRow(job);
-  }
-
-  // If Hop-2 has already been broadcast, NEVER broadcast a second time — verify on-chain instead!
-  if (job.user_tx_hash) {
-    return checkBep20WithdrawalOnChain(withdrawalId);
-  }
-
-  if (!env.BEP20_AUTO_WITHDRAWAL_ENABLED) {
+  if (!claimResult.claimed) {
+    if (job.user_tx_hash && job.status !== "COMPLETED" && job.withdrawal_status !== "Rejected") {
+      return checkBep20WithdrawalOnChain(withdrawalId);
+    }
     return mapPayoutRow(job);
   }
 
@@ -365,6 +519,46 @@ export async function executeTwoHopBep20Withdrawal(
           env.BEP20_SWEEP_MIN_BNB_THRESHOLD || "0.0006"
         );
         const gasTransferFee = (BigInt(21_000) * gasPrice * BigInt(150)) / BigInt(100);
+
+        // ============================================================
+        // PRE-CHECK: Did this unique relay wallet ALREADY deliver Hop-2 on-chain?
+        // ============================================================
+        const latestBlockNow = await provider.getBlockNumber();
+        const existingOnChainDelivery = await findSuccessfulRelayToUserTransferOnChain({
+          provider,
+          relayAddress: relaySigner.address,
+          destinationAddress: job.destination_address,
+          minAmountWei: targetUsdtWei,
+          latestBlock: latestBlockNow,
+        });
+        if (existingOnChainDelivery) {
+          await withSystemContext(async (client) => {
+            await client.query(
+              `UPDATE public.bep20_withdrawal_payouts
+               SET status = 'CONFIRMING',
+                   user_tx_hash = $2,
+                   block_number = $3,
+                   confirmations = $4,
+                   error_log = NULL,
+                   last_checked_at = NOW(),
+                   updated_at = NOW()
+               WHERE id = $1`,
+              [
+                job.id,
+                existingOnChainDelivery.txHash,
+                existingOnChainDelivery.blockNumber,
+                existingOnChainDelivery.confirmations,
+              ]
+            );
+            await client.query(
+              `UPDATE public.crypto_withdrawals
+               SET status = 'Processing', tx_hash = $2, processed_at = COALESCE(processed_at, NOW())
+               WHERE id = $1 AND status NOT IN ('Completed', 'Rejected')`,
+              [job.withdrawal_id, existingOnChainDelivery.txHash]
+            );
+          });
+          return;
+        }
 
         // ============================================================
         // HOP 1: Master Wallet -> Unique HD Relay Wallet (USDT BEP-20)
@@ -629,9 +823,10 @@ export async function executeTwoHopBep20Withdrawal(
 }
 
 /**
- * Queries BSC Mainnet & optional BscScan API to verify completion of Hop-2 (`user_tx_hash`).
- * Called every 10 seconds by the live withdrawal tracker UI and by background sync crons.
- * Automatically finalizes ledger settlement when `confirmations >= required_confirmations`.
+ * Strictly READ-ONLY on-chain verification & self-healing confirmation poller.
+ * Queries BSC Mainnet to check confirmations of Hop-2 (`user_tx_hash`) and auto-recovers
+ * any confirmed Transfer(Relay -> Beneficiary) if a duplicate tx reverted or timed out.
+ * NEVER initiates new on-chain broadcasts (only Super Admin Confirm & Transfer does).
  */
 export async function checkBep20WithdrawalOnChain(
   withdrawalId: string
@@ -643,36 +838,75 @@ export async function checkBep20WithdrawalOnChain(
     return current;
   }
 
-  // Do NOT trigger on-chain dispatch while awaiting Super Admin confirmation!
+  // Do NOT touch on-chain RPC while awaiting Super Admin confirmation
   if (current.withdrawalStatus === "Pending" || current.withdrawalStatus === "Under Review") {
     return current;
   }
 
-  // Once Super Admin confirmed (Approved / Processing), advance any unbroadcasted hop
-  if (
-    !current.userTxHash &&
-    (current.withdrawalStatus === "Approved" || current.withdrawalStatus === "Processing") &&
-    (current.status === "PENDING" ||
-      current.status === "MASTER_SENT" ||
-      current.status === "RELAY_GAS_FUNDED") &&
-    current.retryCount < 3
-  ) {
-    return executeTwoHopBep20Withdrawal(withdrawalId);
-  }
-
-  if (!current.userTxHash) {
-    await withSystemContext(async (client) => {
-      await client.query(
-        `UPDATE public.bep20_withdrawal_payouts SET last_checked_at = NOW() WHERE id = $1`,
-        [current.id]
-      );
-    });
-    return getWithdrawalPayoutView(withdrawalId);
-  }
-
-  const txHash = current.userTxHash;
   const usdtContract = getUsdtContractAddress();
   const iface = new ethers.Interface(ERC20_USDT_ABI);
+  const targetUsdtWei = ethers.parseUnits(d(current.amountUsdt).toFixed(6), BSC_USDT_DECIMALS);
+
+  // If no user_tx_hash is recorded yet, check whether Relay already delivered USDT on-chain
+  if (!current.userTxHash) {
+    if (current.masterTxHash || current.status === "MASTER_SENT" || current.status === "RELAY_GAS_FUNDED" || current.status === "FAILED") {
+      try {
+        const recovered = await withBscProvider(
+          async (provider) => {
+            const latestBlock = await provider.getBlockNumber();
+            return findSuccessfulRelayToUserTransferOnChain({
+              provider,
+              relayAddress: current.relayAddress,
+              destinationAddress: current.destinationAddress,
+              minAmountWei: targetUsdtWei,
+              latestBlock,
+            });
+          },
+          { timeoutMs: 12_000 }
+        );
+        if (recovered) {
+          await withSystemContext(async (client) => {
+            await client.query(
+              `UPDATE public.bep20_withdrawal_payouts
+               SET user_tx_hash = $2,
+                   block_number = $3,
+                   confirmations = $4,
+                   status = 'CONFIRMING',
+                   error_log = NULL,
+                   last_checked_at = NOW(),
+                   updated_at = NOW()
+               WHERE id = $1 AND status <> 'COMPLETED'`,
+              [current.id, recovered.txHash, recovered.blockNumber, recovered.confirmations]
+            );
+            await client.query(
+              `UPDATE public.crypto_withdrawals
+               SET tx_hash = $2, status = 'Processing', processed_at = COALESCE(processed_at, NOW())
+               WHERE id = $1 AND status NOT IN ('Completed', 'Rejected')`,
+              [current.withdrawalId, recovered.txHash]
+            );
+          });
+          if (recovered.confirmations >= current.requiredConfirmations) {
+            const emailNotify = await finalizeConfirmedBep20Withdrawal({
+              withdrawalId: current.withdrawalId,
+              payoutId: current.id,
+              txHash: recovered.txHash,
+              blockNumber: recovered.blockNumber,
+              confirmations: recovered.confirmations,
+            });
+            if (emailNotify) {
+              void sendWithdrawalCompletedEmail(emailNotify).catch(() => {});
+            }
+          }
+          return getWithdrawalPayoutView(withdrawalId);
+        }
+      } catch {
+        // Non-fatal recovery probe failure
+      }
+    }
+    return current;
+  }
+
+  let txHash = current.userTxHash;
 
   try {
     const check = await withBscProvider(
@@ -687,6 +921,30 @@ export async function checkBep20WithdrawalOnChain(
         }
 
         const reverted = receipt.status !== 1;
+        if (reverted) {
+          // Auto-recovery: if a duplicate Hop-2 reverted, check if an earlier Hop-2 from this
+          // exact unique relay wallet ALREADY succeeded on BNB Smart Chain!
+          const recovered = await findSuccessfulRelayToUserTransferOnChain({
+            provider,
+            relayAddress: current.relayAddress,
+            destinationAddress: current.destinationAddress,
+            minAmountWei: targetUsdtWei,
+            anchorBlock: receipt.blockNumber,
+            latestBlock,
+          });
+          if (recovered) {
+            return {
+              mined: true as const,
+              reverted: false,
+              recoveredTxHash: recovered.txHash,
+              transferMatched: true,
+              blockNumber: recovered.blockNumber,
+              confirmations: recovered.confirmations,
+              latestBlock,
+            };
+          }
+        }
+
         let transferMatched = false;
 
         if (!reverted) {
@@ -716,13 +974,14 @@ export async function checkBep20WithdrawalOnChain(
         return {
           mined: true as const,
           reverted,
+          recoveredTxHash: null as string | null,
           transferMatched,
           blockNumber: receipt.blockNumber,
           confirmations,
           latestBlock,
         };
       },
-      { timeoutMs: 12_000 }
+      { timeoutMs: 14_000 }
     );
 
     if (!check.mined) {
@@ -735,6 +994,31 @@ export async function checkBep20WithdrawalOnChain(
         );
       });
       return getWithdrawalPayoutView(withdrawalId);
+    }
+
+    // If a true succeeded Hop-2 tx was recovered on-chain, replace the reverted tx hash!
+    if (check.recoveredTxHash) {
+      txHash = check.recoveredTxHash;
+      await withSystemContext(async (client) => {
+        await client.query(
+          `UPDATE public.bep20_withdrawal_payouts
+           SET user_tx_hash = $2,
+               block_number = $3,
+               confirmations = $4,
+               status = 'CONFIRMING',
+               error_log = NULL,
+               last_checked_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $1 AND status <> 'COMPLETED'`,
+          [current.id, txHash, check.blockNumber, check.confirmations]
+        );
+        await client.query(
+          `UPDATE public.crypto_withdrawals
+           SET tx_hash = $2
+           WHERE id = $1 AND status NOT IN ('Completed', 'Rejected')`,
+          [current.withdrawalId, txHash]
+        );
+      });
     }
 
     if (check.reverted) {
@@ -762,6 +1046,7 @@ export async function checkBep20WithdrawalOnChain(
                block_number = $2,
                confirmations = GREATEST(confirmations, $3),
                bscscan_verified_at = COALESCE(bscscan_verified_at, NOW()),
+               error_log = NULL,
                last_checked_at = NOW(),
                updated_at = NOW()
            WHERE id = $1 AND status <> 'COMPLETED'`,
@@ -933,6 +1218,7 @@ export async function finalizeConfirmedBep20Withdrawal(input: {
     await client.query(
       `UPDATE public.bep20_withdrawal_payouts
        SET status = 'COMPLETED',
+           user_tx_hash = $4,
            block_number = $2,
            confirmations = GREATEST(confirmations, $3),
            bscscan_verified_at = NOW(),
@@ -941,7 +1227,7 @@ export async function finalizeConfirmedBep20Withdrawal(input: {
            error_log = NULL,
            updated_at = NOW()
        WHERE id = $1`,
-      [input.payoutId, input.blockNumber, input.confirmations]
+      [input.payoutId, input.blockNumber, input.confirmations, input.txHash]
     );
 
     await client.query(
@@ -1017,7 +1303,8 @@ export async function processPendingBep20Withdrawals(limit = 15): Promise<{
       `SELECT p.withdrawal_id
        FROM public.bep20_withdrawal_payouts p
        JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
-       WHERE p.status IN ('PENDING', 'MASTER_SENT', 'RELAY_GAS_FUNDED', 'USER_BROADCASTED', 'CONFIRMING')
+       WHERE p.status IN ('USER_BROADCASTED', 'CONFIRMING', 'FAILED')
+         AND (p.user_tx_hash IS NOT NULL OR p.master_tx_hash IS NOT NULL)
          AND w.status IN ('Approved', 'Processing')
          AND w.reviewed_by IS NOT NULL
        ORDER BY p.updated_at ASC
