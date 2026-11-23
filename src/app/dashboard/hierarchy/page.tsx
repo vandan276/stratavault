@@ -37,6 +37,7 @@ interface TeamNode {
   userId: string;
   memberId: string;
   fullName: string;
+  phoneNumber: string | null;
   countryCode: string;
   referralCode: string | null;
   registeredAt: string;
@@ -431,6 +432,12 @@ export default function UserTeamHierarchyPage() {
                     <strong className="font-mono-tabular text-body">{node.referralCode}</strong>
                   </span>
                 )}
+                {node.phoneNumber && (
+                  <span>
+                    Phone:{" "}
+                    <strong className="font-mono-tabular text-body">{node.phoneNumber}</strong>
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -587,7 +594,7 @@ export default function UserTeamHierarchyPage() {
                 cls: "text-[#166534] dark:text-[#b8f22c]",
               },
               {
-                label: "Active Members",
+                label: "Members",
                 val: analytics.activeMembers,
                 cls: "text-emerald-700 dark:text-emerald-400",
               },
@@ -699,7 +706,7 @@ export default function UserTeamHierarchyPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void loadHierarchy(1, false);
               }}
-              placeholder="Search your team by Member ID, Name, Referral Code, or Sponsor ID..."
+              placeholder="Search your team by Member ID, Name, Phone, Referral Code, or Sponsor ID..."
               className="flex-1"
             />
             <Button
@@ -925,6 +932,7 @@ export default function UserTeamHierarchyPage() {
                     <TableRow>
                       <TableHead>Gen</TableHead>
                       <TableHead>Member</TableHead>
+                      <TableHead>Phone</TableHead>
                       <TableHead>Sponsor</TableHead>
                       <TableHead>Direct / Team</TableHead>
                       <TableHead>Activity</TableHead>
@@ -947,6 +955,9 @@ export default function UserTeamHierarchyPage() {
                             {m.memberId}
                             {m.referralCode ? ` · ${m.referralCode}` : ""}
                           </p>
+                        </TableCell>
+                        <TableCell className="font-mono-tabular text-xs text-body">
+                          {m.phoneNumber ?? "—"}
                         </TableCell>
                         <TableCell className="font-mono-tabular text-xs text-muted">
                           {m.sponsorMemberId ?? "—"}

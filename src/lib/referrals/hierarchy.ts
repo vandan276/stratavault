@@ -1501,6 +1501,7 @@ export interface UserTeamHierarchyNode {
   userId: string;
   memberId: string;
   fullName: string;
+  phoneNumber: string | null;
   countryCode: string;
   referralCode: string | null;
   registeredAt: string;
@@ -1543,6 +1544,7 @@ interface RawUserTeamNodeRow {
   user_id: string;
   member_id: string;
   full_name: string;
+  phone_number: string | null;
   country_code: string;
   referral_code: string | null;
   registered_at: string;
@@ -1563,6 +1565,7 @@ function mapUserTeamNode(row: RawUserTeamNodeRow): UserTeamHierarchyNode {
     userId: row.user_id,
     memberId: row.member_id,
     fullName: row.full_name,
+    phoneNumber: row.phone_number ?? null,
     countryCode: row.country_code,
     referralCode: row.referral_code,
     registeredAt: row.registered_at,
@@ -1584,6 +1587,7 @@ const USER_TEAM_SELECT_COLS = `
   u.id AS user_id,
   u.member_id,
   p.full_name,
+  p.phone_number,
   p.country_code,
   rc.code AS referral_code,
   u.created_at::text AS registered_at,
@@ -1730,6 +1734,7 @@ export async function getUserTeamHierarchy(params: {
       conditions.push(`(
         u.member_id ILIKE $${idx}
         OR p.full_name ILIKE $${idx}
+        OR COALESCE(p.phone_number, '') ILIKE $${idx}
         OR COALESCE(rc.code, '') ILIKE $${idx}
         OR COALESCE(sp.member_id, '') ILIKE $${idx}
       )`);
