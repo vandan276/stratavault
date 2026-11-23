@@ -1,5 +1,9 @@
 import type { PoolClient } from "pg";
-import { sendTransactionalEmail } from "@/lib/notifications/email";
+import {
+  buildDepositCreditedEmail,
+  buildNotificationHtmlEmail,
+  sendTransactionalEmail,
+} from "@/lib/notifications/email";
 
 export type NotificationCategory =
   | "auth"
@@ -27,11 +31,27 @@ function renderTemplate(template: string, vars: Record<string, string>): string 
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
 }
 
+function readStringField(
+  vars: Record<string, string>,
+  meta: Record<string, unknown>,
+  ...keys: string[]
+): string | null {
+  for (const k of keys) {
+    if (typeof vars[k] === "string" && vars[k].trim()) return vars[k].trim();
+    const mv = meta[k];
+    if (typeof mv === "string" && mv.trim()) return mv.trim();
+    if (typeof mv === "number" && Number.isFinite(mv)) return String(mv);
+  }
+  return null;
+}
+
 export async function dispatchNotification(
   client: PoolClient,
   input: DispatchNotificationInput
 ): Promise<string> {
   const vars = input.variables ?? {};
+  const meta = input.metadata ?? {};
+
   const tplRes = await client.query<{
     channel: string;
     subject_template: string;
@@ -57,9 +77,10 @@ export async function dispatchNotification(
   ) {
     const userRes = await client.query<{
       email: string;
+      full_name: string | null;
       notification_preferences: Record<string, boolean> | null;
     }>(
-      `SELECT u.email, p.notification_preferences
+      `SELECT u.email, p.full_name, p.notification_preferences
        FROM public.users u
        LEFT JOIN public.user_profiles p ON p.user_id = u.id
        WHERE u.id = $1`,
@@ -74,10 +95,43 @@ export async function dispatchNotification(
         prefs[`email_${input.category}s`] !== false;
 
       if (shouldEmail && process.env.NODE_ENV !== "test") {
+        let emailSubject = title;
+        let emailText = message;
+        let emailHtml: string;
+
+        if (input.category === "deposit") {
+          const built = buildDepositCreditedEmail({
+            fullName: userRow.full_name,
+            title,
+            message,
+            amountUsdt: readStringField(vars, meta, "amount", "amountUsdt"),
+            network: readStringField(vars, meta, "network") || "BEP20",
+            depositAddress: readStringField(vars, meta, "depositAddress"),
+            txHash: readStringField(vars, meta, "txHash"),
+            blockNumber: readStringField(vars, meta, "blockNumber"),
+            confirmations: readStringField(vars, meta, "confirmations"),
+            balanceAfter: readStringField(vars, meta, "balanceAfter"),
+            referenceId: readStringField(vars, meta, "sessionId", "referenceId"),
+            isPendingDetection: input.templateCode === "deposit_detected",
+          });
+          emailSubject = built.subject;
+          emailText = built.text;
+          emailHtml = built.html;
+        } else {
+          emailHtml = buildNotificationHtmlEmail({
+            fullName: userRow.full_name,
+            category: input.category,
+            title,
+            message,
+            metadata: meta,
+          });
+        }
+
         const result = await sendTransactionalEmail({
           to: userRow.email,
-          subject: title,
-          text: message,
+          subject: emailSubject,
+          text: emailText,
+          html: emailHtml,
         });
         emailStatus = result;
         if (result === "sent") {
@@ -98,7 +152,7 @@ export async function dispatchNotification(
       input.category,
       title,
       message,
-      JSON.stringify(input.metadata ?? {}),
+      JSON.stringify(meta),
       emailStatus,
       emailSentAt,
     ]

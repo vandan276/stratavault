@@ -982,6 +982,12 @@ export async function processPendingBep20Withdrawals(limit = 15): Promise<{
   failed: number;
 }> {
   const ids = await withSystemContext(async (client) => {
+    const schemaCheck = await client.query<{ has_payouts: boolean }>(
+      `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
+    );
+    if (!schemaCheck.rows[0]?.has_payouts) {
+      return [];
+    }
     const res = await client.query<{ withdrawal_id: string }>(
       `SELECT withdrawal_id
        FROM public.bep20_withdrawal_payouts

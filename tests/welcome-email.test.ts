@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetEnvCacheForTesting } from "@/lib/env";
 import {
+  buildDepositCreditedEmail,
+  buildNotificationHtmlEmail,
   buildWelcomeCredentialsEmail,
   sendWelcomeCredentialsEmail,
 } from "@/lib/notifications/email";
@@ -126,5 +128,40 @@ describe("Welcome Credentials Email (Resend API)", () => {
     });
 
     expect(status).toBe("failed");
+  });
+
+  it("builds a rich corporate HTML deposit receipt email with amount, new balance, and BscScan link", () => {
+    const txHash = "0x" + "a".repeat(64);
+    const deposit = buildDepositCreditedEmail({
+      fullName: "Vandan <VIP>",
+      title: "USDT BEP-20 Deposit Credited",
+      message: "100.00 USDT (BEP-20) has been confirmed on BNB Smart Chain and credited to your Main E-Wallet.",
+      amountUsdt: "100.00",
+      network: "BEP20",
+      depositAddress: "0x8894E0a0c962CB723c1976a4421c95949bE2D4E3",
+      txHash,
+      blockNumber: 45123456,
+      confirmations: 15,
+      balanceAfter: "250.00",
+      appUrl: "https://royalty7.online",
+    });
+
+    expect(deposit.subject).toContain("+100.00 USDT");
+    expect(deposit.html).toContain("+100.00");
+    expect(deposit.html).toContain("250.00 USDT");
+    expect(deposit.html).toContain("Vandan &lt;VIP&gt;");
+    expect(deposit.html).toContain(`https://bscscan.com/tx/${txHash}`);
+    expect(deposit.html).toContain("https://royalty7.online/dashboard/investments");
+    expect(deposit.html).toContain("#b8f22c");
+
+    const genericHtml = buildNotificationHtmlEmail({
+      fullName: "Vandan",
+      category: "distribution",
+      title: "Daily ROI Credited",
+      message: "7.00 USDT credited to your ROI Wallet.",
+      appUrl: "https://royalty7.online",
+    });
+    expect(genericHtml).toContain("Daily ROI Credited");
+    expect(genericHtml).toContain("https://royalty7.online/dashboard/investments");
   });
 });

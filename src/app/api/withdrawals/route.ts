@@ -10,6 +10,7 @@ import { inspectMasterWalletSignerConfig } from "@/lib/bep20-gateway/hd-wallet";
 import { getEnv } from "@/lib/env";
 import { AppError, enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 function isMigrationMissingError(err: unknown): boolean {
@@ -58,11 +59,31 @@ export async function GET() {
         referral_balance: "0",
       };
 
-      let migrationPending = false;
+      const schemaRes = await client.query<{
+        has_payouts: boolean;
+        has_otps: boolean;
+        has_bscscan_col: boolean;
+      }>(
+        `SELECT
+          (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts,
+          (to_regclass('public.withdrawal_otps') IS NOT NULL) AS has_otps,
+          EXISTS (
+            SELECT 1
+            FROM pg_attribute
+            WHERE attrelid = to_regclass('public.wallet_addresses')
+              AND attname = 'bscscan_verified'
+              AND NOT attisdropped
+          ) AS has_bscscan_col`
+      );
+      const schemaFlags = schemaRes.rows[0];
+      const hasMigration0015 = Boolean(
+        schemaFlags?.has_payouts && schemaFlags?.has_otps && schemaFlags?.has_bscscan_col
+      );
+      const migrationPending = !hasMigration0015;
       let withdrawals: Array<Record<string, unknown>> = [];
       let allowlistedAddresses: Array<Record<string, unknown>> = [];
 
-      try {
+      if (hasMigration0015) {
         const wdRes = await client.query<{
           id: string;
           network: string;
@@ -177,11 +198,8 @@ export async function GET() {
           ...a,
           explorerUrl: getBscScanAddressUrl(a.address),
         }));
-      } catch (err) {
-        if (!isMigrationMissingError(err)) throw err;
-        migrationPending = true;
-
-        // Graceful fallback before migration 0015 is applied
+      } else {
+        // Safe fallback before migration 0015 is applied — never aborts PG transaction!
         const wdRes = await client.query<{
           id: string;
           network: string;

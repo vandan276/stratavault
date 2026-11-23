@@ -165,18 +165,18 @@ export function buildWelcomeCredentialsEmail(input: WelcomeCredentialsEmailInput
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(subject)}</title>
   </head>
-  <body style="margin:0;padding:0;background-color:#050914;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f8fafc;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#050914;padding:32px 16px;">
+  <body style="margin:0;padding:0;background-color:#080e05;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f2f8ea;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#080e05;padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#0b132b;border:1px solid #1e293b;border-top:3px solid #f5c518;border-radius:16px;overflow:hidden;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#0f180a;border:1px solid rgba(184,242,44,0.2);border-top:4px solid #b8f22c;border-radius:22px;overflow:hidden;">
             <tr>
-              <td style="padding:28px 32px 18px;text-align:center;border-bottom:1px solid #1e293b;">
-                <div style="font-size:26px;font-weight:900;letter-spacing:0.08em;color:#ffffff;">
-                  ROYALTY <span style="color:#f5c518;">7</span>
+              <td style="padding:26px 32px 18px;text-align:center;border-bottom:1px solid rgba(184,242,44,0.12);">
+                <div style="font-size:25px;font-weight:800;letter-spacing:0.03em;color:#f2f8ea;">
+                  Royalty<span style="color:#b8f22c;margin-left:4px;">7</span>
                 </div>
-                <div style="font-size:11px;font-weight:700;letter-spacing:0.24em;color:#94a3b8;margin-top:6px;">
-                  INVEST &bull; EARN &bull; GROW
+                <div style="font-size:10px;font-weight:700;letter-spacing:0.24em;color:#7f9471;text-transform:uppercase;margin-top:6px;">
+                  Capital &amp; Digital Assets &bull; Client Onboarding
                 </div>
               </td>
             </tr>
@@ -185,33 +185,33 @@ export function buildWelcomeCredentialsEmail(input: WelcomeCredentialsEmailInput
                 <h1 style="margin:0 0 10px;font-size:22px;font-weight:800;color:#ffffff;">
                   Welcome, ${safeName}!
                 </h1>
-                <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#cbd5e1;">
-                  Your Royalty 7 account has been created and is <strong style="color:#34d399;">active immediately</strong>. Use the credentials below to sign in to your dashboard.
+                <p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#c4d4b7;">
+                  Your Royalty 7 account has been provisioned and is <strong style="color:#b8f22c;">active immediately</strong>. Use the credentials below to sign in to your client portal.
                 </p>
 
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#050914;border:1px solid #334155;border-radius:12px;margin-bottom:24px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#14210d;border:1px solid rgba(184,242,44,0.15);border-radius:16px;margin-bottom:24px;">
                   <tr>
                     <td style="padding:18px 20px;">
-                      <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:#f5c518;text-transform:uppercase;margin-bottom:12px;">
+                      <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;color:#b8f22c;text-transform:uppercase;margin-bottom:12px;">
                         Account Login Details
                       </div>
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;line-height:1.8;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;line-height:1.85;">
                         <tr>
-                          <td style="color:#94a3b8;padding:4px 0;width:140px;">Login ID (Email):</td>
+                          <td style="color:#7f9471;padding:4px 0;width:140px;">Login ID (Email):</td>
                           <td style="color:#ffffff;font-weight:700;font-family:monospace;padding:4px 0;">${safeEmail}</td>
                         </tr>
                         <tr>
-                          <td style="color:#94a3b8;padding:4px 0;">Password:</td>
-                          <td style="color:#fde047;font-weight:700;font-family:monospace;padding:4px 0;">${safePassword}</td>
+                          <td style="color:#7f9471;padding:4px 0;">Password:</td>
+                          <td style="color:#d5fa69;font-weight:700;font-family:monospace;padding:4px 0;">${safePassword}</td>
                         </tr>
                         <tr>
-                          <td style="color:#94a3b8;padding:4px 0;">Referral Code:</td>
-                          <td style="color:#34d399;font-weight:700;font-family:monospace;padding:4px 0;">${safeReferralCode}</td>
+                          <td style="color:#7f9471;padding:4px 0;">Referral Code:</td>
+                          <td style="color:#b8f22c;font-weight:700;font-family:monospace;padding:4px 0;">${safeReferralCode}</td>
                         </tr>
                         <tr>
-                          <td style="color:#94a3b8;padding:4px 0;vertical-align:top;">Referral Link:</td>
-                          <td style="color:#93c5fd;word-break:break-all;padding:4px 0;">
-                            <a href="${safeReferralUrl}" style="color:#93c5fd;text-decoration:none;">${safeReferralUrl}</a>
+                          <td style="color:#7f9471;padding:4px 0;vertical-align:top;">Referral Link:</td>
+                          <td style="color:#b8f22c;word-break:break-all;padding:4px 0;">
+                            <a href="${safeReferralUrl}" style="color:#b8f22c;text-decoration:none;">${safeReferralUrl}</a>
                           </td>
                         </tr>
                       </table>
@@ -220,19 +220,19 @@ export function buildWelcomeCredentialsEmail(input: WelcomeCredentialsEmailInput
                 </table>
 
                 <div style="text-align:center;margin-bottom:24px;">
-                  <a href="${safeLoginUrl}" style="display:inline-block;padding:13px 32px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#ffffff;font-size:15px;font-weight:800;text-decoration:none;border-radius:999px;border:1px solid #f5c518;">
-                    Sign In to Your Account &rarr;
+                  <a href="${safeLoginUrl}" style="display:inline-block;padding:13px 32px;background-color:#b8f22c;color:#091a07;font-size:14px;font-weight:800;text-decoration:none;border-radius:999px;">
+                    Sign In to Client Portal &rarr;
                   </a>
                 </div>
 
-                <div style="padding:12px 16px;background-color:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:10px;font-size:12px;line-height:1.5;color:#fde68a;">
-                  <strong>Security Tip:</strong> Please store your password safely and delete this email once saved. Never share your password with anyone.
+                <div style="padding:12px 16px;background-color:rgba(184,242,44,0.07);border:1px solid rgba(184,242,44,0.2);border-radius:12px;font-size:12px;line-height:1.5;color:#c4d4b7;">
+                  <strong style="color:#e6f9b8;">Security Tip:</strong> Please store your password safely and delete this email once saved. Never share your password with anyone.
                 </div>
               </td>
             </tr>
             <tr>
-              <td style="padding:18px 32px;text-align:center;border-top:1px solid #1e293b;font-size:12px;color:#64748b;">
-                &copy; ${new Date().getFullYear()} Royalty 7 &bull; <a href="${safeLoginUrl}" style="color:#f5c518;text-decoration:none;">royalty7.online</a>
+              <td style="padding:18px 32px;text-align:center;border-top:1px solid rgba(184,242,44,0.1);font-size:11px;color:#7f9471;">
+                &copy; ${new Date().getFullYear()} Royalty 7 &bull; <a href="${safeLoginUrl}" style="color:#b8f22c;text-decoration:none;">royalty7.online</a>
               </td>
             </tr>
           </table>
@@ -432,26 +432,447 @@ export async function sendWithdrawalCompletedEmail(input: {
 
   const html = `<!DOCTYPE html>
 <html lang="en">
-  <body style="margin:0;padding:24px;background-color:#080e05;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f2f8ea;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background-color:#0f180a;border:1px solid rgba(184,242,44,0.2);border-top:4px solid #b8f22c;border-radius:18px;padding:28px;">
-      <tr><td>
-        <h2 style="margin:0 0 10px;color:#b8f22c;">Withdrawal Confirmed On-Chain</h2>
-        <p style="color:#c4d4b7;font-size:14px;line-height:1.6;">
-          Hello ${escapeHtml(input.fullName || "Client")}, your withdrawal of <strong style="color:#ffffff;">${escapeHtml(input.amountUsdt)} USDT (BEP-20)</strong> has been verified on BscScan and completed.
-        </p>
-        <p style="font-family:monospace;font-size:12px;color:#c4d4b7;word-break:break-all;background:#14210d;padding:12px;border-radius:10px;">
-          Destination: ${escapeHtml(input.destinationAddress)}<br/>
-          TX Hash: ${escapeHtml(input.txHash)}
-        </p>
-        <p style="margin-top:18px;">
-          <a href="${escapeHtml(input.bscScanTxUrl)}" style="display:inline-block;padding:10px 20px;background:#b8f22c;color:#091a07;font-weight:700;text-decoration:none;border-radius:999px;font-size:13px;">
-            View Transaction on BscScan &rarr;
-          </a>
-        </p>
-      </td></tr>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#080e05;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f2f8ea;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#080e05;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#0f180a;border:1px solid rgba(184,242,44,0.2);border-top:4px solid #b8f22c;border-radius:20px;overflow:hidden;">
+            <tr>
+              <td style="padding:26px 32px 18px;text-align:center;border-bottom:1px solid rgba(184,242,44,0.12);">
+                <div style="font-size:24px;font-weight:800;letter-spacing:0.04em;color:#f2f8ea;">
+                  Royalty<span style="color:#b8f22c;margin-left:4px;">7</span>
+                </div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:#7f9471;text-transform:uppercase;margin-top:6px;">
+                  Treasury Settlement &bull; BEP-20
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;">
+                <div style="background:linear-gradient(145deg,#d1fb5c 0%,#b8f22c 60%,#a2e01e 100%);border-radius:16px;padding:22px;text-align:center;margin-bottom:24px;">
+                  <div style="font-size:11px;font-weight:700;letter-spacing:0.16em;color:#0d3116;text-transform:uppercase;margin-bottom:6px;">
+                    &#10003; Withdrawal Confirmed On-Chain
+                  </div>
+                  <div style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:32px;font-weight:900;color:#091a07;">
+                    ${escapeHtml(input.amountUsdt)} USDT
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#0d3116;margin-top:6px;">
+                    Delivered via BNB Smart Chain (BEP-20)
+                  </div>
+                </div>
+                <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#c4d4b7;">
+                  Hello ${escapeHtml(input.fullName || "Client")}, your withdrawal has been verified on BscScan and settled to your beneficiary wallet.
+                </p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#14210d;border:1px solid rgba(184,242,44,0.14);border-radius:14px;margin-bottom:22px;">
+                  <tr>
+                    <td style="padding:16px 20px;font-size:13px;line-height:1.8;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td style="color:#7f9471;padding:4px 0;width:125px;vertical-align:top;">Destination:</td>
+                          <td style="color:#f2f8ea;font-family:monospace;word-break:break-all;padding:4px 0;">${escapeHtml(input.destinationAddress)}</td>
+                        </tr>
+                        <tr>
+                          <td style="color:#7f9471;padding:4px 0;vertical-align:top;">TX Hash:</td>
+                          <td style="color:#b8f22c;font-family:monospace;word-break:break-all;padding:4px 0;">
+                            <a href="${escapeHtml(input.bscScanTxUrl)}" style="color:#b8f22c;text-decoration:none;">${escapeHtml(input.txHash)}</a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+                <div style="text-align:center;">
+                  <a href="${escapeHtml(input.bscScanTxUrl)}" style="display:inline-block;padding:12px 26px;background-color:#b8f22c;color:#091a07;font-weight:800;text-decoration:none;border-radius:999px;font-size:13px;">
+                    View Transaction on BscScan &rarr;
+                  </a>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 32px;text-align:center;border-top:1px solid rgba(184,242,44,0.1);font-size:11px;color:#7f9471;">
+                &copy; ${new Date().getFullYear()} Royalty 7 &bull; Capital &amp; Digital Assets
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
     </table>
   </body>
 </html>`;
 
   return sendTransactionalEmail({ to: input.to, subject, text, html });
+}
+
+export interface DepositReceiptEmailInput {
+  fullName?: string | null;
+  title: string;
+  message: string;
+  amountUsdt?: string | null;
+  network?: string | null;
+  depositAddress?: string | null;
+  txHash?: string | null;
+  blockNumber?: number | string | null;
+  confirmations?: number | string | null;
+  balanceAfter?: string | null;
+  referenceId?: string | null;
+  isPendingDetection?: boolean;
+  appUrl?: string;
+}
+
+/**
+ * Builds a sleek, corporate Paynx-inspired HTML & text email for USDT BEP-20 deposit receipts.
+ */
+export function buildDepositCreditedEmail(input: DepositReceiptEmailInput): {
+  subject: string;
+  text: string;
+  html: string;
+} {
+  const baseUrl = (input.appUrl || getEnv().NEXT_PUBLIC_APP_URL || "https://royalty7.online").replace(
+    /\/+$/,
+    ""
+  );
+  const safeName = escapeHtml(input.fullName?.trim() || "Valued Client");
+  const amountNum = input.amountUsdt ? Number(input.amountUsdt) : NaN;
+  const formattedAmount = Number.isFinite(amountNum)
+    ? amountNum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : input.amountUsdt || null;
+  const balNum = input.balanceAfter ? Number(input.balanceAfter) : NaN;
+  const formattedBalance = Number.isFinite(balNum)
+    ? balNum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : null;
+
+  const networkLabel =
+    (input.network || "BEP20").toUpperCase() === "BEP20"
+      ? "BNB Smart Chain (BEP-20)"
+      : String(input.network);
+  const txHash = input.txHash?.trim() || null;
+  const isRealTxHash = Boolean(txHash && /^0x[0-9a-fA-F]{64}$/.test(txHash));
+  const bscScanTxUrl = isRealTxHash
+    ? `https://bscscan.com/tx/${encodeURIComponent(txHash!)}`
+    : null;
+  const investUrl = `${baseUrl}/dashboard/investments`;
+  const walletUrl = `${baseUrl}/dashboard/wallet`;
+
+  const subject = formattedAmount
+    ? input.isPendingDetection
+      ? `Royalty 7 — ${formattedAmount} USDT Deposit Detected on BEP-20`
+      : `Royalty 7 — +${formattedAmount} USDT Deposit Confirmed & Credited`
+    : input.title;
+
+  const badgeLabel = input.isPendingDetection
+    ? "DEPOSIT DETECTED &bull; CONFIRMING ON BSC"
+    : "&#10003; CONFIRMED &amp; CREDITED TO MAIN E-WALLET";
+
+  const statusText = input.isPendingDetection
+    ? "Awaiting Block Confirmations"
+    : input.confirmations
+      ? `Confirmed (${escapeHtml(String(input.confirmations))} BSC blocks)`
+      : "Confirmed & Credited";
+
+  const rows: Array<{ label: string; valueHtml: string }> = [
+    {
+      label: "Status",
+      valueHtml: `<span style="display:inline-block;padding:2px 10px;border-radius:999px;background-color:${
+        input.isPendingDetection ? "rgba(245,158,11,0.18)" : "rgba(184,242,44,0.18)"
+      };color:${
+        input.isPendingDetection ? "#fcd34d" : "#ccf852"
+      };font-size:11px;font-weight:700;">${statusText}</span>`,
+    },
+    {
+      label: "Asset &amp; Network",
+      valueHtml: `<strong style="color:#f2f8ea;">USDT &bull; ${escapeHtml(networkLabel)}</strong>`,
+    },
+  ];
+
+  if (formattedBalance) {
+    rows.push({
+      label: "New Main Balance",
+      valueHtml: `<strong style="color:#b8f22c;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:14px;">${escapeHtml(formattedBalance)} USDT</strong>`,
+    });
+  }
+  if (input.depositAddress) {
+    rows.push({
+      label: "Deposit Address",
+      valueHtml: `<span style="color:#e6f0de;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:12px;word-break:break-all;">${escapeHtml(input.depositAddress)}</span>`,
+    });
+  }
+  if (txHash) {
+    rows.push({
+      label: "Transaction Hash",
+      valueHtml: bscScanTxUrl
+        ? `<a href="${escapeHtml(bscScanTxUrl)}" style="color:#b8f22c;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:12px;word-break:break-all;text-decoration:none;">${escapeHtml(txHash)}</a>`
+        : `<span style="color:#c4d4b7;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:12px;word-break:break-all;">${escapeHtml(txHash)}</span>`,
+    });
+  }
+  if (input.blockNumber) {
+    rows.push({
+      label: "BSC Block",
+      valueHtml: `<span style="color:#e6f0de;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:12px;">#${escapeHtml(String(input.blockNumber))}</span>`,
+    });
+  }
+  rows.push({
+    label: "Timestamp (UTC)",
+    valueHtml: `<span style="color:#c4d4b7;font-size:12px;">${escapeHtml(
+      new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC"
+    )}</span>`,
+  });
+
+  const receiptRowsHtml = rows
+    .map(
+      (r, idx) => `
+      <tr>
+        <td style="color:#7f9471;padding:9px 0;width:140px;vertical-align:top;font-size:12px;font-weight:600;${
+          idx > 0 ? "border-top:1px solid rgba(184,242,44,0.08);" : ""
+        }">${r.label}</td>
+        <td style="padding:9px 0;vertical-align:top;font-size:13px;text-align:right;${
+          idx > 0 ? "border-top:1px solid rgba(184,242,44,0.08);" : ""
+        }">${r.valueHtml}</td>
+      </tr>`
+    )
+    .join("");
+
+  const textLines = [
+    `Hello ${input.fullName?.trim() || "Valued Client"},`,
+    "",
+    input.message,
+    "",
+    "Deposit Receipt:",
+    ...(formattedAmount ? [`- Amount: +${formattedAmount} USDT`] : []),
+    `- Network: ${networkLabel}`,
+    ...(formattedBalance ? [`- New Main Wallet Balance: ${formattedBalance} USDT`] : []),
+    ...(input.depositAddress ? [`- Deposit Address: ${input.depositAddress}`] : []),
+    ...(txHash ? [`- Transaction Hash: ${txHash}`] : []),
+    ...(bscScanTxUrl ? [`- View on BscScan: ${bscScanTxUrl}`] : []),
+    "",
+    `Activate an Investment Plan: ${investUrl}`,
+    `View Your Wallet: ${walletUrl}`,
+    "",
+    "— Royalty 7 Treasury",
+  ];
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#080e05;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f2f8ea;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#080e05;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#0f180a;border:1px solid rgba(184,242,44,0.2);border-top:4px solid #b8f22c;border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.55);">
+            <!-- Top Brand Header -->
+            <tr>
+              <td style="padding:26px 32px 18px;text-align:center;border-bottom:1px solid rgba(184,242,44,0.12);">
+                <div style="font-size:25px;font-weight:800;letter-spacing:0.03em;color:#f2f8ea;">
+                  Royalty<span style="color:#b8f22c;margin-left:4px;">7</span>
+                </div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:0.24em;color:#7f9471;text-transform:uppercase;margin-top:6px;">
+                  Capital &amp; Digital Assets &bull; Treasury Receipt
+                </div>
+              </td>
+            </tr>
+
+            <!-- Main Body -->
+            <tr>
+              <td style="padding:28px 32px;">
+                <!-- Signature Luminous Lime Amount Hero Card -->
+                <div style="background:linear-gradient(145deg,#d4fc65 0%,#b8f22c 55%,#9ee01c 100%);border-radius:18px;padding:24px 20px;text-align:center;margin-bottom:24px;">
+                  <div style="display:inline-block;background-color:#0d2b14;color:#d5fa69;font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;padding:5px 12px;border-radius:999px;margin-bottom:12px;">
+                    ${badgeLabel}
+                  </div>
+                  ${
+                    formattedAmount
+                      ? `<div style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:38px;font-weight:900;letter-spacing:-0.02em;color:#091a07;line-height:1.1;">
+                          +${escapeHtml(formattedAmount)} <span style="font-size:18px;font-weight:800;opacity:0.78;">USDT</span>
+                        </div>`
+                      : `<div style="font-size:24px;font-weight:800;color:#091a07;line-height:1.2;">
+                          ${escapeHtml(input.title)}
+                        </div>`
+                  }
+                  <div style="font-size:12px;font-weight:600;color:#0d3116;margin-top:8px;">
+                    ${
+                      input.isPendingDetection
+                        ? "Blockchain confirmations are being tracked automatically"
+                        : "Settled via BNB Smart Chain (BEP-20) &bull; Ready to deploy"
+                    }
+                  </div>
+                </div>
+
+                <!-- Greeting & Summary -->
+                <p style="margin:0 0 8px;font-size:15px;font-weight:700;color:#ffffff;">
+                  Hello ${safeName},
+                </p>
+                <p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#c4d4b7;">
+                  ${escapeHtml(input.message)}
+                </p>
+
+                <!-- Structured On-Chain Receipt Box -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#14210d;border:1px solid rgba(184,242,44,0.14);border-radius:16px;margin-bottom:26px;">
+                  <tr>
+                    <td style="padding:18px 20px;">
+                      <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;color:#b8f22c;text-transform:uppercase;margin-bottom:10px;">
+                        On-Chain Deposit Receipt
+                      </div>
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        ${receiptRowsHtml}
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Action CTA Buttons -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:22px;">
+                  <tr>
+                    <td align="center">
+                      <a href="${escapeHtml(investUrl)}" style="display:inline-block;padding:13px 28px;background-color:#b8f22c;color:#091a07;font-size:14px;font-weight:800;text-decoration:none;border-radius:999px;margin:4px;">
+                        Activate Investment Plan &rarr;
+                      </a>
+                      ${
+                        bscScanTxUrl
+                          ? `<a href="${escapeHtml(bscScanTxUrl)}" style="display:inline-block;padding:12px 22px;background-color:#16240e;border:1px solid rgba(184,242,44,0.35);color:#d5fa69;font-size:13px;font-weight:700;text-decoration:none;border-radius:999px;margin:4px;">
+                              View on BscScan &#8599;
+                            </a>`
+                          : `<a href="${escapeHtml(walletUrl)}" style="display:inline-block;padding:12px 22px;background-color:#16240e;border:1px solid rgba(184,242,44,0.35);color:#d5fa69;font-size:13px;font-weight:700;text-decoration:none;border-radius:999px;margin:4px;">
+                              Open My Wallets &rarr;
+                            </a>`
+                      }
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Security Note -->
+                <div style="padding:12px 16px;background-color:rgba(184,242,44,0.06);border:1px solid rgba(184,242,44,0.16);border-radius:12px;font-size:12px;line-height:1.55;color:#9cb48e;">
+                  <strong style="color:#e6f9b8;">Next Step:</strong> Your Main E-Wallet balance is now live. Open your Client Portal to allocate into an active plan and begin receiving automated Mon&ndash;Fri 12:00 AM IST ROI distributions.
+                </div>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="padding:18px 32px;text-align:center;border-top:1px solid rgba(184,242,44,0.1);font-size:11px;color:#7f9471;">
+                &copy; ${new Date().getFullYear()} Royalty 7 &bull; <a href="${escapeHtml(baseUrl)}" style="color:#b8f22c;text-decoration:none;">royalty7.online</a> &bull; Automated BEP-20 Treasury
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return { subject, text: textLines.join("\n"), html };
+}
+
+/**
+ * Corporate branded HTML email wrapper for all general notifications (ROI payouts, referrals, withdrawals, security alerts).
+ */
+export function buildNotificationHtmlEmail(input: {
+  fullName?: string | null;
+  category: string;
+  title: string;
+  message: string;
+  metadata?: Record<string, unknown>;
+  appUrl?: string;
+}): string {
+  const baseUrl = (input.appUrl || getEnv().NEXT_PUBLIC_APP_URL || "https://royalty7.online").replace(
+    /\/+$/,
+    ""
+  );
+  const safeName = escapeHtml(input.fullName?.trim() || "Valued Client");
+  const safeTitle = escapeHtml(input.title);
+  const safeMessage = escapeHtml(input.message);
+  const safeCategory = escapeHtml(input.category.replace(/_/g, " ").toUpperCase());
+
+  const txHashRaw =
+    typeof input.metadata?.txHash === "string" ? input.metadata.txHash.trim() : null;
+  const bscScanTxUrl =
+    txHashRaw && /^0x[0-9a-fA-F]{64}$/.test(txHashRaw)
+      ? `https://bscscan.com/tx/${encodeURIComponent(txHashRaw)}`
+      : null;
+
+  const ctaPath =
+    input.category === "withdrawal"
+      ? "/dashboard/withdraw"
+      : input.category === "distribution" || input.category === "investment"
+        ? "/dashboard/investments"
+        : input.category === "referral"
+          ? "/dashboard/referrals"
+          : "/dashboard";
+  const ctaUrl = `${baseUrl}${ctaPath}`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#080e05;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f2f8ea;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#080e05;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#0f180a;border:1px solid rgba(184,242,44,0.2);border-top:4px solid #b8f22c;border-radius:20px;overflow:hidden;">
+            <tr>
+              <td style="padding:24px 32px 16px;text-align:center;border-bottom:1px solid rgba(184,242,44,0.12);">
+                <div style="font-size:24px;font-weight:800;letter-spacing:0.03em;color:#f2f8ea;">
+                  Royalty<span style="color:#b8f22c;margin-left:4px;">7</span>
+                </div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:#7f9471;text-transform:uppercase;margin-top:6px;">
+                  Client Portal Alert &bull; ${safeCategory}
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;">
+                <div style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:rgba(184,242,44,0.14);border:1px solid rgba(184,242,44,0.28);color:#ccf852;font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:14px;">
+                  ${safeCategory}
+                </div>
+                <h1 style="margin:0 0 12px;font-size:21px;font-weight:800;color:#ffffff;line-height:1.25;">
+                  ${safeTitle}
+                </h1>
+                <p style="margin:0 0 8px;font-size:14px;color:#e6f0de;">
+                  Hello ${safeName},
+                </p>
+                <p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#c4d4b7;">
+                  ${safeMessage}
+                </p>
+                ${
+                  txHashRaw
+                    ? `<div style="background-color:#14210d;border:1px solid rgba(184,242,44,0.14);border-radius:12px;padding:12px 16px;margin-bottom:22px;font-size:12px;">
+                        <div style="color:#7f9471;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;font-size:10px;margin-bottom:4px;">Transaction Reference</div>
+                        <div style="font-family:monospace;color:#b8f22c;word-break:break-all;">
+                          ${
+                            bscScanTxUrl
+                              ? `<a href="${escapeHtml(bscScanTxUrl)}" style="color:#b8f22c;text-decoration:none;">${escapeHtml(txHashRaw)}</a>`
+                              : escapeHtml(txHashRaw)
+                          }
+                        </div>
+                      </div>`
+                    : ""
+                }
+                <div style="text-align:center;">
+                  <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:12px 26px;background-color:#b8f22c;color:#091a07;font-size:13px;font-weight:800;text-decoration:none;border-radius:999px;">
+                    Open Client Portal &rarr;
+                  </a>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 32px;text-align:center;border-top:1px solid rgba(184,242,44,0.1);font-size:11px;color:#7f9471;">
+                &copy; ${new Date().getFullYear()} Royalty 7 &bull; <a href="${escapeHtml(baseUrl)}" style="color:#b8f22c;text-decoration:none;">royalty7.online</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
 }

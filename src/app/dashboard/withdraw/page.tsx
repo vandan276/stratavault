@@ -228,18 +228,25 @@ export default function WithdrawPage() {
   }, []);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/withdrawals");
-    if (!res.ok) return;
-    const data = await res.json();
-    applyWithdrawalsPayload(data);
+    const res = await fetch("/api/withdrawals", { cache: "no-store" });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      setError(data?.error || "Unable to load withdrawal wallet balances. Please refresh.");
+      return;
+    }
+    if (data) applyWithdrawalsPayload(data);
   }, [applyWithdrawalsPayload]);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/withdrawals").then(async (res) => {
-      if (!active || !res.ok) return;
-      const data = await res.json();
-      if (active) applyWithdrawalsPayload(data);
+    fetch("/api/withdrawals", { cache: "no-store" }).then(async (res) => {
+      const data = await res.json().catch(() => null);
+      if (!active) return;
+      if (!res.ok) {
+        setError(data?.error || "Unable to load withdrawal wallet balances. Please refresh.");
+        return;
+      }
+      if (data) applyWithdrawalsPayload(data);
     });
     return () => {
       active = false;

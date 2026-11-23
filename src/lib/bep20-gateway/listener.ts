@@ -209,12 +209,22 @@ export async function creditConfirmedBep20Session(input: {
       userId: sess.user_id,
       templateCode: "deposit_credited",
       category: "deposit",
+      variables: {
+        amount: amountDec.toFixed(2),
+        network: "BEP20",
+        txHash: input.txHash,
+      },
       fallbackTitle: "USDT BEP-20 Deposit Credited",
-      fallbackMessage: `${amountDec.toFixed(2)} USDT (BEP-20) has been confirmed on BSC and credited to your Main E-Wallet.`,
+      fallbackMessage: `${amountDec.toFixed(2)} USDT (BEP-20) has been confirmed on BNB Smart Chain and credited to your Main E-Wallet.`,
       metadata: {
         sessionId: sess.id,
+        depositAddress: sess.deposit_address,
         txHash: input.txHash,
-        amountUsdt: amountSql,
+        amountUsdt: amountDec.toFixed(2),
+        balanceAfter: d(balanceAfterSql).toFixed(2),
+        blockNumber: input.blockNumber,
+        confirmations: input.confirmations,
+        network: "BEP20",
       },
     });
 

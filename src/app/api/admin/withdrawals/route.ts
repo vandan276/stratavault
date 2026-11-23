@@ -15,13 +15,8 @@ import {
 import { getBscScanAddressUrl, getBscScanTxUrl } from "@/lib/bep20-gateway/config";
 import { AppError, enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-function isMigrationMissingError(err: unknown): boolean {
-  const code = (err as { code?: string } | null)?.code;
-  const msg = err instanceof Error ? err.message : "";
-  return code === "42P01" || msg.includes("bep20_withdrawal_payouts");
-}
 
 export async function GET() {
   try {
@@ -30,7 +25,12 @@ export async function GET() {
     const [treasury, dbData] = await Promise.all([
       getWithdrawalTreasuryHealth(),
       withSystemContext(async (client) => {
-        try {
+        const schemaCheck = await client.query<{ has_payouts: boolean }>(
+          `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
+        );
+        const hasPayoutsTable = Boolean(schemaCheck.rows[0]?.has_payouts);
+
+        if (hasPayoutsTable) {
           const res = await client.query<{
             id: string;
             user_id: string;
@@ -117,46 +117,45 @@ export async function GET() {
               };
             }),
           };
-        } catch (err) {
-          if (!isMigrationMissingError(err)) throw err;
-          const res = await client.query<{
-            id: string;
-            user_id: string;
-            user_email: string;
-            kyc_status: string;
-            network: string;
-            amount: string;
-            fee_amount: string;
-            net_amount: string;
-            destination_address: string;
-            sanctions_check_status: string;
-            risk_score: number;
-            status: string;
-            rejection_reason: string | null;
-            tx_hash: string | null;
-            created_at: string;
-          }>(
-            `SELECT
-              w.id, w.user_id, u.email AS user_email, p.kyc_status,
-              w.network, w.amount::text, w.fee_amount::text, w.net_amount::text,
-              w.destination_address, w.sanctions_check_status, w.risk_score,
-              w.status, w.rejection_reason, w.tx_hash, w.created_at::text
-             FROM public.crypto_withdrawals w
-             JOIN public.users u ON u.id = w.user_id
-             JOIN public.user_profiles p ON p.user_id = u.id
-             ORDER BY w.created_at DESC
-             LIMIT 100`
-          );
-          return {
-            migrationPending: true,
-            withdrawals: res.rows.map((r) => ({
-              ...r,
-              destinationExplorerUrl: getBscScanAddressUrl(r.destination_address),
-              explorerTxUrl: r.tx_hash ? getBscScanTxUrl(r.tx_hash) : null,
-              payout: null,
-            })),
-          };
         }
+
+        const res = await client.query<{
+          id: string;
+          user_id: string;
+          user_email: string;
+          kyc_status: string;
+          network: string;
+          amount: string;
+          fee_amount: string;
+          net_amount: string;
+          destination_address: string;
+          sanctions_check_status: string;
+          risk_score: number;
+          status: string;
+          rejection_reason: string | null;
+          tx_hash: string | null;
+          created_at: string;
+        }>(
+          `SELECT
+            w.id, w.user_id, u.email AS user_email, p.kyc_status,
+            w.network, w.amount::text, w.fee_amount::text, w.net_amount::text,
+            w.destination_address, w.sanctions_check_status, w.risk_score,
+            w.status, w.rejection_reason, w.tx_hash, w.created_at::text
+           FROM public.crypto_withdrawals w
+           JOIN public.users u ON u.id = w.user_id
+           JOIN public.user_profiles p ON p.user_id = u.id
+           ORDER BY w.created_at DESC
+           LIMIT 100`
+        );
+        return {
+          migrationPending: true,
+          withdrawals: res.rows.map((r) => ({
+            ...r,
+            destinationExplorerUrl: getBscScanAddressUrl(r.destination_address),
+            explorerTxUrl: r.tx_hash ? getBscScanTxUrl(r.tx_hash) : null,
+            payout: null,
+          })),
+        };
       }),
     ]);
 
