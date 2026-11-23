@@ -256,3 +256,202 @@ export async function sendWelcomeCredentialsEmail(
     html,
   });
 }
+
+export interface WithdrawalOtpEmailInput {
+  to: string;
+  fullName: string;
+  otpCode: string;
+  amountUsdt: string;
+  sourceWalletLabel: string;
+  destinationAddress: string;
+  beneficiaryLabel?: string | null;
+  bscScanUrl: string;
+  expiresMinutes: number;
+}
+
+export function buildWithdrawalOtpEmail(input: WithdrawalOtpEmailInput): {
+  subject: string;
+  text: string;
+  html: string;
+} {
+  const subject = `Royalty 7 — Withdrawal Verification Code: ${input.otpCode}`;
+  const safeName = escapeHtml(input.fullName || "Client");
+  const safeOtp = escapeHtml(input.otpCode);
+  const safeAmount = escapeHtml(input.amountUsdt);
+  const safeWallet = escapeHtml(input.sourceWalletLabel);
+  const safeDest = escapeHtml(input.destinationAddress);
+  const safeLabel = input.beneficiaryLabel ? escapeHtml(input.beneficiaryLabel) : null;
+  const safeBscUrl = escapeHtml(input.bscScanUrl);
+
+  const text = [
+    `Hello ${input.fullName || "Client"},`,
+    "",
+    `Your one-time verification code (OTP) to authorize your USDT (BEP-20) withdrawal is:`,
+    "",
+    `    ${input.otpCode}`,
+    "",
+    `This code expires in ${input.expiresMinutes} minutes and can only be used once.`,
+    "",
+    "Withdrawal Summary:",
+    `- Amount: ${input.amountUsdt} USDT (BEP-20 / BNB Smart Chain)`,
+    `- Source Wallet: ${input.sourceWalletLabel}`,
+    `- Beneficiary: ${input.beneficiaryLabel ? `${input.beneficiaryLabel} — ` : ""}${input.destinationAddress}`,
+    `- BscScan Verification: ${input.bscScanUrl}`,
+    "",
+    "If you did NOT initiate this withdrawal, do NOT share this code and change your account password immediately.",
+    "",
+    "— Royalty 7 Treasury Security",
+  ].join("\n");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#080e05;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f2f8ea;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#080e05;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#0f180a;border:1px solid rgba(184,242,44,0.2);border-top:4px solid #b8f22c;border-radius:20px;overflow:hidden;">
+            <tr>
+              <td style="padding:26px 32px 18px;text-align:center;border-bottom:1px solid rgba(184,242,44,0.12);">
+                <div style="font-size:24px;font-weight:800;letter-spacing:0.04em;color:#f2f8ea;">
+                  Royalty<span style="color:#b8f22c;margin-left:4px;">7</span>
+                </div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:#7f9471;text-transform:uppercase;margin-top:6px;">
+                  Treasury &amp; Withdrawal Security
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;">
+                <h1 style="margin:0 0 10px;font-size:20px;font-weight:700;color:#ffffff;">
+                  Verify Your USDT Withdrawal
+                </h1>
+                <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#c4d4b7;">
+                  Hello ${safeName}, enter the one-time 6-digit verification code below to authorize your automated BEP-20 USDT withdrawal.
+                </p>
+
+                <div style="background:linear-gradient(145deg,#d1fb5c 0%,#b8f22c 60%,#a2e01e 100%);border-radius:16px;padding:22px;text-align:center;margin-bottom:24px;">
+                  <div style="font-size:11px;font-weight:700;letter-spacing:0.18em;color:#0d3116;text-transform:uppercase;margin-bottom:8px;">
+                    One-Time Verification Code
+                  </div>
+                  <div style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:36px;font-weight:900;letter-spacing:0.28em;color:#091a07;">
+                    ${safeOtp}
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#0d3116;margin-top:8px;">
+                    Valid for ${input.expiresMinutes} minutes &bull; Single use only
+                  </div>
+                </div>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#14210d;border:1px solid rgba(184,242,44,0.14);border-radius:14px;margin-bottom:22px;">
+                  <tr>
+                    <td style="padding:16px 20px;font-size:13px;line-height:1.8;">
+                      <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#b8f22c;text-transform:uppercase;margin-bottom:8px;">
+                        Withdrawal Details
+                      </div>
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td style="color:#7f9471;padding:3px 0;width:130px;">Amount:</td>
+                          <td style="color:#ffffff;font-weight:700;font-family:monospace;padding:3px 0;">${safeAmount} USDT (BEP-20)</td>
+                        </tr>
+                        <tr>
+                          <td style="color:#7f9471;padding:3px 0;">Source Wallet:</td>
+                          <td style="color:#e6f9b8;font-weight:600;padding:3px 0;">${safeWallet}</td>
+                        </tr>
+                        ${
+                          safeLabel
+                            ? `<tr><td style="color:#7f9471;padding:3px 0;">Beneficiary:</td><td style="color:#ffffff;font-weight:600;padding:3px 0;">${safeLabel}</td></tr>`
+                            : ""
+                        }
+                        <tr>
+                          <td style="color:#7f9471;padding:3px 0;vertical-align:top;">Destination:</td>
+                          <td style="color:#b8f22c;font-family:monospace;word-break:break-all;padding:3px 0;">
+                            <a href="${safeBscUrl}" style="color:#b8f22c;text-decoration:none;">${safeDest}</a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <div style="padding:12px 16px;background-color:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;font-size:12px;line-height:1.5;color:#fecaca;">
+                  <strong>Security Notice:</strong> Never share this code with anyone. Royalty 7 support will never ask for your withdrawal OTP.
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 32px;text-align:center;border-top:1px solid rgba(184,242,44,0.1);font-size:11px;color:#7f9471;">
+                &copy; ${new Date().getFullYear()} Royalty 7 &bull; BNB Smart Chain (BEP-20) Treasury
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return { subject, text, html };
+}
+
+export async function sendWithdrawalOtpEmail(
+  input: WithdrawalOtpEmailInput
+): Promise<EmailDeliveryStatus> {
+  const { subject, text, html } = buildWithdrawalOtpEmail(input);
+  return sendTransactionalEmail({
+    to: input.to,
+    subject,
+    text,
+    html,
+  });
+}
+
+export async function sendWithdrawalCompletedEmail(input: {
+  to: string;
+  fullName: string;
+  amountUsdt: string;
+  destinationAddress: string;
+  txHash: string;
+  bscScanTxUrl: string;
+}): Promise<EmailDeliveryStatus> {
+  const subject = `Royalty 7 — ${input.amountUsdt} USDT Withdrawal Confirmed on BscScan`;
+  const text = [
+    `Hello ${input.fullName || "Client"},`,
+    "",
+    `Your USDT (BEP-20) withdrawal of ${input.amountUsdt} USDT has been confirmed on BNB Smart Chain.`,
+    "",
+    `Destination Wallet: ${input.destinationAddress}`,
+    `Transaction Hash: ${input.txHash}`,
+    `View on BscScan: ${input.bscScanTxUrl}`,
+    "",
+    "— Royalty 7 Treasury",
+  ].join("\n");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background-color:#080e05;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f2f8ea;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background-color:#0f180a;border:1px solid rgba(184,242,44,0.2);border-top:4px solid #b8f22c;border-radius:18px;padding:28px;">
+      <tr><td>
+        <h2 style="margin:0 0 10px;color:#b8f22c;">Withdrawal Confirmed On-Chain</h2>
+        <p style="color:#c4d4b7;font-size:14px;line-height:1.6;">
+          Hello ${escapeHtml(input.fullName || "Client")}, your withdrawal of <strong style="color:#ffffff;">${escapeHtml(input.amountUsdt)} USDT (BEP-20)</strong> has been verified on BscScan and completed.
+        </p>
+        <p style="font-family:monospace;font-size:12px;color:#c4d4b7;word-break:break-all;background:#14210d;padding:12px;border-radius:10px;">
+          Destination: ${escapeHtml(input.destinationAddress)}<br/>
+          TX Hash: ${escapeHtml(input.txHash)}
+        </p>
+        <p style="margin-top:18px;">
+          <a href="${escapeHtml(input.bscScanTxUrl)}" style="display:inline-block;padding:10px 20px;background:#b8f22c;color:#091a07;font-weight:700;text-decoration:none;border-radius:999px;font-size:13px;">
+            View Transaction on BscScan &rarr;
+          </a>
+        </p>
+      </td></tr>
+    </table>
+  </body>
+</html>`;
+
+  return sendTransactionalEmail({ to: input.to, subject, text, html });
+}

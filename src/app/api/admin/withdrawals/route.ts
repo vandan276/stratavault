@@ -6,43 +6,164 @@ import {
   adminReviewWithdrawal,
   settleApprovedWithdrawal,
 } from "@/lib/withdrawals/service";
-import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
+import {
+  checkBep20WithdrawalOnChain,
+  createBep20WithdrawalPayoutRecord,
+  executeTwoHopBep20Withdrawal,
+  getWithdrawalTreasuryHealth,
+} from "@/lib/bep20-gateway/withdrawal-payout";
+import { getBscScanAddressUrl, getBscScanTxUrl } from "@/lib/bep20-gateway/config";
+import { AppError, enforceApiSecurity, handleApiError } from "@/lib/security/http";
+
+export const maxDuration = 60;
+
+function isMigrationMissingError(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  const msg = err instanceof Error ? err.message : "";
+  return code === "42P01" || msg.includes("bep20_withdrawal_payouts");
+}
 
 export async function GET() {
   try {
     await requirePermission("withdrawals.read");
-    const data = await withSystemContext(async (client) => {
-      const res = await client.query<{
-        id: string;
-        user_id: string;
-        user_email: string;
-        kyc_status: string;
-        network: string;
-        amount: string;
-        fee_amount: string;
-        net_amount: string;
-        destination_address: string;
-        sanctions_check_status: string;
-        risk_score: number;
-        status: string;
-        rejection_reason: string | null;
-        tx_hash: string | null;
-        created_at: string;
-      }>(
-        `SELECT
-          w.id, w.user_id, u.email AS user_email, p.kyc_status,
-          w.network, w.amount::text, w.fee_amount::text, w.net_amount::text,
-          w.destination_address, w.sanctions_check_status, w.risk_score,
-          w.status, w.rejection_reason, w.tx_hash, w.created_at::text
-         FROM public.crypto_withdrawals w
-         JOIN public.users u ON u.id = w.user_id
-         JOIN public.user_profiles p ON p.user_id = u.id
-         ORDER BY w.created_at DESC
-         LIMIT 100`
-      );
-      return { withdrawals: res.rows };
+
+    const [treasury, dbData] = await Promise.all([
+      getWithdrawalTreasuryHealth(),
+      withSystemContext(async (client) => {
+        try {
+          const res = await client.query<{
+            id: string;
+            user_id: string;
+            user_email: string;
+            kyc_status: string;
+            network: string;
+            amount: string;
+            fee_amount: string;
+            net_amount: string;
+            destination_address: string;
+            sanctions_check_status: string;
+            risk_score: number;
+            status: string;
+            rejection_reason: string | null;
+            tx_hash: string | null;
+            created_at: string;
+            payout_id: string | null;
+            relay_address: string | null;
+            relay_derivation_path: string | null;
+            master_tx_hash: string | null;
+            gas_tx_hash: string | null;
+            gas_bnb_sent: string | null;
+            user_tx_hash: string | null;
+            confirmations: number | null;
+            required_confirmations: number | null;
+            payout_status: string | null;
+            retry_count: number | null;
+            error_log: string | null;
+            last_checked_at: string | null;
+          }>(
+            `SELECT
+              w.id, w.user_id, u.email AS user_email, p.kyc_status,
+              w.network, w.amount::text, w.fee_amount::text, w.net_amount::text,
+              w.destination_address, w.sanctions_check_status, w.risk_score,
+              w.status, w.rejection_reason, w.tx_hash, w.created_at::text,
+              bp.id AS payout_id, bp.relay_address, bp.relay_derivation_path,
+              bp.master_tx_hash, bp.gas_tx_hash, bp.gas_bnb_sent::text, bp.user_tx_hash,
+              bp.confirmations, bp.required_confirmations, bp.status AS payout_status,
+              bp.retry_count, bp.error_log, bp.last_checked_at::text
+             FROM public.crypto_withdrawals w
+             JOIN public.users u ON u.id = w.user_id
+             JOIN public.user_profiles p ON p.user_id = u.id
+             LEFT JOIN public.bep20_withdrawal_payouts bp ON bp.withdrawal_id = w.id
+             ORDER BY w.created_at DESC
+             LIMIT 100`
+          );
+
+          return {
+            migrationPending: false,
+            withdrawals: res.rows.map((r) => {
+              const finalHash = r.user_tx_hash || r.tx_hash;
+              return {
+                ...r,
+                tx_hash: finalHash,
+                destinationExplorerUrl: getBscScanAddressUrl(r.destination_address),
+                explorerTxUrl: finalHash ? getBscScanTxUrl(finalHash) : null,
+                payout: r.payout_id
+                  ? {
+                      id: r.payout_id,
+                      relayAddress: r.relay_address,
+                      relayDerivationPath: r.relay_derivation_path,
+                      relayExplorerUrl: r.relay_address
+                        ? getBscScanAddressUrl(r.relay_address)
+                        : null,
+                      masterTxHash: r.master_tx_hash,
+                      masterTxExplorerUrl: r.master_tx_hash
+                        ? getBscScanTxUrl(r.master_tx_hash)
+                        : null,
+                      gasTxHash: r.gas_tx_hash,
+                      gasTxExplorerUrl: r.gas_tx_hash ? getBscScanTxUrl(r.gas_tx_hash) : null,
+                      gasBnbSent: r.gas_bnb_sent,
+                      userTxHash: r.user_tx_hash,
+                      userTxExplorerUrl: r.user_tx_hash
+                        ? getBscScanTxUrl(r.user_tx_hash)
+                        : null,
+                      confirmations: r.confirmations ?? 0,
+                      requiredConfirmations: r.required_confirmations ?? 15,
+                      status: r.payout_status,
+                      retryCount: r.retry_count ?? 0,
+                      errorLog: r.error_log,
+                      lastCheckedAt: r.last_checked_at,
+                    }
+                  : null,
+              };
+            }),
+          };
+        } catch (err) {
+          if (!isMigrationMissingError(err)) throw err;
+          const res = await client.query<{
+            id: string;
+            user_id: string;
+            user_email: string;
+            kyc_status: string;
+            network: string;
+            amount: string;
+            fee_amount: string;
+            net_amount: string;
+            destination_address: string;
+            sanctions_check_status: string;
+            risk_score: number;
+            status: string;
+            rejection_reason: string | null;
+            tx_hash: string | null;
+            created_at: string;
+          }>(
+            `SELECT
+              w.id, w.user_id, u.email AS user_email, p.kyc_status,
+              w.network, w.amount::text, w.fee_amount::text, w.net_amount::text,
+              w.destination_address, w.sanctions_check_status, w.risk_score,
+              w.status, w.rejection_reason, w.tx_hash, w.created_at::text
+             FROM public.crypto_withdrawals w
+             JOIN public.users u ON u.id = w.user_id
+             JOIN public.user_profiles p ON p.user_id = u.id
+             ORDER BY w.created_at DESC
+             LIMIT 100`
+          );
+          return {
+            migrationPending: true,
+            withdrawals: res.rows.map((r) => ({
+              ...r,
+              destinationExplorerUrl: getBscScanAddressUrl(r.destination_address),
+              explorerTxUrl: r.tx_hash ? getBscScanTxUrl(r.tx_hash) : null,
+              payout: null,
+            })),
+          };
+        }
+      }),
+    ]);
+
+    return NextResponse.json({
+      ...dbData,
+      treasury,
     });
-    return NextResponse.json(data);
   } catch (err) {
     return handleApiError(err);
   }
@@ -65,10 +186,21 @@ const wdActionSchema = z.discriminatedUnion("action", [
     mode: z.enum(["external_kms", "manual_verified_hash"]),
     txHash: z.string().trim().optional(),
   }),
+  z.object({
+    action: z.literal("execute_auto_payout"),
+    withdrawalId: z.string().uuid(),
+  }),
+  z.object({
+    action: z.literal("check_bscscan"),
+    withdrawalId: z.string().uuid(),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:withdrawals:post", maxRequests: 25 });
+  const blocked = enforceApiSecurity(req, {
+    rateLimitKey: "admin:withdrawals:post",
+    maxRequests: 25,
+  });
   if (blocked) return blocked;
 
   try {
@@ -84,6 +216,56 @@ export async function POST(req: NextRequest) {
         reason: parsed.reason,
       });
       return NextResponse.json(res);
+    }
+
+    if (parsed.action === "execute_auto_payout") {
+      // Ensure a 2-hop payout record exists (for older approved withdrawals too)
+      await withSystemContext(async (client) => {
+        const existing = await client.query<{ id: string }>(
+          `SELECT id FROM public.bep20_withdrawal_payouts WHERE withdrawal_id = $1`,
+          [parsed.withdrawalId]
+        );
+        if (!existing.rowCount) {
+          const wdRes = await client.query<{
+            id: string;
+            user_id: string;
+            destination_address: string;
+            net_amount: string;
+            status: string;
+          }>(
+            `SELECT id, user_id, destination_address, net_amount::text, status
+             FROM public.crypto_withdrawals WHERE id = $1`,
+            [parsed.withdrawalId]
+          );
+          const wd = wdRes.rows[0];
+          if (!wd) throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
+          if (wd.status === "Completed" || wd.status === "Rejected") {
+            throw new AppError(`Cannot auto-payout withdrawal in status ${wd.status}.`, 400, "INVALID_STATE");
+          }
+          await createBep20WithdrawalPayoutRecord(client, {
+            withdrawalId: wd.id,
+            userId: wd.user_id,
+            destinationAddress: wd.destination_address,
+            amountUsdt: wd.net_amount,
+          });
+        }
+      });
+
+      const payout = await executeTwoHopBep20Withdrawal(parsed.withdrawalId);
+      return NextResponse.json({
+        withdrawalId: parsed.withdrawalId,
+        status: payout?.withdrawalStatus ?? "Processing",
+        payout,
+      });
+    }
+
+    if (parsed.action === "check_bscscan") {
+      const payout = await checkBep20WithdrawalOnChain(parsed.withdrawalId);
+      return NextResponse.json({
+        withdrawalId: parsed.withdrawalId,
+        status: payout?.withdrawalStatus ?? "Processing",
+        payout,
+      });
     }
 
     const res = await settleApprovedWithdrawal({

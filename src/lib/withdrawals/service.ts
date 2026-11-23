@@ -23,6 +23,13 @@ import { recordPaymentAuditLog } from "@/lib/gateway/processor";
 import { getGatewayNetworkConfig } from "@/lib/gateway/networks";
 import { AppError } from "@/lib/security/http";
 import { WITHDRAWAL_FEE_PERCENT, isAllowedWithdrawalAmount } from "@/lib/withdrawals/rules";
+import { verifyAndConsumeWithdrawalOtp } from "@/lib/withdrawals/otp";
+import {
+  createBep20WithdrawalPayoutRecord,
+  executeTwoHopBep20Withdrawal,
+  type Bep20WithdrawalPayoutView,
+} from "@/lib/bep20-gateway/withdrawal-payout";
+import { verifyBep20UsdtBeneficiaryAddress } from "@/lib/bep20-gateway/address-verifier";
 
 export async function addAllowlistedWithdrawalAddress(input: {
   userId: string;
@@ -407,8 +414,32 @@ export async function adminReviewWithdrawal(input: {
     );
     const wd = res.rows[0];
     if (!wd) throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
-    if (wd.status !== "Pending" && wd.status !== "Under Review") {
-      throw new AppError(`Cannot review withdrawal in status ${wd.status}.`, 400, "INVALID_STATE");
+    const canRejectUnbroadcastedProcessing =
+      input.decision === "reject" && wd.status === "Processing";
+    if (
+      wd.status !== "Pending" &&
+      wd.status !== "Under Review" &&
+      !canRejectUnbroadcastedProcessing
+    ) {
+      throw new AppError(
+        `Cannot review withdrawal in status ${wd.status}.`,
+        400,
+        "INVALID_STATE"
+      );
+    }
+    if (canRejectUnbroadcastedProcessing) {
+      // Safety guard: NEVER refund if an on-chain Hop-2 payout was already broadcast to user!
+      const txCheck = await client.query<{ tx_hash: string | null }>(
+        `SELECT tx_hash FROM public.crypto_withdrawals WHERE id = $1`,
+        [wd.id]
+      );
+      if (txCheck.rows[0]?.tx_hash) {
+        throw new AppError(
+          "Cannot reject withdrawal because an on-chain transfer has already been broadcast.",
+          400,
+          "ALREADY_BROADCASTED"
+        );
+      }
     }
 
     const amount = d(wd.amount);
@@ -730,4 +761,312 @@ export async function settleApprovedWithdrawal(input: {
       settlementLedgerTransactionId: settleTx.transactionId,
     };
   });
+}
+
+/**
+ * Automated BEP-20 Withdrawal with Email OTP verification + BscScan Verified Beneficiary +
+ * 2-Hop Payout (`Master Wallet -> Unique BIP-44 Relay Wallet -> User Beneficiary Wallet`).
+ */
+export async function submitVerifiedOtpBep20Withdrawal(
+  input: {
+    userId: string;
+    sourceWallet: "roi" | "referral";
+    amount: string;
+    destinationAddress: string;
+    otpId: string;
+    otpCode: string;
+    beneficiaryLabel?: string;
+  },
+  opts?: {
+    skipBscScanCheck?: boolean;
+    skipOnChainBroadcast?: boolean;
+  }
+): Promise<{
+  withdrawalId: string;
+  status: string;
+  amount: string;
+  feeAmount: string;
+  netAmount: string;
+  destinationAddress: string;
+  holdLedgerTransactionId: string;
+  payout: Bep20WithdrawalPayoutView | null;
+}> {
+  if (input.sourceWallet !== "roi" && input.sourceWallet !== "referral") {
+    throw new AppError(
+      "Deposits are non-refundable. Only profits in your ROI Wallet or Referral Wallet can be withdrawn.",
+      400,
+      "PRINCIPAL_NOT_WITHDRAWABLE"
+    );
+  }
+
+  let destAddr = input.destinationAddress.trim();
+  if (!opts?.skipBscScanCheck) {
+    const check = await verifyBep20UsdtBeneficiaryAddress(destAddr);
+    if (!check.valid || !check.normalizedAddress) {
+      throw new AppError(check.reason, 400, check.code);
+    }
+    destAddr = check.normalizedAddress;
+  } else if (!isValidNetworkAddress("BEP20", destAddr)) {
+    throw new AppError("Invalid BEP20 destination address.", 400, "INVALID_WALLET_ADDRESS");
+  }
+
+  const created = await withSystemContext(async (client) => {
+    // 1. User status & jurisdiction check
+    const userRes = await client.query<{
+      status: string;
+      jurisdiction_status: string;
+      withdrawal_cooling_off_until: Date | null;
+    }>(
+      `SELECT u.status, p.jurisdiction_status, p.withdrawal_cooling_off_until
+       FROM public.users u
+       JOIN public.user_profiles p ON p.user_id = u.id
+       WHERE u.id = $1`,
+      [input.userId]
+    );
+    const u = userRes.rows[0];
+    if (!u) throw new AppError("User not found.", 404, "USER_NOT_FOUND");
+    if (u.status === "suspended" || u.status === "locked" || u.status === "closed") {
+      throw new AppError(
+        "Account is restricted and cannot request withdrawals.",
+        403,
+        "ACCOUNT_INACTIVE"
+      );
+    }
+    if (u.jurisdiction_status !== "allowed") {
+      throw new AppError(
+        "Withdrawals blocked under jurisdictional policy.",
+        403,
+        "JURISDICTION_RESTRICTED"
+      );
+    }
+    if (u.withdrawal_cooling_off_until && new Date(u.withdrawal_cooling_off_until) > new Date()) {
+      throw new AppError(
+        "Account is in a mandatory security cooling-off period.",
+        403,
+        "COOLING_OFF_ACTIVE"
+      );
+    }
+
+    // 2. Verify & consume single-use Email OTP bound to exact withdrawal parameters
+    await verifyAndConsumeWithdrawalOtp(client, {
+      userId: input.userId,
+      otpId: input.otpId,
+      otpCode: input.otpCode,
+      sourceWallet: input.sourceWallet,
+      amount: input.amount,
+      destinationAddress: destAddr,
+    });
+
+    // 3. Ensure beneficiary is persisted as an active saved beneficiary
+    const allowRes = await client.query<{ id: string }>(
+      `INSERT INTO public.wallet_addresses (
+        user_id, currency, network, address, address_purpose,
+        label, is_allowlisted, is_active, verified_via_2fa, cooling_off_until,
+        bscscan_verified, bscscan_verified_at
+      ) VALUES (
+        $1, 'USDT', 'BEP20', $2, 'withdrawal_allowlist',
+        $3, TRUE, TRUE, TRUE, NULL, TRUE, NOW()
+      )
+      ON CONFLICT (user_id, network, address, address_purpose) DO UPDATE
+      SET is_allowlisted = TRUE,
+          is_active = TRUE,
+          verified_via_2fa = TRUE,
+          cooling_off_until = NULL,
+          bscscan_verified = TRUE,
+          bscscan_verified_at = COALESCE(public.wallet_addresses.bscscan_verified_at, NOW())
+      RETURNING id`,
+      [input.userId, destAddr, input.beneficiaryLabel?.trim() || "USDT BEP-20 Beneficiary"]
+    );
+    const beneficiaryId = allowRes.rows[0]!.id;
+
+    // 4. Limits, round-step validation & sanctions
+    const settingsRes = await client.query<{
+      setting_key: string;
+      setting_value: Record<string, unknown>;
+    }>(
+      `SELECT setting_key, setting_value FROM public.platform_settings
+       WHERE setting_key IN ('withdrawals.limits', 'compliance.jurisdictions')`
+    );
+    const limitsCfg = (settingsRes.rows.find((r) => r.setting_key === "withdrawals.limits")
+      ?.setting_value ?? {}) as { dailyLimitUsdt?: string };
+    const compCfg = (settingsRes.rows.find((r) => r.setting_key === "compliance.jurisdictions")
+      ?.setting_value ?? {}) as { sanctionedAddresses?: string[] };
+
+    const sanctioned = (compCfg.sanctionedAddresses ?? []).map((a) => a.toLowerCase());
+    if (sanctioned.includes(destAddr.toLowerCase())) {
+      throw new AppError(
+        "Destination address failed sanctions screening.",
+        403,
+        "SANCTIONS_BLOCKED"
+      );
+    }
+
+    const amount = d(input.amount);
+    const minWithdraw = "10.00";
+    const dailyLimit = limitsCfg.dailyLimitUsdt ?? "25000.00";
+    if (lt(amount, minWithdraw)) {
+      throw new AppError(`Minimum withdrawal is ${minWithdraw} USDT.`, 400, "BELOW_MIN_WITHDRAWAL");
+    }
+    if (!isAllowedWithdrawalAmount(amount.toString())) {
+      throw new AppError(
+        "Withdrawals must be in allowed steps: 10, 20 … 90, 100, 200 … 900, 1000, 2000 … 9000, 10000 and so on.",
+        400,
+        "INVALID_WITHDRAWAL_STEP"
+      );
+    }
+
+    const fee = d(amount).mul(WITHDRAWAL_FEE_PERCENT).div(100);
+    const netAmount = sub(amount, fee);
+
+    const dailySumRes = await client.query<{ used: string }>(
+      `SELECT COALESCE(SUM(amount), 0)::text AS used
+       FROM public.crypto_withdrawals
+       WHERE user_id = $1
+         AND created_at > NOW() - INTERVAL '24 hours'
+         AND status NOT IN ('Rejected', 'Failed')`,
+      [input.userId]
+    );
+    if (gt(add(dailySumRes.rows[0]?.used ?? "0", amount), dailyLimit)) {
+      throw new AppError(
+        `Request exceeds 24-hour withdrawal limit of ${dailyLimit} USDT.`,
+        400,
+        "DAILY_LIMIT_EXCEEDED"
+      );
+    }
+
+    // 5. Lock funds from ROI/Referral -> Restricted via double-entry ledger
+    const sourceCategory =
+      input.sourceWallet === "roi" ? "user_roi_wallet" : "user_referral_available";
+    const sourceAcc = await getUserLedgerAccountId(client, input.userId, sourceCategory);
+    const userRestrictedAcc = await getUserLedgerAccountId(client, input.userId, "user_restricted");
+
+    await lockAndAdjustWallet(client, input.userId, "USDT", {
+      roiDelta: input.sourceWallet === "roi" ? amount.negated() : undefined,
+      referralDelta: input.sourceWallet === "referral" ? amount.negated() : undefined,
+      restrictedDelta: amount,
+    });
+
+    const wRes = await client.query<{ id: string }>(
+      `INSERT INTO public.crypto_withdrawals (
+        user_id, currency, network, amount, fee_amount, net_amount,
+        destination_address, allowlisted_address_id, mfa_verified_at,
+        sanctions_check_status, risk_score, status, source_wallet, processed_at
+      ) VALUES ($1, 'USDT', 'BEP20', $2, $3, $4, $5, $6, NOW(), 'clear', 10, 'Processing', $7, NOW())
+      RETURNING id`,
+      [
+        input.userId,
+        toDbNumeric(amount, 18),
+        toDbNumeric(fee, 18),
+        toDbNumeric(netAmount, 18),
+        destAddr,
+        beneficiaryId,
+        input.sourceWallet,
+      ]
+    );
+    const withdrawalId = wRes.rows[0]!.id;
+
+    const holdTx = await postLedgerTransaction(client, {
+      referenceId: `WD_HOLD:${withdrawalId}`,
+      userId: input.userId,
+      transactionType: "withdrawal_hold",
+      amount,
+      description: `Email-OTP verified ${input.sourceWallet.toUpperCase()} withdrawal reserved for BEP-20 2-hop payout (${withdrawalId})`,
+      createdBy: input.userId,
+      legs: [
+        { accountId: sourceAcc, userId: input.userId, entryType: "DEBIT", amount },
+        { accountId: userRestrictedAcc, userId: input.userId, entryType: "CREDIT", amount },
+      ],
+    });
+
+    await client.query(
+      `UPDATE public.crypto_withdrawals SET hold_ledger_transaction_id = $1 WHERE id = $2`,
+      [holdTx.transactionId, withdrawalId]
+    );
+
+    const wdReqIns = await client.query<{ id: string }>(
+      `INSERT INTO public.crypto_withdrawal_requests (
+        withdrawal_id, user_id, network_code, token_symbol, amount, fee_amount, net_amount,
+        destination_address, sanctions_status, risk_score, status, signing_status
+      ) VALUES ($1, $2, 'BEP20', 'USDT', $3, $4, $5, $6, 'clear', 10, 'Processing', 'ready_for_signer')
+      RETURNING id`,
+      [
+        withdrawalId,
+        input.userId,
+        toDbNumeric(amount, 18),
+        toDbNumeric(fee, 18),
+        toDbNumeric(netAmount, 18),
+        destAddr,
+      ]
+    );
+
+    // 6. Derive brand-new Unique BIP-44 Relay Wallet (m/44'/60'/0'/1/{index}) and queue 2-hop payout
+    const payout = await createBep20WithdrawalPayoutRecord(client, {
+      withdrawalId,
+      userId: input.userId,
+      destinationAddress: destAddr,
+      amountUsdt: netAmount.toString(),
+    });
+
+    await recordPaymentAuditLog(client, {
+      withdrawalRequestId: wdReqIns.rows[0]!.id,
+      actorUserId: input.userId,
+      actorType: "user",
+      eventType: "withdrawal.otp_verified_queued_two_hop",
+      newStatus: "Processing",
+      amount: toDbNumeric(amount, 18),
+      details: {
+        destinationAddress: destAddr,
+        relayAddress: payout.relayAddress,
+        relayDerivationPath: payout.relayDerivationPath,
+      },
+    });
+
+    await dispatchNotification(client, {
+      userId: input.userId,
+      templateCode: "withdrawal_submitted",
+      category: "withdrawal",
+      variables: { amount: amount.toFixed(2), network: "BEP20" },
+      fallbackTitle: "Automated BEP-20 Withdrawal Initiated",
+      fallbackMessage: `Your ${amount.toFixed(2)} USDT withdrawal to ${destAddr} is now dispatching via unique relay wallet ${payout.relayAddress}.`,
+    });
+
+    await recordAuditLog(client, {
+      actorUserId: input.userId,
+      actorRole: "user",
+      eventType: "withdrawal.otp_verified_submitted",
+      resourceType: "crypto_withdrawal",
+      resourceId: withdrawalId,
+      details: {
+        sourceWallet: input.sourceWallet,
+        amount: amount.toString(),
+        destinationAddress: destAddr,
+        relayAddress: payout.relayAddress,
+      },
+    });
+
+    return {
+      withdrawalId,
+      status: "Processing",
+      amount: amount.toString(),
+      feeAmount: fee.toString(),
+      netAmount: netAmount.toString(),
+      destinationAddress: destAddr,
+      holdLedgerTransactionId: holdTx.transactionId,
+      payout,
+    };
+  });
+
+  // Immediately run the 2-Hop On-Chain Dispatch (Master -> Unique Relay -> User Wallet)
+  if (!opts?.skipOnChainBroadcast) {
+    const updatedPayout = await executeTwoHopBep20Withdrawal(created.withdrawalId);
+    if (updatedPayout) {
+      return {
+        ...created,
+        status: updatedPayout.withdrawalStatus,
+        payout: updatedPayout,
+      };
+    }
+  }
+
+  return created;
 }

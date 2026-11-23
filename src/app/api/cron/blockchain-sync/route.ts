@@ -3,6 +3,7 @@ import { getEnv } from "@/lib/env";
 import { getCurrentSession } from "@/lib/auth/session";
 import { runGatewaySyncCycle } from "@/lib/gateway/listener";
 import { scanActiveBep20Sessions } from "@/lib/bep20-gateway/listener";
+import { processPendingBep20Withdrawals } from "@/lib/bep20-gateway/withdrawal-payout";
 import { handleApiError } from "@/lib/security/http";
 
 export const maxDuration = 60;
@@ -30,11 +31,17 @@ export async function POST(req: NextRequest) {
     if (!allowed) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const [telemetry, bep20AutoDeposit] = await Promise.all([
+    const [telemetry, bep20AutoDeposit, bep20AutoWithdrawals] = await Promise.all([
       runGatewaySyncCycle(),
       scanActiveBep20Sessions(),
+      processPendingBep20Withdrawals(),
     ]);
-    return NextResponse.json({ ok: true, telemetry, bep20AutoDeposit });
+    return NextResponse.json({
+      ok: true,
+      telemetry,
+      bep20AutoDeposit,
+      bep20AutoWithdrawals,
+    });
   } catch (err) {
     return handleApiError(err);
   }

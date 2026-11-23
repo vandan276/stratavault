@@ -35,10 +35,16 @@ const envSchema = z.object({
   HD_XPUB_BEP20: z.string().optional().default(""),
   HD_WALLET_MNEMONIC: z.string().optional().default(""),
   MASTER_SWEEP_WALLET_ADDRESS: z.string().optional().default(""),
+  MASTER_WALLET_PRIVATE_KEY: z.string().optional().default(""),
   HOT_GAS_WALLET_PRIVATE_KEY: z.string().optional().default(""),
   BEP20_SWEEP_MIN_BNB_THRESHOLD: z.string().optional().default("0.0006"),
   BEP20_DEPOSIT_SESSION_MINUTES: z.coerce.number().int().positive().default(10),
   BEP20_AUTO_SWEEP_ENABLED: z
+    .string()
+    .optional()
+    .default("true")
+    .transform((v) => v.toLowerCase() !== "false"),
+  BEP20_AUTO_WITHDRAWAL_ENABLED: z
     .string()
     .optional()
     .default("true")
