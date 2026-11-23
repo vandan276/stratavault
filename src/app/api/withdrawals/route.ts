@@ -5,6 +5,7 @@ import { withUserContext } from "@/lib/db/pool";
 import { settleDueDailyRoiDistributions } from "@/lib/investments/service";
 import { add } from "@/lib/math/decimal";
 import { submitVerifiedOtpBep20Withdrawal } from "@/lib/withdrawals/service";
+import { ensureWithdrawalMigration0015 } from "@/lib/withdrawals/ensure-migration";
 import { getBscScanAddressUrl, getBscScanTxUrl } from "@/lib/bep20-gateway/config";
 import { inspectMasterWalletSignerConfig } from "@/lib/bep20-gateway/hd-wallet";
 import { getEnv } from "@/lib/env";
@@ -28,6 +29,7 @@ function isMigrationMissingError(err: unknown): boolean {
 export async function GET() {
   try {
     const session = await requireSession();
+    await ensureWithdrawalMigration0015();
     try {
       await settleDueDailyRoiDistributions({ userId: session.userId });
     } catch (err) {
@@ -308,6 +310,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const session = await requireSession();
+    await ensureWithdrawalMigration0015();
     const body = await req.json();
     const parsed = withdrawSchema.parse(body);
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSession } from "@/lib/auth/session";
 import { AppError, enforceApiSecurity, handleApiError } from "@/lib/security/http";
 import { requestWithdrawalEmailOtp } from "@/lib/withdrawals/otp";
+import { ensureWithdrawalMigration0015 } from "@/lib/withdrawals/ensure-migration";
 
 export const maxDuration = 30;
 
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const session = await requireSession();
+    await ensureWithdrawalMigration0015();
     const body = await req.json();
     const parsed = requestOtpSchema.parse(body);
 

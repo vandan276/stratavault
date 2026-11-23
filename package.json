@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "vercel-build": "tsx scripts/ensure-migration-0015.ts && next build",
     "start": "next start",
     "lint": "eslint src scripts tests",
     "typecheck": "tsc --noEmit",

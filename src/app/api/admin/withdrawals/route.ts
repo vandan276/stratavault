@@ -6,6 +6,7 @@ import {
   adminReviewWithdrawal,
   settleApprovedWithdrawal,
 } from "@/lib/withdrawals/service";
+import { ensureWithdrawalMigration0015 } from "@/lib/withdrawals/ensure-migration";
 import {
   checkBep20WithdrawalOnChain,
   createBep20WithdrawalPayoutRecord,
@@ -21,6 +22,7 @@ export const maxDuration = 60;
 export async function GET() {
   try {
     await requirePermission("withdrawals.read");
+    await ensureWithdrawalMigration0015();
 
     const [treasury, dbData] = await Promise.all([
       getWithdrawalTreasuryHealth(),
@@ -204,6 +206,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const session = await requirePermission("withdrawals.approve");
+    await ensureWithdrawalMigration0015();
     const body = await req.json();
     const parsed = wdActionSchema.parse(body);
 

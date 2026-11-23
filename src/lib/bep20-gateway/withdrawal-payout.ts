@@ -13,6 +13,7 @@ import { recordAuditLog } from "@/lib/audit/logger";
 import { dispatchNotification } from "@/lib/notifications/service";
 import { sendWithdrawalCompletedEmail } from "@/lib/notifications/email";
 import { recordPaymentAuditLog } from "@/lib/gateway/processor";
+import { ensureWithdrawalMigration0015 } from "@/lib/withdrawals/ensure-migration";
 import { AppError } from "@/lib/security/http";
 import {
   BSC_MAINNET_CHAIN_ID,
@@ -981,6 +982,7 @@ export async function processPendingBep20Withdrawals(limit = 15): Promise<{
   broadcasted: number;
   failed: number;
 }> {
+  await ensureWithdrawalMigration0015();
   const ids = await withSystemContext(async (client) => {
     const schemaCheck = await client.query<{ has_payouts: boolean }>(
       `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
