@@ -48,6 +48,10 @@ interface AdminPayoutInfo {
   retryCount: number;
   errorLog: string | null;
   lastCheckedAt: string | null;
+  bnbReclaimTxHash?: string | null;
+  bnbReclaimExplorerUrl?: string | null;
+  bnbReclaimedAmount?: string | null;
+  bnbReclaimedAt?: string | null;
 }
 
 interface AdminWithdrawalRow {
@@ -67,6 +71,15 @@ interface AdminWithdrawalRow {
   explorerTxUrl?: string | null;
   created_at: string;
   payout?: AdminPayoutInfo | null;
+  liveRelayBnb?: string | null;
+}
+
+interface RelayBnbSummary {
+  totalBnbBalance: string;
+  addressesWithBnbCount: number;
+  reclaimableAddressesCount: number;
+  totalScannedAddresses: number;
+  estimatedGasFeeBnb: string;
 }
 
 interface TreasuryHealth {
@@ -85,11 +98,13 @@ interface TreasuryHealth {
 export default function AdminWithdrawalsPage() {
   const [rows, setRows] = useState<AdminWithdrawalRow[]>([]);
   const [treasury, setTreasury] = useState<TreasuryHealth | null>(null);
+  const [relayBnbSummary, setRelayBnbSummary] = useState<RelayBnbSummary | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [migrationPending, setMigrationPending] = useState(false);
   const [settleHash, setSettleHash] = useState<Record<string, string>>({});
   const [reasonMap, setReasonMap] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [reclaimingAll, setReclaimingAll] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +117,7 @@ export default function AdminWithdrawalsPage() {
         const data = await res.json();
         setRows(data.withdrawals ?? []);
         setTreasury(data.treasury ?? null);
+        setRelayBnbSummary(data.relayBnbSummary ?? null);
         setIsSuperAdmin(Boolean(data.isSuperAdmin));
         setMigrationPending(Boolean(data.migrationPending));
       }
@@ -117,6 +133,7 @@ export default function AdminWithdrawalsPage() {
         const data = await res.json();
         setRows(data.withdrawals ?? []);
         setTreasury(data.treasury ?? null);
+        setRelayBnbSummary(data.relayBnbSummary ?? null);
         setIsSuperAdmin(Boolean(data.isSuperAdmin));
         setMigrationPending(Boolean(data.migrationPending));
       }
@@ -129,6 +146,40 @@ export default function AdminWithdrawalsPage() {
   const pendingConfirmationCount = rows.filter(
     (r) => r.status === "Pending" || r.status === "Under Review"
   ).length;
+
+  async function reclaimAllRelayBnb() {
+    setReclaimingAll(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/withdrawals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reclaim_all_bnb" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Bulk relay BNB reclaim failed.");
+      } else {
+        const s = data.bulkSummary;
+        if (s?.errors?.length > 0) {
+          setError(`Relay BNB sweep warnings: ${s.errors.join(" | ")}`);
+        }
+        if (s?.reclaimedCount > 0) {
+          setNotice(
+            `Reclaimed ${Number(s.totalReclaimedBnb).toFixed(6)} BNB from ${s.reclaimedCount} withdrawal relay address(es) back to Master Wallet!`
+          );
+        } else {
+          setNotice(
+            `Scanned ${s?.scannedAddresses ?? 0} withdrawal relay address(es): no leftover BNB above gas fee right now.`
+          );
+        }
+        await load();
+      }
+    } finally {
+      setReclaimingAll(false);
+    }
+  }
 
   async function act(payload: Record<string, unknown>, rowId?: string) {
     setError(null);
@@ -143,6 +194,16 @@ export default function AdminWithdrawalsPage() {
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Action failed.");
+      } else if (data.action === "reclaim_bnb") {
+        const r = data.result;
+        if (r?.status === "RECLAIMED") {
+          setNotice(
+            `Reclaimed ${Number(r.amountReclaimedBnb).toFixed(6)} BNB from relay ${truncateMiddle(r.relayAddress, 7, 5)} back to Master Wallet · TX: ${truncateMiddle(r.txHash, 8, 6)}`
+          );
+        } else {
+          setError(r?.error || `BNB reclaim status: ${r?.status ?? "unknown"}`);
+        }
+        await load();
       } else {
         setNotice(
           `Withdrawal ${String(data.withdrawalId).slice(0, 8)} updated → ${data.payout?.status ?? data.status}${
@@ -200,9 +261,9 @@ export default function AdminWithdrawalsPage() {
         </Alert>
       )}
 
-      {/* Live Master & Hot Gas Wallet Treasury Telemetry */}
+      {/* Live Master, Relay Leftover BNB & Hot Gas Wallet Treasury Telemetry */}
       {treasury && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardDescription className="text-xs font-semibold uppercase tracking-wider">
@@ -265,6 +326,47 @@ export default function AdminWithdrawalsPage() {
                   ? truncateMiddle(treasury.hotGasAddress, 8, 6)
                   : "Not configured"}
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription className="text-xs font-semibold uppercase tracking-wider">
+                Relay Leftover BNB
+              </CardDescription>
+              <Fuel className="h-4 w-4 text-amber-500" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <p className="font-mono-tabular text-xl font-bold text-[#166534] dark:text-[#b8f22c]">
+                {relayBnbSummary
+                  ? `${Number(relayBnbSummary.totalBnbBalance).toFixed(5)} BNB`
+                  : "0.00000 BNB"}
+              </p>
+              <p className="text-[11px] text-muted">
+                {relayBnbSummary
+                  ? `${relayBnbSummary.reclaimableAddressesCount} reclaimable relay(s)`
+                  : "Auto-swept daily & on settlement"}
+              </p>
+              {isSuperAdmin && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 w-full text-[11px]"
+                  disabled={
+                    reclaimingAll ||
+                    !relayBnbSummary ||
+                    relayBnbSummary.reclaimableAddressesCount === 0
+                  }
+                  onClick={() => void reclaimAllRelayBnb()}
+                >
+                  {reclaimingAll ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Fuel className="h-3 w-3" />
+                  )}
+                  Reclaim All BNB
+                </Button>
+              )}
             </CardContent>
           </Card>
 
@@ -435,6 +537,24 @@ export default function AdminWithdrawalsPage() {
                         </div>
                       ) : (
                         <span className="text-muted">Not broadcast yet</span>
+                      )}
+                      {w.payout?.bnbReclaimTxHash && w.payout.bnbReclaimExplorerUrl && (
+                        <div>
+                          <a
+                            href={w.payout.bnbReclaimExplorerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+                          >
+                            Reclaimed {Number(w.payout.bnbReclaimedAmount ?? 0).toFixed(5)} BNB
+                            <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        </div>
+                      )}
+                      {w.liveRelayBnb && Number(w.liveRelayBnb) > 0 && (
+                        <p className="font-mono-tabular text-[10px] text-amber-600 dark:text-amber-400">
+                          Relay BNB: {Number(w.liveRelayBnb).toFixed(5)} BNB
+                        </p>
                       )}
                     </TableCell>
                     <TableCell className="space-y-1">
@@ -619,6 +739,33 @@ export default function AdminWithdrawalsPage() {
                               )}
                           </div>
                         )}
+                        {/* 1-Click Reclaim Leftover BNB Gas from Unique Relay Wallet back to Master Wallet */}
+                        {isSuperAdmin &&
+                          w.payout?.relayAddress &&
+                          w.liveRelayBnb &&
+                          Number(w.liveRelayBnb) >
+                            Number(relayBnbSummary?.estimatedGasFeeBnb ?? "0.0000025") &&
+                          (w.status === "Completed" || w.status === "Rejected") && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-[11px]"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void act(
+                                  { action: "reclaim_bnb", withdrawalId: w.id },
+                                  w.id
+                                )
+                              }
+                            >
+                              {isBusy ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Fuel className="h-3 w-3" />
+                              )}
+                              Reclaim BNB ({Number(w.liveRelayBnb).toFixed(5)})
+                            </Button>
+                          )}
                       </div>
                     </TableCell>
                   </TableRow>

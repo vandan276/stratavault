@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { getCurrentSession } from "@/lib/auth/session";
 import { reclaimAllUniqueAddressesBnbToMaster } from "@/lib/bep20-gateway/sweeper";
+import { reclaimAllWithdrawalRelaysBnbToMaster } from "@/lib/bep20-gateway/withdrawal-payout";
 import { handleApiError } from "@/lib/security/http";
 
 export const maxDuration = 60;
@@ -39,11 +40,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const summary = await reclaimAllUniqueAddressesBnbToMaster(auth.adminUserId);
+    const [depositSummary, withdrawalSummary] = await Promise.all([
+      reclaimAllUniqueAddressesBnbToMaster(auth.adminUserId),
+      reclaimAllWithdrawalRelaysBnbToMaster(auth.adminUserId),
+    ]);
     return NextResponse.json({
       ok: true,
       executedAtUtc: new Date().toISOString(),
-      summary,
+      summary: depositSummary,
+      depositSummary,
+      withdrawalSummary,
     });
   } catch (err) {
     return handleApiError(err);

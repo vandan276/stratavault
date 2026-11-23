@@ -11,7 +11,10 @@ import {
   checkBep20WithdrawalOnChain,
   createBep20WithdrawalPayoutRecord,
   executeTwoHopBep20Withdrawal,
+  getWithdrawalRelaysBnbSummary,
   getWithdrawalTreasuryHealth,
+  reclaimAllWithdrawalRelaysBnbToMaster,
+  reclaimBnbFromWithdrawalRelay,
 } from "@/lib/bep20-gateway/withdrawal-payout";
 import { getBscScanAddressUrl, getBscScanTxUrl } from "@/lib/bep20-gateway/config";
 import { AppError, enforceApiSecurity, handleApiError } from "@/lib/security/http";
@@ -24,8 +27,9 @@ export async function GET() {
     const session = await requirePermission("withdrawals.read");
     await ensureWithdrawalMigration0015();
 
-    const [treasury, dbData] = await Promise.all([
+    const [treasury, relayBnbSummary, dbData] = await Promise.all([
       getWithdrawalTreasuryHealth(),
+      getWithdrawalRelaysBnbSummary().catch(() => null),
       withSystemContext(async (client) => {
         const schemaCheck = await client.query<{ has_payouts: boolean }>(
           `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
@@ -62,6 +66,9 @@ export async function GET() {
             retry_count: number | null;
             error_log: string | null;
             last_checked_at: string | null;
+            bnb_reclaim_tx_hash: string | null;
+            bnb_reclaimed_amount: string | null;
+            bnb_reclaimed_at: string | null;
           }>(
             `SELECT
               w.id, w.user_id, u.email AS user_email, p.kyc_status,
@@ -71,7 +78,8 @@ export async function GET() {
               bp.id AS payout_id, bp.relay_address, bp.relay_derivation_path,
               bp.master_tx_hash, bp.gas_tx_hash, bp.gas_bnb_sent::text, bp.user_tx_hash,
               bp.confirmations, bp.required_confirmations, bp.status AS payout_status,
-              bp.retry_count, bp.error_log, bp.last_checked_at::text
+              bp.retry_count, bp.error_log, bp.last_checked_at::text,
+              bp.bnb_reclaim_tx_hash, bp.bnb_reclaimed_amount::text, bp.bnb_reclaimed_at::text
              FROM public.crypto_withdrawals w
              JOIN public.users u ON u.id = w.user_id
              JOIN public.user_profiles p ON p.user_id = u.id
@@ -114,6 +122,12 @@ export async function GET() {
                       retryCount: r.retry_count ?? 0,
                       errorLog: r.error_log,
                       lastCheckedAt: r.last_checked_at,
+                      bnbReclaimTxHash: r.bnb_reclaim_tx_hash,
+                      bnbReclaimExplorerUrl: r.bnb_reclaim_tx_hash
+                        ? getBscScanTxUrl(r.bnb_reclaim_tx_hash)
+                        : null,
+                      bnbReclaimedAmount: r.bnb_reclaimed_amount,
+                      bnbReclaimedAt: r.bnb_reclaimed_at,
                     }
                   : null,
               };
@@ -161,9 +175,16 @@ export async function GET() {
       }),
     ]);
 
+    const enrichedWithdrawals = dbData.withdrawals.map((w) => ({
+      ...w,
+      liveRelayBnb: relayBnbSummary?.balancesByWithdrawal[w.id] ?? null,
+    }));
+
     return NextResponse.json({
-      ...dbData,
+      migrationPending: dbData.migrationPending,
+      withdrawals: enrichedWithdrawals,
       treasury,
+      relayBnbSummary,
       isSuperAdmin: session.roles.includes("super_admin"),
     });
   } catch (err) {
@@ -201,6 +222,13 @@ const wdActionSchema = z.discriminatedUnion("action", [
     action: z.literal("check_bscscan"),
     withdrawalId: z.string().uuid(),
   }),
+  z.object({
+    action: z.literal("reclaim_bnb"),
+    withdrawalId: z.string().uuid(),
+  }),
+  z.object({
+    action: z.literal("reclaim_all_bnb"),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
@@ -232,6 +260,23 @@ export async function POST(req: NextRequest) {
         403,
         "SUPER_ADMIN_REQUIRED"
       );
+    }
+
+    if (parsed.action === "reclaim_bnb") {
+      const result = await reclaimBnbFromWithdrawalRelay(parsed.withdrawalId, session.userId);
+      return NextResponse.json({
+        withdrawalId: parsed.withdrawalId,
+        action: "reclaim_bnb",
+        result,
+      });
+    }
+
+    if (parsed.action === "reclaim_all_bnb") {
+      const bulkSummary = await reclaimAllWithdrawalRelaysBnbToMaster(session.userId);
+      return NextResponse.json({
+        action: "reclaim_all_bnb",
+        bulkSummary,
+      });
     }
 
     if (parsed.action === "confirm_and_transfer") {

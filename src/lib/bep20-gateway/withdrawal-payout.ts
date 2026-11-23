@@ -896,6 +896,8 @@ export async function checkBep20WithdrawalOnChain(
             if (emailNotify) {
               void sendWithdrawalCompletedEmail(emailNotify).catch(() => {});
             }
+            // Automatically reclaim leftover BNB gas from this unique relay back to Master Wallet
+            void reclaimBnbFromWithdrawalRelay(current.withdrawalId).catch(() => {});
           }
           return getWithdrawalPayoutView(withdrawalId);
         }
@@ -1068,6 +1070,8 @@ export async function checkBep20WithdrawalOnChain(
     if (emailNotify) {
       void sendWithdrawalCompletedEmail(emailNotify).catch(() => {});
     }
+    // Automatically reclaim leftover BNB gas from this unique relay back to Master Wallet
+    void reclaimBnbFromWithdrawalRelay(current.withdrawalId).catch(() => {});
   } catch {
     // Transient RPC error — leave state intact and retry on next 10s poll
     await withSystemContext(async (client) => {
@@ -1398,4 +1402,366 @@ export async function getWithdrawalTreasuryHealth(): Promise<WithdrawalTreasuryH
   }
 
   return base;
+}
+
+export interface WithdrawalBnbReclaimResult {
+  withdrawalId: string;
+  relayAddress: string;
+  masterWallet: string;
+  status: "RECLAIMED" | "NO_RECLAIMABLE_BNB" | "SKIPPED_ACTIVE" | "FAILED";
+  bnbBalanceBefore: string;
+  amountReclaimedBnb?: string;
+  txHash?: string;
+  explorerTxUrl?: string;
+  error?: string;
+}
+
+/**
+ * Reclaims 100% of leftover native BNB (`balance - exact 21,000 gas fee`) from a unique
+ * withdrawal relay address (`m/44'/60'/0'/1/{index}`) back to `MASTER_SWEEP_WALLET_ADDRESS`.
+ * Refuses to drain any relay wallet that still holds USDT or has an unbroadcasted Hop-2.
+ */
+export async function reclaimBnbFromWithdrawalRelay(
+  withdrawalId: string,
+  adminUserId?: string
+): Promise<WithdrawalBnbReclaimResult> {
+  const targetMaster = getMasterSweepWalletAddress();
+  if (!targetMaster) {
+    return {
+      withdrawalId,
+      relayAddress: "",
+      masterWallet: "",
+      status: "FAILED",
+      bnbBalanceBefore: "0",
+      error: "MASTER_SWEEP_WALLET_ADDRESS is not configured.",
+    };
+  }
+
+  const row = await withSystemContext(async (client) => {
+    const schemaCheck = await client.query<{ has_payouts: boolean }>(
+      `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
+    );
+    if (!schemaCheck.rows[0]?.has_payouts) return null;
+
+    const res = await client.query<{
+      id: string;
+      withdrawal_id: string;
+      relay_address_index: string;
+      relay_address: string;
+      status: Bep20WithdrawalPayoutStatus;
+      user_tx_hash: string | null;
+      withdrawal_status: string;
+    }>(
+      `SELECT p.id, p.withdrawal_id, p.relay_address_index::text, p.relay_address,
+              p.status, p.user_tx_hash, w.status AS withdrawal_status
+       FROM public.bep20_withdrawal_payouts p
+       JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
+       WHERE p.withdrawal_id = $1`,
+      [withdrawalId]
+    );
+    return res.rows[0] ?? null;
+  });
+
+  if (!row) {
+    return {
+      withdrawalId,
+      relayAddress: "",
+      masterWallet: targetMaster,
+      status: "FAILED",
+      bnbBalanceBefore: "0",
+      error: "Withdrawal relay payout record not found.",
+    };
+  }
+
+  // Safety guard: never drain gas while Hop-1 -> Hop-2 is still in progress
+  const isBusyRelay =
+    !row.user_tx_hash &&
+    (row.status === "MASTER_SENT" || row.status === "RELAY_GAS_FUNDED") &&
+    row.withdrawal_status !== "Rejected";
+  if (isBusyRelay) {
+    return {
+      withdrawalId: row.withdrawal_id,
+      relayAddress: row.relay_address,
+      masterWallet: targetMaster,
+      status: "SKIPPED_ACTIVE",
+      bnbBalanceBefore: "0",
+      error: "Relay wallet still has an active unbroadcasted USDT payout — skipping gas reclaim.",
+    };
+  }
+
+  try {
+    const outcome = await withBscProvider(
+      async (provider) => {
+        const relaySigner = deriveBep20WithdrawalRelaySigner(
+          Number(row.relay_address_index),
+          provider
+        );
+        if (relaySigner.address.toLowerCase() !== row.relay_address.toLowerCase()) {
+          throw new Error(
+            `Derived relay address mismatch for index ${row.relay_address_index}.`
+          );
+        }
+
+        // Double-check on-chain: do NOT drain gas if relay wallet still holds USDT that needs sweeping
+        const usdt = new ethers.Contract(getUsdtContractAddress(), ERC20_USDT_ABI, provider);
+        const [usdtWei, balanceWei, feeData]: [bigint, bigint, ethers.FeeData] = await Promise.all([
+          usdt.getFunction("balanceOf")(relaySigner.address),
+          provider.getBalance(relaySigner.address),
+          provider.getFeeData(),
+        ]);
+
+        const balanceBnb = ethers.formatEther(balanceWei);
+        if (usdtWei > BigInt(0)) {
+          return {
+            status: "SKIPPED_ACTIVE" as const,
+            bnbBalanceBefore: balanceBnb,
+            error: `Relay wallet still holds ${ethers.formatUnits(usdtWei, BSC_USDT_DECIMALS)} USDT — keeping BNB gas until USDT is cleared.`,
+          };
+        }
+
+        const rawGasPrice = feeData.gasPrice ?? ethers.parseUnits("1", "gwei");
+        const minBscGasPrice = ethers.parseUnits("0.1", "gwei");
+        const baseGasPrice = rawGasPrice > minBscGasPrice ? rawGasPrice : minBscGasPrice;
+        const gasPrice = (baseGasPrice * BigInt(115)) / BigInt(100);
+        const gasLimit = BigInt(21_000);
+        const gasFeeWei = gasLimit * gasPrice;
+
+        if (balanceWei <= gasFeeWei) {
+          return {
+            status: "NO_RECLAIMABLE_BNB" as const,
+            bnbBalanceBefore: balanceBnb,
+            error: `Relay holds ${balanceBnb} BNB, which is not enough to cover the ~${ethers.formatEther(gasFeeWei)} BNB transfer gas fee.`,
+          };
+        }
+
+        const sendValueWei = balanceWei - gasFeeWei;
+        const tx = await relaySigner.sendTransaction({
+          to: targetMaster,
+          value: sendValueWei,
+          gasLimit,
+          gasPrice,
+        });
+
+        const receipt = await tx.wait(1);
+        if (!receipt || receipt.status !== 1) {
+          throw new Error(`Withdrawal relay BNB reclaim transaction reverted (${tx.hash}).`);
+        }
+
+        return {
+          status: "RECLAIMED" as const,
+          bnbBalanceBefore: balanceBnb,
+          amountReclaimedBnb: ethers.formatEther(sendValueWei),
+          txHash: tx.hash,
+          explorerTxUrl: getBscScanTxUrl(tx.hash),
+        };
+      },
+      { timeoutMs: 45_000 }
+    );
+
+    if (outcome.status === "RECLAIMED") {
+      await withSystemContext(async (client) => {
+        await client.query(
+          `UPDATE public.bep20_withdrawal_payouts
+           SET bnb_reclaim_tx_hash = $2,
+               bnb_reclaimed_amount = COALESCE(bnb_reclaimed_amount, 0) + $3::numeric,
+               bnb_reclaimed_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $1`,
+          [row.id, outcome.txHash, outcome.amountReclaimedBnb]
+        );
+
+        await recordAuditLog(client, {
+          actorUserId: adminUserId ?? null,
+          actorRole: adminUserId ? "super_admin" : "system",
+          eventType: "bep20_withdrawal.bnb_reclaimed_to_master",
+          resourceType: "crypto_withdrawal",
+          resourceId: row.withdrawal_id,
+          details: {
+            relayAddress: row.relay_address,
+            masterWallet: targetMaster,
+            bnbBalanceBefore: outcome.bnbBalanceBefore,
+            amountReclaimedBnb: outcome.amountReclaimedBnb,
+            txHash: outcome.txHash,
+          },
+        });
+      });
+    }
+
+    return {
+      withdrawalId: row.withdrawal_id,
+      relayAddress: row.relay_address,
+      masterWallet: targetMaster,
+      ...outcome,
+    };
+  } catch (err) {
+    return {
+      withdrawalId: row.withdrawal_id,
+      relayAddress: row.relay_address,
+      masterWallet: targetMaster,
+      status: "FAILED",
+      bnbBalanceBefore: "0",
+      error: redactError(err),
+    };
+  }
+}
+
+export interface WithdrawalRelaysBnbSummary {
+  totalBnbBalance: string;
+  addressesWithBnbCount: number;
+  reclaimableAddressesCount: number;
+  totalScannedAddresses: number;
+  estimatedGasFeeBnb: string;
+  balancesByWithdrawal: Record<string, string>;
+}
+
+/**
+ * Fetches live on-chain native BNB balances across all unique BIP-44 withdrawal relay addresses.
+ */
+export async function getWithdrawalRelaysBnbSummary(
+  limit = 200
+): Promise<WithdrawalRelaysBnbSummary> {
+  const rows = await withSystemContext(async (client) => {
+    const schemaCheck = await client.query<{ has_payouts: boolean }>(
+      `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
+    );
+    if (!schemaCheck.rows[0]?.has_payouts) return [];
+
+    const res = await client.query<{
+      withdrawal_id: string;
+      relay_address: string;
+      is_busy: boolean;
+    }>(
+      `SELECT
+        p.withdrawal_id,
+        p.relay_address,
+        (
+          p.user_tx_hash IS NULL
+          AND p.status IN ('MASTER_SENT', 'RELAY_GAS_FUNDED')
+          AND w.status <> 'Rejected'
+        ) AS is_busy
+       FROM public.bep20_withdrawal_payouts p
+       JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
+       ORDER BY p.created_at DESC
+       LIMIT $1`,
+      [limit]
+    );
+    return res.rows;
+  });
+
+  if (rows.length === 0) {
+    return {
+      totalBnbBalance: "0",
+      addressesWithBnbCount: 0,
+      reclaimableAddressesCount: 0,
+      totalScannedAddresses: 0,
+      estimatedGasFeeBnb: "0.0000024",
+      balancesByWithdrawal: {},
+    };
+  }
+
+  return withBscProvider(
+    async (provider) => {
+      const feeData = await provider.getFeeData();
+      const rawGasPrice = feeData.gasPrice ?? ethers.parseUnits("1", "gwei");
+      const minBscGasPrice = ethers.parseUnits("0.1", "gwei");
+      const baseGasPrice = rawGasPrice > minBscGasPrice ? rawGasPrice : minBscGasPrice;
+      const gasPrice = (baseGasPrice * BigInt(115)) / BigInt(100);
+      const gasFeeWei = BigInt(21_000) * gasPrice;
+
+      let totalWei = BigInt(0);
+      let addressesWithBnbCount = 0;
+      let reclaimableAddressesCount = 0;
+      const balancesByWithdrawal: Record<string, string> = {};
+
+      const batchSize = 15;
+      for (let i = 0; i < rows.length; i += batchSize) {
+        const chunk = rows.slice(i, i + batchSize);
+        const results = await Promise.all(
+          chunk.map(async (r) => {
+            try {
+              const bal = await provider.getBalance(r.relay_address);
+              return { r, bal };
+            } catch {
+              return { r, bal: BigInt(0) };
+            }
+          })
+        );
+        for (const { r, bal } of results) {
+          balancesByWithdrawal[r.withdrawal_id] = ethers.formatEther(bal);
+          if (bal > BigInt(0)) {
+            totalWei += bal;
+            addressesWithBnbCount += 1;
+            if (bal > gasFeeWei && !r.is_busy) {
+              reclaimableAddressesCount += 1;
+            }
+          }
+        }
+      }
+
+      return {
+        totalBnbBalance: ethers.formatEther(totalWei),
+        addressesWithBnbCount,
+        reclaimableAddressesCount,
+        totalScannedAddresses: rows.length,
+        estimatedGasFeeBnb: ethers.formatEther(gasFeeWei),
+        balancesByWithdrawal,
+      };
+    },
+    { timeoutMs: 25_000 }
+  );
+}
+
+export interface BulkWithdrawalBnbReclaimSummary {
+  scannedAddresses: number;
+  fundedAddresses: number;
+  reclaimedCount: number;
+  totalReclaimedBnb: string;
+  skippedCount: number;
+  errors: string[];
+  results: WithdrawalBnbReclaimResult[];
+}
+
+/**
+ * Automatically sweeps leftover native BNB from ALL idle/completed unique withdrawal relay
+ * wallets (`m/44'/60'/0'/1/{index}`) back to `MASTER_SWEEP_WALLET_ADDRESS`.
+ */
+export async function reclaimAllWithdrawalRelaysBnbToMaster(
+  adminUserId?: string,
+  limit = 200
+): Promise<BulkWithdrawalBnbReclaimSummary> {
+  const summary: BulkWithdrawalBnbReclaimSummary = {
+    scannedAddresses: 0,
+    fundedAddresses: 0,
+    reclaimedCount: 0,
+    totalReclaimedBnb: "0",
+    skippedCount: 0,
+    errors: [],
+    results: [],
+  };
+
+  const bnbScan = await getWithdrawalRelaysBnbSummary(limit);
+  summary.scannedAddresses = bnbScan.totalScannedAddresses;
+  summary.fundedAddresses = bnbScan.addressesWithBnbCount;
+
+  const minGasWei = ethers.parseEther(bnbScan.estimatedGasFeeBnb || "0.0000025");
+  let totalReclaimedWei = BigInt(0);
+
+  for (const [withdrawalId, bnbStr] of Object.entries(bnbScan.balancesByWithdrawal)) {
+    const balWei = ethers.parseEther(bnbStr || "0");
+    if (balWei <= minGasWei) continue;
+
+    const res = await reclaimBnbFromWithdrawalRelay(withdrawalId, adminUserId);
+    summary.results.push(res);
+    if (res.status === "RECLAIMED" && res.amountReclaimedBnb) {
+      summary.reclaimedCount += 1;
+      totalReclaimedWei += ethers.parseEther(res.amountReclaimedBnb);
+    } else if (res.status === "FAILED" && res.error) {
+      summary.errors.push(`${res.relayAddress || withdrawalId}: ${res.error}`);
+    } else {
+      summary.skippedCount += 1;
+    }
+  }
+
+  summary.totalReclaimedBnb = ethers.formatEther(totalReclaimedWei);
+  return summary;
 }
