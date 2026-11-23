@@ -21,7 +21,7 @@ export const maxDuration = 60;
 
 export async function GET() {
   try {
-    await requirePermission("withdrawals.read");
+    const session = await requirePermission("withdrawals.read");
     await ensureWithdrawalMigration0015();
 
     const [treasury, dbData] = await Promise.all([
@@ -164,6 +164,7 @@ export async function GET() {
     return NextResponse.json({
       ...dbData,
       treasury,
+      isSuperAdmin: session.roles.includes("super_admin"),
     });
   } catch (err) {
     return handleApiError(err);
@@ -171,6 +172,11 @@ export async function GET() {
 }
 
 const wdActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("confirm_and_transfer"),
+    withdrawalId: z.string().uuid(),
+    reason: z.string().trim().min(3).optional(),
+  }),
   z.object({
     action: z.literal("approve"),
     withdrawalId: z.string().uuid(),
@@ -205,10 +211,90 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked;
 
   try {
-    const session = await requirePermission("withdrawals.approve");
+    const session = await requirePermission("withdrawals.read");
     await ensureWithdrawalMigration0015();
     const body = await req.json();
     const parsed = wdActionSchema.parse(body);
+
+    if (parsed.action === "check_bscscan") {
+      const payout = await checkBep20WithdrawalOnChain(parsed.withdrawalId);
+      return NextResponse.json({
+        withdrawalId: parsed.withdrawalId,
+        status: payout?.withdrawalStatus ?? "Pending",
+        payout,
+      });
+    }
+
+    // HARD RBAC GATE: Only Super Admin may confirm, approve, reject, or transfer withdrawal funds
+    if (!session.roles.includes("super_admin")) {
+      throw new AppError(
+        "Only Super Admin can confirm, reject, or transfer withdrawal funds.",
+        403,
+        "SUPER_ADMIN_REQUIRED"
+      );
+    }
+
+    if (parsed.action === "confirm_and_transfer") {
+      const currentWd = await withSystemContext(async (client) => {
+        const wdRes = await client.query<{
+          id: string;
+          user_id: string;
+          destination_address: string;
+          net_amount: string;
+          status: string;
+        }>(
+          `SELECT id, user_id, destination_address, net_amount::text, status
+           FROM public.crypto_withdrawals WHERE id = $1`,
+          [parsed.withdrawalId]
+        );
+        return wdRes.rows[0] ?? null;
+      });
+      if (!currentWd) {
+        throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
+      }
+      if (currentWd.status === "Completed" || currentWd.status === "Rejected") {
+        throw new AppError(
+          `Cannot confirm withdrawal in status ${currentWd.status}.`,
+          400,
+          "INVALID_STATE"
+        );
+      }
+
+      // Step 1: Record explicit Super Admin confirmation & approval
+      if (currentWd.status === "Pending" || currentWd.status === "Under Review") {
+        await adminReviewWithdrawal({
+          withdrawalId: parsed.withdrawalId,
+          adminUserId: session.userId,
+          decision: "approve",
+          reason: parsed.reason || "Confirmed by Super Admin for 2-hop BEP-20 transfer",
+        });
+      }
+
+      // Step 2: Ensure unique relay payout record exists
+      await withSystemContext(async (client) => {
+        const existing = await client.query<{ id: string }>(
+          `SELECT id FROM public.bep20_withdrawal_payouts WHERE withdrawal_id = $1`,
+          [parsed.withdrawalId]
+        );
+        if (!existing.rowCount) {
+          await createBep20WithdrawalPayoutRecord(client, {
+            withdrawalId: currentWd.id,
+            userId: currentWd.user_id,
+            destinationAddress: currentWd.destination_address,
+            amountUsdt: currentWd.net_amount,
+            initialWithdrawalStatus: "Approved",
+          });
+        }
+      });
+
+      // Step 3: Execute 2-Hop BEP-20 Transfer (Master Wallet -> Unique Relay -> User Beneficiary)
+      const payout = await executeTwoHopBep20Withdrawal(parsed.withdrawalId);
+      return NextResponse.json({
+        withdrawalId: parsed.withdrawalId,
+        status: payout?.withdrawalStatus ?? "Processing",
+        payout,
+      });
+    }
 
     if (parsed.action === "approve" || parsed.action === "reject") {
       const res = await adminReviewWithdrawal({
@@ -221,48 +307,52 @@ export async function POST(req: NextRequest) {
     }
 
     if (parsed.action === "execute_auto_payout") {
-      // Ensure a 2-hop payout record exists (for older approved withdrawals too)
       await withSystemContext(async (client) => {
+        const wdRes = await client.query<{
+          id: string;
+          user_id: string;
+          destination_address: string;
+          net_amount: string;
+          status: string;
+          reviewed_by: string | null;
+        }>(
+          `SELECT id, user_id, destination_address, net_amount::text, status, reviewed_by
+           FROM public.crypto_withdrawals WHERE id = $1`,
+          [parsed.withdrawalId]
+        );
+        const wd = wdRes.rows[0];
+        if (!wd) throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
+        if (wd.status === "Pending" || wd.status === "Under Review" || !wd.reviewed_by) {
+          throw new AppError(
+            "Super Admin must confirm this withdrawal before executing transfer.",
+            400,
+            "SUPER_ADMIN_CONFIRMATION_REQUIRED"
+          );
+        }
+        if (wd.status === "Completed" || wd.status === "Rejected") {
+          throw new AppError(
+            `Cannot auto-payout withdrawal in status ${wd.status}.`,
+            400,
+            "INVALID_STATE"
+          );
+        }
+
         const existing = await client.query<{ id: string }>(
           `SELECT id FROM public.bep20_withdrawal_payouts WHERE withdrawal_id = $1`,
           [parsed.withdrawalId]
         );
         if (!existing.rowCount) {
-          const wdRes = await client.query<{
-            id: string;
-            user_id: string;
-            destination_address: string;
-            net_amount: string;
-            status: string;
-          }>(
-            `SELECT id, user_id, destination_address, net_amount::text, status
-             FROM public.crypto_withdrawals WHERE id = $1`,
-            [parsed.withdrawalId]
-          );
-          const wd = wdRes.rows[0];
-          if (!wd) throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
-          if (wd.status === "Completed" || wd.status === "Rejected") {
-            throw new AppError(`Cannot auto-payout withdrawal in status ${wd.status}.`, 400, "INVALID_STATE");
-          }
           await createBep20WithdrawalPayoutRecord(client, {
             withdrawalId: wd.id,
             userId: wd.user_id,
             destinationAddress: wd.destination_address,
             amountUsdt: wd.net_amount,
+            initialWithdrawalStatus: wd.status,
           });
         }
       });
 
       const payout = await executeTwoHopBep20Withdrawal(parsed.withdrawalId);
-      return NextResponse.json({
-        withdrawalId: parsed.withdrawalId,
-        status: payout?.withdrawalStatus ?? "Processing",
-        payout,
-      });
-    }
-
-    if (parsed.action === "check_bscscan") {
-      const payout = await checkBep20WithdrawalOnChain(parsed.withdrawalId);
       return NextResponse.json({
         withdrawalId: parsed.withdrawalId,
         status: payout?.withdrawalStatus ?? "Processing",

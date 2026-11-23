@@ -26,7 +26,6 @@ import { WITHDRAWAL_FEE_PERCENT, isAllowedWithdrawalAmount } from "@/lib/withdra
 import { verifyAndConsumeWithdrawalOtp } from "@/lib/withdrawals/otp";
 import {
   createBep20WithdrawalPayoutRecord,
-  executeTwoHopBep20Withdrawal,
   type Bep20WithdrawalPayoutView,
 } from "@/lib/bep20-gateway/withdrawal-payout";
 import { verifyBep20UsdtBeneficiaryAddress } from "@/lib/bep20-gateway/address-verifier";
@@ -414,12 +413,13 @@ export async function adminReviewWithdrawal(input: {
     );
     const wd = res.rows[0];
     if (!wd) throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
-    const canRejectUnbroadcastedProcessing =
-      input.decision === "reject" && wd.status === "Processing";
+    const canRejectUnbroadcasted =
+      input.decision === "reject" &&
+      (wd.status === "Approved" || wd.status === "Processing");
     if (
       wd.status !== "Pending" &&
       wd.status !== "Under Review" &&
-      !canRejectUnbroadcastedProcessing
+      !canRejectUnbroadcasted
     ) {
       throw new AppError(
         `Cannot review withdrawal in status ${wd.status}.`,
@@ -427,7 +427,7 @@ export async function adminReviewWithdrawal(input: {
         "INVALID_STATE"
       );
     }
-    if (canRejectUnbroadcastedProcessing) {
+    if (canRejectUnbroadcasted) {
       // Safety guard: NEVER refund if an on-chain Hop-2 payout was already broadcast to user!
       const txCheck = await client.query<{ tx_hash: string | null }>(
         `SELECT tx_hash FROM public.crypto_withdrawals WHERE id = $1`,
@@ -489,6 +489,21 @@ export async function adminReviewWithdrawal(input: {
          RETURNING id`,
         [wd.id]
       );
+
+      // Mark any unbroadcasted 2-hop payout record as failed/cancelled on rejection
+      const payoutTblCheck = await client.query<{ has_payouts: boolean }>(
+        `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
+      );
+      if (payoutTblCheck.rows[0]?.has_payouts) {
+        await client.query(
+          `UPDATE public.bep20_withdrawal_payouts
+           SET status = 'FAILED',
+               error_log = $2,
+               updated_at = NOW()
+           WHERE withdrawal_id = $1 AND user_tx_hash IS NULL`,
+          [wd.id, `Rejected: ${input.reason}`]
+        );
+      }
       await recordPaymentAuditLog(client, {
         withdrawalRequestId: rejReq.rows[0]?.id ?? null,
         actorUserId: input.adminUserId,
@@ -554,8 +569,8 @@ export async function adminReviewWithdrawal(input: {
       templateCode: "withdrawal_reviewed",
       category: "withdrawal",
       variables: { amount: amount.toFixed(2), status: "Approved" },
-      fallbackTitle: "Withdrawal Approved",
-      fallbackMessage: `Your withdrawal of ${amount.toString()} USDT has been approved and queued for payout settlement.`,
+      fallbackTitle: "Withdrawal Transfer Dispatched",
+      fallbackMessage: `Your withdrawal of ${amount.toFixed(2)} USDT has been confirmed and is now being transferred to your USDT (BEP-20) wallet.`,
     });
 
     await recordAdminAction(client, {
@@ -764,8 +779,9 @@ export async function settleApprovedWithdrawal(input: {
 }
 
 /**
- * Automated BEP-20 Withdrawal with Email OTP verification + BscScan Verified Beneficiary +
- * 2-Hop Payout (`Master Wallet -> Unique BIP-44 Relay Wallet -> User Beneficiary Wallet`).
+ * BEP-20 Withdrawal with Email OTP verification + BscScan Verified Beneficiary.
+ * Locks funds atomically and prepares the unique BIP-44 Relay Wallet, holding on-chain
+ * transfer strictly until Super Admin explicitly confirms & dispatches it.
  */
 export async function submitVerifiedOtpBep20Withdrawal(
   input: {
@@ -784,6 +800,7 @@ export async function submitVerifiedOtpBep20Withdrawal(
 ): Promise<{
   withdrawalId: string;
   status: string;
+  estimatedCreditWindow: string;
   amount: string;
   feeAmount: string;
   netAmount: string;
@@ -950,8 +967,8 @@ export async function submitVerifiedOtpBep20Withdrawal(
       `INSERT INTO public.crypto_withdrawals (
         user_id, currency, network, amount, fee_amount, net_amount,
         destination_address, allowlisted_address_id, mfa_verified_at,
-        sanctions_check_status, risk_score, status, source_wallet, processed_at
-      ) VALUES ($1, 'USDT', 'BEP20', $2, $3, $4, $5, $6, NOW(), 'clear', 10, 'Processing', $7, NOW())
+        sanctions_check_status, risk_score, status, source_wallet
+      ) VALUES ($1, 'USDT', 'BEP20', $2, $3, $4, $5, $6, NOW(), 'clear', 10, 'Pending', $7)
       RETURNING id`,
       [
         input.userId,
@@ -970,7 +987,7 @@ export async function submitVerifiedOtpBep20Withdrawal(
       userId: input.userId,
       transactionType: "withdrawal_hold",
       amount,
-      description: `Email-OTP verified ${input.sourceWallet.toUpperCase()} withdrawal reserved for BEP-20 2-hop payout (${withdrawalId})`,
+      description: `Email-OTP verified ${input.sourceWallet.toUpperCase()} withdrawal reserved awaiting Super Admin confirmation (${withdrawalId})`,
       createdBy: input.userId,
       legs: [
         { accountId: sourceAcc, userId: input.userId, entryType: "DEBIT", amount },
@@ -987,7 +1004,7 @@ export async function submitVerifiedOtpBep20Withdrawal(
       `INSERT INTO public.crypto_withdrawal_requests (
         withdrawal_id, user_id, network_code, token_symbol, amount, fee_amount, net_amount,
         destination_address, sanctions_status, risk_score, status, signing_status
-      ) VALUES ($1, $2, 'BEP20', 'USDT', $3, $4, $5, $6, 'clear', 10, 'Processing', 'ready_for_signer')
+      ) VALUES ($1, $2, 'BEP20', 'USDT', $3, $4, $5, $6, 'clear', 10, 'Pending', 'pending_approval')
       RETURNING id`,
       [
         withdrawalId,
@@ -999,20 +1016,21 @@ export async function submitVerifiedOtpBep20Withdrawal(
       ]
     );
 
-    // 6. Derive brand-new Unique BIP-44 Relay Wallet (m/44'/60'/0'/1/{index}) and queue 2-hop payout
+    // 6. Derive brand-new Unique BIP-44 Relay Wallet (m/44'/60'/0'/1/{index}); DO NOT broadcast until Super Admin confirms
     const payout = await createBep20WithdrawalPayoutRecord(client, {
       withdrawalId,
       userId: input.userId,
       destinationAddress: destAddr,
       amountUsdt: netAmount.toString(),
+      initialWithdrawalStatus: "Pending",
     });
 
     await recordPaymentAuditLog(client, {
       withdrawalRequestId: wdReqIns.rows[0]!.id,
       actorUserId: input.userId,
       actorType: "user",
-      eventType: "withdrawal.otp_verified_queued_two_hop",
-      newStatus: "Processing",
+      eventType: "withdrawal.otp_verified_awaiting_super_admin",
+      newStatus: "Pending",
       amount: toDbNumeric(amount, 18),
       details: {
         destinationAddress: destAddr,
@@ -1026,8 +1044,8 @@ export async function submitVerifiedOtpBep20Withdrawal(
       templateCode: "withdrawal_submitted",
       category: "withdrawal",
       variables: { amount: amount.toFixed(2), network: "BEP20" },
-      fallbackTitle: "Automated BEP-20 Withdrawal Initiated",
-      fallbackMessage: `Your ${amount.toFixed(2)} USDT withdrawal to ${destAddr} is now dispatching via unique relay wallet ${payout.relayAddress}.`,
+      fallbackTitle: "Withdrawal Request Confirmed",
+      fallbackMessage: `Your withdrawal request of ${amount.toFixed(2)} USDT (BEP-20) to ${destAddr} has been confirmed. Funds will be credited to your wallet within 10–15 minutes.`,
     });
 
     await recordAuditLog(client, {
@@ -1041,12 +1059,14 @@ export async function submitVerifiedOtpBep20Withdrawal(
         amount: amount.toString(),
         destinationAddress: destAddr,
         relayAddress: payout.relayAddress,
+        status: "Pending",
       },
     });
 
     return {
       withdrawalId,
-      status: "Processing",
+      status: "Pending",
+      estimatedCreditWindow: "10–15 minutes",
       amount: amount.toString(),
       feeAmount: fee.toString(),
       netAmount: netAmount.toString(),
@@ -1056,17 +1076,6 @@ export async function submitVerifiedOtpBep20Withdrawal(
     };
   });
 
-  // Immediately run the 2-Hop On-Chain Dispatch (Master -> Unique Relay -> User Wallet)
-  if (!opts?.skipOnChainBroadcast) {
-    const updatedPayout = await executeTwoHopBep20Withdrawal(created.withdrawalId);
-    if (updatedPayout) {
-      return {
-        ...created,
-        status: updatedPayout.withdrawalStatus,
-        payout: updatedPayout,
-      };
-    }
-  }
-
+  // Security Policy: NEVER transfer on-chain automatically here — funds move ONLY after Super Admin confirms.
   return created;
 }

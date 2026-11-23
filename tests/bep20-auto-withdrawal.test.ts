@@ -20,8 +20,13 @@ import {
   requestWithdrawalEmailOtp,
   saveVerifiedBeneficiaryAddress,
 } from "@/lib/withdrawals/otp";
-import { submitVerifiedOtpBep20Withdrawal } from "@/lib/withdrawals/service";
 import {
+  adminReviewWithdrawal,
+  submitVerifiedOtpBep20Withdrawal,
+} from "@/lib/withdrawals/service";
+import {
+  checkBep20WithdrawalOnChain,
+  executeTwoHopBep20Withdrawal,
   finalizeConfirmedBep20Withdrawal,
   getWithdrawalPayoutView,
 } from "@/lib/bep20-gateway/withdrawal-payout";
@@ -223,7 +228,8 @@ describe("Automated BEP-20 2-Hop Withdrawal, BscScan Beneficiary Verification & 
       )
     ).rejects.toThrow(/details changed/i);
 
-    // 5. Submit with valid OTP -> locks 50 USDT & derives unique BIP-44 relay address
+    // 5. Submit with valid OTP -> locks 50 USDT, derives unique BIP-44 relay address,
+    //    and stays Pending (10-15 min credit window) until Super Admin confirms!
     const wd = await submitVerifiedOtpBep20Withdrawal(
       {
         userId: user.userId,
@@ -233,12 +239,28 @@ describe("Automated BEP-20 2-Hop Withdrawal, BscScan Beneficiary Verification & 
         otpId: otpReq.otpId,
         otpCode: otpReq.devOtpCode!,
       },
-      { skipBscScanCheck: true, skipOnChainBroadcast: true }
+      { skipBscScanCheck: true }
     );
-    expect(wd.status).toBe("Processing");
+    expect(wd.status).toBe("Pending");
+    expect(wd.estimatedCreditWindow).toBe("10–15 minutes");
     expect(wd.payout).toBeTruthy();
     expect(wd.payout!.relayDerivationPath).toMatch(/^m\/44'\/60'\/0'\/1\/\d+$/);
     expect(wd.payout!.status).toBe("PENDING");
+    expect(wd.payout!.withdrawalStatus).toBe("Pending");
+    expect(wd.payout!.masterTxHash).toBeNull();
+    expect(wd.payout!.userTxHash).toBeNull();
+
+    // 5b. Hard Security Gate: neither 10s BscScan polling nor direct executeTwoHop
+    //     may move funds on-chain before Super Admin approves!
+    const pollBeforeApproval = await checkBep20WithdrawalOnChain(wd.withdrawalId);
+    expect(pollBeforeApproval?.status).toBe("PENDING");
+    expect(pollBeforeApproval?.withdrawalStatus).toBe("Pending");
+    expect(pollBeforeApproval?.userTxHash).toBeNull();
+
+    const execBeforeApproval = await executeTwoHopBep20Withdrawal(wd.withdrawalId);
+    expect(execBeforeApproval?.status).toBe("PENDING");
+    expect(execBeforeApproval?.withdrawalStatus).toBe("Pending");
+    expect(execBeforeApproval?.userTxHash).toBeNull();
 
     // 6. Reject OTP replay
     await expect(
@@ -251,11 +273,20 @@ describe("Automated BEP-20 2-Hop Withdrawal, BscScan Beneficiary Verification & 
           otpId: otpReq.otpId,
           otpCode: otpReq.devOtpCode!,
         },
-        { skipBscScanCheck: true, skipOnChainBroadcast: true }
+        { skipBscScanCheck: true }
       )
     ).rejects.toThrow(/already been used/i);
 
-    // 7. Finalize once Hop-2 confirms on BscScan -> atomically settles ledger & decrements restricted balance
+    // 7. Super Admin confirms & approves withdrawal -> unlocks transfer stage
+    const approved = await adminReviewWithdrawal({
+      withdrawalId: wd.withdrawalId,
+      adminUserId: user.userId,
+      decision: "approve",
+      reason: "Confirmed by Super Admin for 2-hop BEP-20 transfer",
+    });
+    expect(approved.status).toBe("Approved");
+
+    // 8. Finalize once Hop-2 confirms on BscScan -> atomically settles ledger & decrements restricted balance
     const mockTxHash = "0x" + crypto.randomBytes(32).toString("hex");
     await finalizeConfirmedBep20Withdrawal({
       withdrawalId: wd.withdrawalId,
@@ -279,5 +310,47 @@ describe("Automated BEP-20 2-Hop Withdrawal, BscScan Beneficiary Verification & 
     });
     expect(Number(walletAfter.roi_balance)).toBe(150);
     expect(Number(walletAfter.restricted_balance)).toBe(0);
+
+    // 9. Verify Super Admin Reject & Refund returns full funds to user's ROI wallet
+    const otpReq2 = await requestWithdrawalEmailOtp(
+      {
+        userId: user.userId,
+        sourceWallet: "roi",
+        amount: "20",
+        destinationAddress: beneficiaryAddr,
+        beneficiaryLabel: "My Binance BEP-20",
+      },
+      { preVerified: mockVerified }
+    );
+    const wd2 = await submitVerifiedOtpBep20Withdrawal(
+      {
+        userId: user.userId,
+        sourceWallet: "roi",
+        amount: "20",
+        destinationAddress: beneficiaryAddr,
+        otpId: otpReq2.otpId,
+        otpCode: otpReq2.devOtpCode!,
+      },
+      { skipBscScanCheck: true }
+    );
+    expect(wd2.status).toBe("Pending");
+
+    const rejected = await adminReviewWithdrawal({
+      withdrawalId: wd2.withdrawalId,
+      adminUserId: user.userId,
+      decision: "reject",
+      reason: "Super Admin declined test request",
+    });
+    expect(rejected.status).toBe("Rejected");
+
+    const walletRefunded = await withSystemContext(async (client) => {
+      const r = await client.query<{ roi_balance: string; restricted_balance: string }>(
+        `SELECT roi_balance::text, restricted_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+        [user.userId]
+      );
+      return r.rows[0]!;
+    });
+    expect(Number(walletRefunded.roi_balance)).toBe(150);
+    expect(Number(walletRefunded.restricted_balance)).toBe(0);
   });
 });

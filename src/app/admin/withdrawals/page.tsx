@@ -85,6 +85,7 @@ interface TreasuryHealth {
 export default function AdminWithdrawalsPage() {
   const [rows, setRows] = useState<AdminWithdrawalRow[]>([]);
   const [treasury, setTreasury] = useState<TreasuryHealth | null>(null);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [migrationPending, setMigrationPending] = useState(false);
   const [settleHash, setSettleHash] = useState<Record<string, string>>({});
   const [reasonMap, setReasonMap] = useState<Record<string, string>>({});
@@ -96,11 +97,12 @@ export default function AdminWithdrawalsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/withdrawals");
+      const res = await fetch("/api/admin/withdrawals", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setRows(data.withdrawals ?? []);
         setTreasury(data.treasury ?? null);
+        setIsSuperAdmin(Boolean(data.isSuperAdmin));
         setMigrationPending(Boolean(data.migrationPending));
       }
     } finally {
@@ -110,11 +112,12 @@ export default function AdminWithdrawalsPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/withdrawals").then(async (res) => {
+    fetch("/api/admin/withdrawals", { cache: "no-store" }).then(async (res) => {
       if (active && res.ok) {
         const data = await res.json();
         setRows(data.withdrawals ?? []);
         setTreasury(data.treasury ?? null);
+        setIsSuperAdmin(Boolean(data.isSuperAdmin));
         setMigrationPending(Boolean(data.migrationPending));
       }
     });
@@ -122,6 +125,10 @@ export default function AdminWithdrawalsPage() {
       active = false;
     };
   }, []);
+
+  const pendingConfirmationCount = rows.filter(
+    (r) => r.status === "Pending" || r.status === "Under Review"
+  ).length;
 
   async function act(payload: Record<string, unknown>, rowId?: string) {
     setError(null);
@@ -296,6 +303,20 @@ export default function AdminWithdrawalsPage() {
         </Alert>
       )}
 
+      {pendingConfirmationCount > 0 && (
+        <Alert variant="warning">
+          <AlertTitle className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4" /> {pendingConfirmationCount} Withdrawal Request
+            {pendingConfirmationCount === 1 ? "" : "s"} Awaiting Super Admin Confirmation
+          </AlertTitle>
+          <AlertDescription>
+            Funds are held securely in the ledger and are NEVER transferred on-chain automatically.
+            Click <strong>Confirm &amp; Transfer USDT</strong> on a pending request to execute the
+            2-hop payout (Master Wallet → Unique Relay → Beneficiary).
+          </AlertDescription>
+        </Alert>
+      )}
+
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
@@ -434,134 +455,166 @@ export default function AdminWithdrawalsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1.5">
-                        {/* 1-Click Automated 2-Hop Execute / Retry & BscScan Poll */}
-                        {w.status !== "Completed" && w.status !== "Rejected" && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {!w.tx_hash && (
-                              <Button
-                                size="sm"
-                                className="h-7 text-[11px]"
-                                disabled={isBusy}
-                                onClick={() =>
-                                  void act(
-                                    { action: "execute_auto_payout", withdrawalId: w.id },
-                                    w.id
-                                  )
+                        {/* Pending / Under Review: Strictly Super Admin Confirmation Required */}
+                        {(w.status === "Pending" || w.status === "Under Review") && (
+                          isSuperAdmin ? (
+                            <div className="space-y-1.5">
+                              <Input
+                                className="h-7 w-48 text-xs"
+                                placeholder="Optional review / reject note"
+                                value={reasonMap[w.id] ?? ""}
+                                onChange={(e) =>
+                                  setReasonMap((prev) => ({ ...prev, [w.id]: e.target.value }))
                                 }
-                              >
-                                {isBusy ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Send className="h-3 w-3" />
-                                )}
-                                {w.payout?.status === "FAILED"
-                                  ? "Retry 2-Hop Payout"
-                                  : "Execute 2-Hop Payout"}
-                              </Button>
-                            )}
-                            {w.payout && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 text-[11px]"
-                                disabled={isBusy}
-                                onClick={() =>
-                                  void act({ action: "check_bscscan", withdrawalId: w.id }, w.id)
-                                }
-                              >
-                                <RefreshCw className="h-3 w-3" /> Check BscScan
-                              </Button>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Compliance Reject & Refund (only if not broadcasted on-chain!) */}
-                        {(w.status === "Pending" ||
-                          w.status === "Under Review" ||
-                          (w.status === "Processing" && !w.tx_hash)) && (
-                          <div className="space-y-1">
-                            <Input
-                              className="h-7 w-44 text-xs"
-                              placeholder="Review note / reason"
-                              value={reasonMap[w.id] ?? ""}
-                              onChange={(e) =>
-                                setReasonMap((prev) => ({ ...prev, [w.id]: e.target.value }))
-                              }
-                            />
-                            <div className="flex gap-1.5">
-                              {(w.status === "Pending" || w.status === "Under Review") && (
+                              />
+                              <div className="flex flex-wrap gap-1.5">
                                 <Button
                                   size="sm"
-                                  variant="success"
                                   className="h-7 text-[11px]"
                                   disabled={isBusy}
                                   onClick={() =>
                                     void act(
                                       {
-                                        action: "approve",
+                                        action: "confirm_and_transfer",
                                         withdrawalId: w.id,
                                         reason:
-                                          reasonMap[w.id] || "Compliance and sanctions cleared",
+                                          reasonMap[w.id]?.trim() ||
+                                          "Confirmed by Super Admin for 2-hop BEP-20 transfer",
                                       },
                                       w.id
                                     )
                                   }
                                 >
-                                  Approve
+                                  {isBusy ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    <Send className="h-3 w-3" />
+                                  )}
+                                  Confirm &amp; Transfer USDT
                                 </Button>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                className="h-7 text-[11px]"
-                                disabled={isBusy}
-                                onClick={() =>
-                                  void act(
-                                    {
-                                      action: "reject",
-                                      withdrawalId: w.id,
-                                      reason:
-                                        reasonMap[w.id] || "Rejected & refunded to user wallet",
-                                    },
-                                    w.id
-                                  )
-                                }
-                              >
-                                Reject &amp; Refund
-                              </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  className="h-7 text-[11px]"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void act(
+                                      {
+                                        action: "reject",
+                                        withdrawalId: w.id,
+                                        reason:
+                                          reasonMap[w.id]?.trim() ||
+                                          "Rejected by Super Admin & refunded to user wallet",
+                                      },
+                                      w.id
+                                    )
+                                  }
+                                >
+                                  Reject &amp; Refund
+                                </Button>
+                              </div>
                             </div>
-                          </div>
+                          ) : (
+                            <Badge variant="warning" className="text-[10px]">
+                              Super Admin confirmation required
+                            </Badge>
+                          )
                         )}
 
-                        {w.status === "Approved" && (
-                          <div className="flex gap-1.5 pt-1">
-                            <Input
-                              className="h-7 w-36 text-xs"
-                              placeholder="Manual tx hash"
-                              value={settleHash[w.id] ?? ""}
-                              onChange={(e) =>
-                                setSettleHash((prev) => ({ ...prev, [w.id]: e.target.value }))
-                              }
-                            />
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-7 text-[11px]"
-                              disabled={isBusy}
-                              onClick={() =>
-                                void act(
-                                  {
-                                    action: "settle",
-                                    withdrawalId: w.id,
-                                    mode: "manual_verified_hash",
-                                    txHash: settleHash[w.id] ?? "",
-                                  },
-                                  w.id
-                                )
-                              }
-                            >
-                              Record Tx
-                            </Button>
+                        {/* Already Super Admin Confirmed (Approved / Processing): Retry 2-Hop or Poll BscScan */}
+                        {(w.status === "Approved" || w.status === "Processing") && (
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              {!w.tx_hash && isSuperAdmin && (
+                                <Button
+                                  size="sm"
+                                  className="h-7 text-[11px]"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void act(
+                                      { action: "execute_auto_payout", withdrawalId: w.id },
+                                      w.id
+                                    )
+                                  }
+                                >
+                                  {isBusy ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    <Send className="h-3 w-3" />
+                                  )}
+                                  {w.payout?.status === "FAILED"
+                                    ? "Retry 2-Hop Transfer"
+                                    : "Execute 2-Hop Transfer"}
+                                </Button>
+                              )}
+                              {w.payout && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-[11px]"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void act({ action: "check_bscscan", withdrawalId: w.id }, w.id)
+                                  }
+                                >
+                                  <RefreshCw className="h-3 w-3" /> Check BscScan
+                                </Button>
+                              )}
+                              {!w.tx_hash && isSuperAdmin && (
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  className="h-7 text-[11px]"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void act(
+                                      {
+                                        action: "reject",
+                                        withdrawalId: w.id,
+                                        reason:
+                                          reasonMap[w.id]?.trim() ||
+                                          "Cancelled before broadcast & refunded to user wallet",
+                                      },
+                                      w.id
+                                    )
+                                  }
+                                >
+                                  Cancel &amp; Refund
+                                </Button>
+                              )}
+                            </div>
+
+                            {w.status === "Approved" && isSuperAdmin && (
+                              <div className="flex gap-1.5 pt-1">
+                                <Input
+                                  className="h-7 w-36 text-xs"
+                                  placeholder="Manual tx hash"
+                                  value={settleHash[w.id] ?? ""}
+                                  onChange={(e) =>
+                                    setSettleHash((prev) => ({ ...prev, [w.id]: e.target.value }))
+                                  }
+                                />
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-[11px]"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void act(
+                                      {
+                                        action: "settle",
+                                        withdrawalId: w.id,
+                                        mode: "manual_verified_hash",
+                                        txHash: settleHash[w.id] ?? "",
+                                      },
+                                      w.id
+                                    )
+                                  }
+                                >
+                                  Record Tx
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

@@ -96,6 +96,8 @@ interface RawPayoutRow {
   required_confirmations: number;
   status: Bep20WithdrawalPayoutStatus;
   withdrawal_status?: string;
+  reviewed_by?: string | null;
+  approved_by?: string | null;
   retry_count: number;
   error_log: string | null;
   last_checked_at: string | null;
@@ -162,6 +164,7 @@ export async function createBep20WithdrawalPayoutRecord(
     userId: string;
     destinationAddress: string;
     amountUsdt: string;
+    initialWithdrawalStatus?: string;
   }
 ): Promise<Bep20WithdrawalPayoutView> {
   const env = getEnv();
@@ -223,7 +226,10 @@ export async function createBep20WithdrawalPayoutRecord(
     ]
   );
 
-  return mapPayoutRow({ ...ins.rows[0]!, withdrawal_status: "Processing" });
+  return mapPayoutRow({
+    ...ins.rows[0]!,
+    withdrawal_status: input.initialWithdrawalStatus ?? "Pending",
+  });
 }
 
 export async function getWithdrawalPayoutView(
@@ -272,10 +278,12 @@ export async function executeTwoHopBep20Withdrawal(
         p.relay_address_index::text, p.relay_derivation_path, p.relay_address,
         p.master_wallet, p.master_tx_hash, p.gas_tx_hash, p.gas_bnb_sent::text,
         p.user_tx_hash, p.block_number::text, p.confirmations, p.required_confirmations,
-        p.status, w.status AS withdrawal_status, p.retry_count, p.error_log,
+        p.status, w.status AS withdrawal_status, w.reviewed_by, r.approved_by,
+        p.retry_count, p.error_log,
         p.last_checked_at, p.bscscan_verified_at, p.completed_at, p.created_at, p.updated_at
        FROM public.bep20_withdrawal_payouts p
        JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
+       LEFT JOIN public.crypto_withdrawal_requests r ON r.withdrawal_id = w.id
        WHERE p.withdrawal_id = $1
        FOR UPDATE OF p SKIP LOCKED`,
       [withdrawalId]
@@ -292,6 +300,15 @@ export async function executeTwoHopBep20Withdrawal(
   }
 
   if (job.withdrawal_status === "Rejected") {
+    return mapPayoutRow(job);
+  }
+
+  // HARD SECURITY GATE: NEVER execute on-chain transfer until Super Admin has confirmed & approved!
+  const superAdminConfirmed =
+    (job.withdrawal_status === "Approved" || job.withdrawal_status === "Processing") &&
+    Boolean(job.reviewed_by || job.approved_by);
+
+  if (!superAdminConfirmed) {
     return mapPayoutRow(job);
   }
 
@@ -626,9 +643,15 @@ export async function checkBep20WithdrawalOnChain(
     return current;
   }
 
-  // If Hop-1/Hop-2 wasn't broadcasted yet and hasn't exceeded retries, advance it automatically
+  // Do NOT trigger on-chain dispatch while awaiting Super Admin confirmation!
+  if (current.withdrawalStatus === "Pending" || current.withdrawalStatus === "Under Review") {
+    return current;
+  }
+
+  // Once Super Admin confirmed (Approved / Processing), advance any unbroadcasted hop
   if (
     !current.userTxHash &&
+    (current.withdrawalStatus === "Approved" || current.withdrawalStatus === "Processing") &&
     (current.status === "PENDING" ||
       current.status === "MASTER_SENT" ||
       current.status === "RELAY_GAS_FUNDED") &&
@@ -991,10 +1014,13 @@ export async function processPendingBep20Withdrawals(limit = 15): Promise<{
       return [];
     }
     const res = await client.query<{ withdrawal_id: string }>(
-      `SELECT withdrawal_id
-       FROM public.bep20_withdrawal_payouts
-       WHERE status IN ('PENDING', 'MASTER_SENT', 'RELAY_GAS_FUNDED', 'USER_BROADCASTED', 'CONFIRMING')
-       ORDER BY updated_at ASC
+      `SELECT p.withdrawal_id
+       FROM public.bep20_withdrawal_payouts p
+       JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
+       WHERE p.status IN ('PENDING', 'MASTER_SENT', 'RELAY_GAS_FUNDED', 'USER_BROADCASTED', 'CONFIRMING')
+         AND w.status IN ('Approved', 'Processing')
+         AND w.reviewed_by IS NOT NULL
+       ORDER BY p.updated_at ASC
        LIMIT $1`,
       [limit]
     );
