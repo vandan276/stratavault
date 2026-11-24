@@ -167,7 +167,10 @@ export default function AdminReferralsPage() {
         <CardHeader>
           <CardTitle>7-Level Commission Rates &amp; Controls</CardTitle>
           <CardDescription>
-            Adjust commission percentages (%) for Levels 1–7 and activate or pause each level directly.
+            Adjust commission percentages (%) for Levels 1–7 and activate or pause each level
+            directly. Active levels automatically credit eligible uplines&apos; Referral Wallets on
+            confirmed downline deposits — any upline who has not deposited or invested permanently
+            forfeits that commission.
           </CardDescription>
         </CardHeader>
         <CardContent>

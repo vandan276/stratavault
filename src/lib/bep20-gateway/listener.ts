@@ -20,6 +20,7 @@ import {
 } from "@/lib/bep20-gateway/config";
 import { expireOverdueDepositSessions } from "@/lib/bep20-gateway/sessions";
 import { processPendingSweeps, sweepSessionToMaster } from "@/lib/bep20-gateway/sweeper";
+import { distributeDepositReferralCommissions } from "@/lib/referrals/matching";
 
 export interface DetectedBep20Transfer {
   txHash: string;
@@ -242,6 +243,23 @@ export async function creditConfirmedBep20Session(input: {
         balanceAfter: balanceAfterSql,
       },
     });
+
+    // 7. Automatically credit L1..L7 referral commissions ONLY to uplines who have deposited/invested
+    //    (permanently forfeiting commissions for unfunded referrers). Wrapped in SAVEPOINT so a
+    //    referral error can never roll back a confirmed user deposit.
+    await client.query("SAVEPOINT sp_deposit_ref_comm");
+    try {
+      await distributeDepositReferralCommissions(client, {
+        depositorUserId: sess.user_id,
+        depositReferenceId: `BEP20_DEP_COMM:${sess.id}`,
+        depositAmount: amountDec.toString(),
+        depositSourceLabel: `BEP-20 deposit (${input.txHash.slice(0, 12)}...)`,
+      });
+      await client.query("RELEASE SAVEPOINT sp_deposit_ref_comm");
+    } catch (refErr) {
+      await client.query("ROLLBACK TO SAVEPOINT sp_deposit_ref_comm");
+      console.error("[bep20-gateway] Non-fatal referral commission error:", refErr);
+    }
 
     return {
       credited: true,

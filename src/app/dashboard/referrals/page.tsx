@@ -46,6 +46,7 @@ interface LevelMatchingBreakdown {
 interface ReferralDashboardData {
   referralCode: string;
   referralUrl: string;
+  hasDepositedOrInvested?: boolean;
   directReferrals: number;
   totalNetworkMembers: number;
   approvedRewardsTotal: string;
@@ -199,6 +200,9 @@ export default function ReferralsPage() {
               <FolderTree className="h-4 w-4" /> View Team Hierarchy
             </Link>
           </Button>
+          {data?.hasDepositedOrInvested && (
+            <Badge variant="verified">Funded · Commission Eligible</Badge>
+          )}
           {matching && (
             <>
               <Badge variant="outline" className="border-[#166534]/30 text-[#0d3116] dark:border-[#b8f22c]/35 dark:text-[#ccf852]">
@@ -209,6 +213,24 @@ export default function ReferralsPage() {
           )}
         </div>
       </div>
+
+      {data && data.hasDepositedOrInvested === false && (
+        <Alert variant="warning">
+          <AlertTitle className="flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4" /> Deposit or Investment Required to Earn Referral Commissions
+          </AlertTitle>
+          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              You must deposit or invest any amount before earning referral commissions across
+              Levels 1–7. Commissions from downline deposits made while your account has no deposit
+              or investment are permanently forfeited and will never be credited later.
+            </span>
+            <Button size="sm" asChild className="shrink-0">
+              <Link href="/dashboard/deposit">Deposit USDT Now</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {data && !data.programActive && (
         <Alert variant="info">

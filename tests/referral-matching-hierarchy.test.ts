@@ -6,7 +6,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closePool, withSystemContext, withUserContext } from "@/lib/db/pool";
 import { loginUser, registerUser, verifyEmailToken } from "@/lib/auth/service";
 import type { AuthenticatedSession } from "@/lib/auth/session";
-import { recordVerifiedFundingPoolInjection } from "@/lib/ledger/engine";
+import {
+  getSystemLedgerAccountId,
+  getUserLedgerAccountId,
+  lockAndAdjustWallet,
+  postLedgerTransaction,
+  recordVerifiedFundingPoolInjection,
+  runLedgerReconciliation,
+} from "@/lib/ledger/engine";
+import { generateBep20DepositSession } from "@/lib/bep20-gateway/sessions";
+import { creditConfirmedBep20Session } from "@/lib/bep20-gateway/listener";
+import { resetEnvCacheForTesting } from "@/lib/env";
 import {
   accrueReferralRewardsForRevenueEvent,
   approveAndCreditReferralReward,
@@ -47,6 +57,25 @@ function loadTestEnv() {
       if (!(k in process.env)) process.env[k] = v;
     }
   }
+}
+
+async function seedUserDeposit(userId: string, amount = "100") {
+  await withSystemContext(async (client) => {
+    const treasuryAcc = await getSystemLedgerAccountId(client, "platform_treasury_bep20");
+    const availAcc = await getUserLedgerAccountId(client, userId, "user_available");
+    await lockAndAdjustWallet(client, userId, "USDT", { availableDelta: amount });
+    await postLedgerTransaction(client, {
+      referenceId: `TEST_SEED_DEP:${userId}:${crypto.randomUUID()}`,
+      userId,
+      transactionType: "deposit_credited",
+      amount,
+      description: "Test qualifying deposit",
+      legs: [
+        { accountId: treasuryAcc, entryType: "DEBIT", amount },
+        { accountId: availAcc, userId, entryType: "CREDIT", amount },
+      ],
+    });
+  });
 }
 
 async function createVerifiedUser(params: {
@@ -156,8 +185,9 @@ describe("Royalty 7 — Referral Matching System & Complete Hierarchy Management
       adminUserId: admin.userId,
     });
 
-    // Scenario 1: User A directly refers User B
+    // Scenario 1: User A directly refers User B (User A has deposited so A is eligible to earn commissions)
     const userA = await createVerifiedUser({ fullName: "Sponsor Alpha" });
+    await seedUserDeposit(userA.userId, "100");
     const userB = await createVerifiedUser({
       fullName: "Direct Beta",
       referralCode: userA.referralCode,
@@ -292,6 +322,9 @@ describe("Royalty 7 — Referral Matching System & Complete Hierarchy Management
         fullName: `Chain Gen ${i}`,
         referralCode: i === 0 ? "" : chain[i - 1]!.referralCode,
       });
+      if (i <= 6) {
+        await seedUserDeposit(u.userId, "50");
+      }
       chain.push(u);
     }
     const root = chain[0]!;
@@ -692,5 +725,174 @@ describe("Royalty 7 — Referral Matching System & Complete Hierarchy Management
     await expect(
       getUserTeamDownline({ viewerUserId: l1.userId, targetUserId: outsider.userId })
     ).rejects.toThrow(/own downline/i);
+  });
+
+  it("Scenario 15: automatically credits L1–L7 referral commissions on confirmed deposits ONLY to uplines who have deposited/invested and permanently forfeits for unfunded uplines", async () => {
+    const prevMnemonic = process.env.HD_WALLET_MNEMONIC;
+    const prevMaster = process.env.MASTER_SWEEP_WALLET_ADDRESS;
+    process.env.HD_WALLET_MNEMONIC =
+      "test test test test test test test test test test test junk";
+    process.env.MASTER_SWEEP_WALLET_ADDRESS = "0x4eE1c189bA2BAb1E61fC7274Eec00aE5231B66eB";
+    resetEnvCacheForTesting();
+
+    try {
+      const admin = await createVerifiedUser({ fullName: "Deposit Comm Admin" });
+      await configureReferralLevelGovernance({
+        level: 1,
+        approvedPercentage: "5.00",
+        isActive: true,
+        legalApprovalRef: "R7-DEP-L1",
+        fundingSourceDescription: "Authorized Platform Revenue Pool",
+        adminUserId: admin.userId,
+      });
+      await configureReferralLevelGovernance({
+        level: 2,
+        approvedPercentage: "3.00",
+        isActive: true,
+        legalApprovalRef: "R7-DEP-L2",
+        fundingSourceDescription: "Authorized Platform Revenue Pool",
+        adminUserId: admin.userId,
+      });
+
+      // Chain: GrandSponsor (DEPOSITED) -> UnfundedSponsor (NO DEPOSIT) -> DepositorB
+      const grandSponsor = await createVerifiedUser({ fullName: "Grand Sponsor Funded" });
+      await seedUserDeposit(grandSponsor.userId, "100");
+
+      const unfundedSponsor = await createVerifiedUser({
+        fullName: "Unfunded Direct Sponsor",
+        referralCode: grandSponsor.referralCode,
+      });
+      const depositorB = await createVerifiedUser({
+        fullName: "Referred Depositor B",
+        referralCode: unfundedSponsor.referralCode,
+      });
+
+      // Verify dashboard flags before deposit
+      const unfDashBefore = await getUserReferralDashboard(unfundedSponsor.userId);
+      expect(unfDashBefore.hasDepositedOrInvested).toBe(false);
+      const grandDashBefore = await getUserReferralDashboard(grandSponsor.userId);
+      expect(grandDashBefore.hasDepositedOrInvested).toBe(true);
+
+      // 1. Depositor B makes a confirmed BEP-20 deposit of 200 USDT
+      const sessB = await generateBep20DepositSession(depositorB.userId, "200.00");
+      await creditConfirmedBep20Session({
+        sessionId: sessB.id,
+        txHash: `0x${crypto.randomBytes(32).toString("hex")}`,
+        fromAddress: "0x2222222222222222222222222222222222222222",
+        amountUsdt: "200.00",
+        blockNumber: 46_000_001,
+        confirmations: 16,
+      });
+
+      // UnfundedSponsor (L1) MUST get 0.00 USDT and 0 reward rows (permanently forfeited!)
+      // GrandSponsor (L2, funded) MUST immediately receive 3% of 200 = 6.00 USDT!
+      const afterB = await withSystemContext(async (client) => {
+        const unfW = await client.query<{ referral_balance: string }>(
+          `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+          [unfundedSponsor.userId]
+        );
+        const unfRw = await client.query<{ cnt: number }>(
+          `SELECT COUNT(*)::int AS cnt FROM public.referral_rewards WHERE beneficiary_user_id = $1`,
+          [unfundedSponsor.userId]
+        );
+        const unfAudit = await client.query<{ cnt: number }>(
+          `SELECT COUNT(*)::int AS cnt FROM public.referral_hierarchy_audit
+           WHERE target_user_id = $1 AND action_type = 'referral_commission_forfeited_no_deposit'`,
+          [unfundedSponsor.userId]
+        );
+        const grandW = await client.query<{ referral_balance: string }>(
+          `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+          [grandSponsor.userId]
+        );
+        return {
+          unfRefBal: Number(unfW.rows[0]?.referral_balance ?? "0"),
+          unfRewardCount: unfRw.rows[0]?.cnt ?? 0,
+          unfForfeitAudits: unfAudit.rows[0]?.cnt ?? 0,
+          grandRefBal: Number(grandW.rows[0]?.referral_balance ?? "0"),
+        };
+      });
+
+      expect(afterB.unfRefBal).toBe(0);
+      expect(afterB.unfRewardCount).toBe(0);
+      expect(afterB.unfForfeitAudits).toBeGreaterThanOrEqual(1);
+      expect(afterB.grandRefBal).toBeCloseTo(6, 6);
+
+      // 2. UnfundedSponsor deposits 50 USDT LATER -> MUST STILL NEVER receive the forfeited 10 USDT from Depositor B!
+      const sessUnf = await generateBep20DepositSession(unfundedSponsor.userId, "50.00");
+      await creditConfirmedBep20Session({
+        sessionId: sessUnf.id,
+        txHash: `0x${crypto.randomBytes(32).toString("hex")}`,
+        fromAddress: "0x3333333333333333333333333333333333333333",
+        amountUsdt: "50.00",
+        blockNumber: 46_000_020,
+        confirmations: 16,
+      });
+
+      const unfDashAfterOwnDep = await getUserReferralDashboard(unfundedSponsor.userId);
+      expect(unfDashAfterOwnDep.hasDepositedOrInvested).toBe(true);
+
+      const checkNoRetro = await withSystemContext(async (client) => {
+        const unfW = await client.query<{ referral_balance: string }>(
+          `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+          [unfundedSponsor.userId]
+        );
+        // GrandSponsor (L1 of UnfundedSponsor) DOES get 5% of 50 = 2.50 USDT -> total 8.50 USDT!
+        const grandW = await client.query<{ referral_balance: string }>(
+          `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+          [grandSponsor.userId]
+        );
+        return {
+          unfRefBal: Number(unfW.rows[0]?.referral_balance ?? "0"),
+          grandRefBal: Number(grandW.rows[0]?.referral_balance ?? "0"),
+        };
+      });
+      expect(checkNoRetro.unfRefBal).toBe(0);
+      expect(checkNoRetro.grandRefBal).toBeCloseTo(8.5, 6);
+
+      // 3. NOW a new referred user C (under UnfundedSponsor, who is now funded!) deposits 100 USDT
+      //    -> UnfundedSponsor earns L1 5% = 5.00 USDT, GrandSponsor earns L2 3% = 3.00 USDT!
+      const depositorC = await createVerifiedUser({
+        fullName: "Referred Depositor C",
+        referralCode: unfundedSponsor.referralCode,
+      });
+      const sessC = await generateBep20DepositSession(depositorC.userId, "100.00");
+      await creditConfirmedBep20Session({
+        sessionId: sessC.id,
+        txHash: `0x${crypto.randomBytes(32).toString("hex")}`,
+        fromAddress: "0x4444444444444444444444444444444444444444",
+        amountUsdt: "100.00",
+        blockNumber: 46_000_040,
+        confirmations: 16,
+      });
+
+      const finalCheck = await withSystemContext(async (client) => {
+        const unfW = await client.query<{ referral_balance: string }>(
+          `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+          [unfundedSponsor.userId]
+        );
+        const grandW = await client.query<{ referral_balance: string }>(
+          `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+          [grandSponsor.userId]
+        );
+        const recon = await runLedgerReconciliation(client);
+        return {
+          unfRefBal: Number(unfW.rows[0]?.referral_balance ?? "0"),
+          grandRefBal: Number(grandW.rows[0]?.referral_balance ?? "0"),
+          ledgerInvariantMatched: recon.ledgerInvariantMatched,
+          walletParityMatched: recon.walletParityMatched,
+        };
+      });
+
+      expect(finalCheck.unfRefBal).toBeCloseTo(5, 6);
+      expect(finalCheck.grandRefBal).toBeCloseTo(11.5, 6);
+      expect(finalCheck.ledgerInvariantMatched).toBe(true);
+      expect(finalCheck.walletParityMatched).toBe(true);
+    } finally {
+      if (prevMnemonic === undefined) delete process.env.HD_WALLET_MNEMONIC;
+      else process.env.HD_WALLET_MNEMONIC = prevMnemonic;
+      if (prevMaster === undefined) delete process.env.MASTER_SWEEP_WALLET_ADDRESS;
+      else process.env.MASTER_SWEEP_WALLET_ADDRESS = prevMaster;
+      resetEnvCacheForTesting();
+    }
   });
 });

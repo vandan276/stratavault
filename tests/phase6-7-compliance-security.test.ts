@@ -308,6 +308,21 @@ describe("Phase 6 & 7 — Compliance Gates, Investments, Referrals, Withdrawals 
         fundingSourceReference: "FEE-REVENUE-POOL",
         adminUserId: sponsor.userId,
       });
+      // Sponsor must have deposited/invested to be eligible for referral commission
+      const treasuryAcc = await getSystemLedgerAccountId(client, "platform_treasury_bep20");
+      const availAcc = await getUserLedgerAccountId(client, sponsor.userId, "user_available");
+      await lockAndAdjustWallet(client, sponsor.userId, "USDT", { availableDelta: "100" });
+      await postLedgerTransaction(client, {
+        referenceId: `SPONSOR_DEP:${sponsor.userId}`,
+        userId: sponsor.userId,
+        transactionType: "deposit_credited",
+        amount: "100",
+        description: "Sponsor qualifying deposit",
+        legs: [
+          { accountId: treasuryAcc, entryType: "DEBIT", amount: "100" },
+          { accountId: availAcc, userId: sponsor.userId, entryType: "CREDIT", amount: "100" },
+        ],
+      });
     });
 
     const accrued = await accrueReferralRewardsForRevenueEvent({

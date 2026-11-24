@@ -13,6 +13,7 @@ import { AppError } from "@/lib/security/http";
 import {
   evaluateRewardEligibility,
   getActiveMatchingRule,
+  hasUserDepositedOrInvested,
   recalculateUserMatchingQualification,
   recordEligibleReferralActivity,
   type LevelMatchingBreakdown,
@@ -409,11 +410,12 @@ export async function approveAndCreditReferralReward(input: {
 export async function getUserReferralDashboard(userId: string) {
   const env = getEnv();
 
-  // Ensure matching progress snapshot is calculated up to date
-  await withSystemContext(async (sysClient) => {
+  // Ensure matching progress snapshot is calculated up to date & check deposit/investment eligibility
+  const hasDepositedOrInvested = await withSystemContext(async (sysClient) => {
     await recalculateUserMatchingQualification(sysClient, userId, {
       recordHistory: false,
     });
+    return hasUserDepositedOrInvested(sysClient, userId);
   });
 
   return withUserContext(userId, "user", async (client) => {
@@ -677,6 +679,7 @@ export async function getUserReferralDashboard(userId: string) {
     return {
       referralCode: code,
       referralUrl: code ? `${env.NEXT_PUBLIC_APP_URL}/register?ref=${code}` : "",
+      hasDepositedOrInvested,
       directReferrals,
       totalNetworkMembers,
       approvedRewardsTotal: approvedRewards.toFixed(2),

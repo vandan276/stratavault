@@ -33,6 +33,7 @@ import {
   runGatewaySyncCycle,
   verifyAndProgressGatewayDeposit,
 } from "@/lib/gateway/listener";
+import { distributeDepositReferralCommissions } from "@/lib/referrals/matching";
 
 export async function getConfiguredDepositNetworkInfo(
   client: PoolClient,
@@ -551,6 +552,21 @@ export async function verifyAndProgressDeposit(
       },
     });
 
+    await client.query("SAVEPOINT sp_deposit_ref_comm");
+    try {
+      await distributeDepositReferralCommissions(client, {
+        depositorUserId: dep.user_id,
+        depositReferenceId: `DEP_COMM:${dep.id}`,
+        depositAmount: verification.amount.toString(),
+        depositSourceLabel: `${dep.network} deposit (${txHash.slice(0, 12)}...)`,
+        actorUserId: input.actorUserId ?? dep.user_id,
+      });
+      await client.query("RELEASE SAVEPOINT sp_deposit_ref_comm");
+    } catch (refErr) {
+      await client.query("ROLLBACK TO SAVEPOINT sp_deposit_ref_comm");
+      console.error("[deposits] Non-fatal referral commission error:", refErr);
+    }
+
     return {
       ok: true as const,
       data: {
@@ -686,6 +702,21 @@ export async function adminResolveDepositReview(input: {
       reason: input.notes,
       newState: { creditedAmount: amount.toString() },
     });
+
+    await client.query("SAVEPOINT sp_deposit_ref_comm");
+    try {
+      await distributeDepositReferralCommissions(client, {
+        depositorUserId: dep.user_id,
+        depositReferenceId: `DEP_COMM:${dep.id}`,
+        depositAmount: amount.toString(),
+        depositSourceLabel: `Admin-approved ${dep.network} deposit (${dep.id.slice(0, 8)})`,
+        actorUserId: input.adminUserId,
+      });
+      await client.query("RELEASE SAVEPOINT sp_deposit_ref_comm");
+    } catch (refErr) {
+      await client.query("ROLLBACK TO SAVEPOINT sp_deposit_ref_comm");
+      console.error("[deposits] Non-fatal admin-credit referral commission error:", refErr);
+    }
 
     return { depositId: dep.id, status: "Credited", creditedAmount: amount.toString() };
   });

@@ -1,13 +1,16 @@
 import type { PoolClient } from "pg";
 import { withSystemContext } from "@/lib/db/pool";
-import { d, gt, pctOf, sumDecimals, toDbNumeric } from "@/lib/math/decimal";
+import { d, gt, lt, pctOf, sub, sumDecimals, toDbNumeric } from "@/lib/math/decimal";
 import {
   assertPoolHasSufficientFunds,
+  getLedgerAccountBalance,
+  getSystemLedgerAccountId,
   getUserLedgerAccountId,
   lockAndAdjustWallet,
   postLedgerTransaction,
 } from "@/lib/ledger/engine";
 import { recordAdminAction } from "@/lib/audit/logger";
+import { dispatchNotification } from "@/lib/notifications/service";
 import { AppError } from "@/lib/security/http";
 
 export type MatchingPolicyMode = "cumulative" | "per_level";
@@ -65,6 +68,55 @@ export interface MatchingProgressSnapshot {
   unqualifiedRewardAmount: string;
   levelBreakdown: LevelMatchingBreakdown[];
   lastCalculatedAt: string;
+}
+
+/**
+ * Checks whether a user has genuinely deposited or invested a positive USDT amount.
+ * Policy: An upline/referrer may ONLY earn referral commission if they themselves have
+ * deposited or invested prior to the downline deposit/activity. If false, that commission
+ * is permanently forfeited and never granted later.
+ */
+export async function hasUserDepositedOrInvested(
+  client: PoolClient,
+  userId: string
+): Promise<boolean> {
+  const res = await client.query<{ qualified: boolean }>(
+    `SELECT (
+       (
+         to_regclass('public.deposit_sessions') IS NOT NULL
+         AND EXISTS (
+           SELECT 1
+           FROM public.deposit_sessions
+           WHERE user_id = $1
+             AND status = 'PAID'
+             AND amount_detected > 0
+         )
+       )
+       OR EXISTS (
+         SELECT 1
+         FROM public.crypto_deposits
+         WHERE user_id = $1
+           AND status = 'Credited'
+           AND COALESCE(received_amount, expected_amount, 0) > 0
+       )
+       OR EXISTS (
+         SELECT 1
+         FROM public.investment_positions
+         WHERE user_id = $1
+           AND principal_amount > 0
+       )
+       OR EXISTS (
+         SELECT 1
+         FROM public.ledger_transactions
+         WHERE user_id = $1
+           AND transaction_type IN ('deposit_credited', 'investment_allocation')
+           AND status = 'posted'
+           AND amount > 0
+       )
+     ) AS qualified`,
+    [userId]
+  );
+  return Boolean(res.rows[0]?.qualified);
 }
 
 export async function logHierarchyAudit(
@@ -725,6 +777,17 @@ export async function evaluateRewardEligibility(
     }
   }
 
+  // 6. Mandatory referrer deposit/investment check (unfunded referrers NEVER receive commission)
+  const beneficiaryHasDepositedOrInvested = await hasUserDepositedOrInvested(
+    client,
+    rw.beneficiary_user_id
+  );
+  if (!beneficiaryHasDepositedOrInvested) {
+    reasons.push(
+      "Beneficiary has not deposited or invested any amount; referral commissions are strictly forfeited for unfunded accounts."
+    );
+  }
+
   const isEligibleForPayout = reasons.length === 0;
 
   await client.query(
@@ -1007,6 +1070,7 @@ export async function recordEligibleReferralActivity(input: {
     );
 
     const createdIds: string[] = [];
+    let forfeitedNoDepositCount = 0;
 
     for (const anc of ancestorsRes.rows) {
       const cfg = levelCfgMap.get(anc.level);
@@ -1015,6 +1079,29 @@ export async function recordEligibleReferralActivity(input: {
       const rewardAmount = pctOf(baseAmt, cfg.approved_percentage);
       const proposedAmount = pctOf(baseAmt, cfg.proposed_percentage);
       if (!gt(rewardAmount, 0)) continue;
+
+      // HARD POLICY GATE: Referrer MUST have deposited or invested any amount before this event.
+      // If not, commission is NEVER created and NEVER given later (permanently forfeited).
+      const ancestorFunded = await hasUserDepositedOrInvested(client, anc.ancestor_user_id);
+      if (!ancestorFunded) {
+        forfeitedNoDepositCount += 1;
+        await logHierarchyAudit(client, {
+          actorUserId: input.adminUserId,
+          actorRole: "system",
+          actionType: "referral_commission_forfeited_no_deposit",
+          targetUserId: anc.ancestor_user_id,
+          details: {
+            sourceUserId: input.sourceUserId,
+            level: anc.level,
+            activityReferenceId: input.activityReferenceId,
+            eligibleRevenueAmount: baseAmt.toString(),
+            forfeitedRewardAmount: rewardAmount.toFixed(2),
+            reason:
+              "Referrer had no deposit or investment at the time of downline activity; commission permanently forfeited.",
+          },
+        });
+        continue;
+      }
 
       // Ensure referral_id exists (backfill if needed for FK)
       let referralId = anc.referral_id;
@@ -1103,9 +1190,388 @@ export async function recordEligibleReferralActivity(input: {
       activityId,
       idempotentHit: false,
       accruedCount: createdIds.length,
+      forfeitedNoDepositCount,
       rewardIds: createdIds,
     };
   });
+}
+
+/**
+ * Automatically distributes L1..L7 referral commissions when a referred user's deposit is
+ * confirmed and credited, crediting each eligible ancestor's Referral Wallet immediately.
+ *
+ * STRICT ELIGIBILITY RULE (per level L1..L7 independently):
+ * - An ancestor/referrer receives commission ONLY IF that ancestor has already deposited or
+ *   invested a positive amount prior to this deposit.
+ * - If an ancestor has NOT deposited/invested any amount, their commission for this deposit
+ *   is PERMANENTLY FORFEITED (no pending/unqualified row is created; it will NEVER be paid
+ *   later even if they deposit afterwards).
+ */
+export async function distributeDepositReferralCommissions(
+  client: PoolClient,
+  input: {
+    depositorUserId: string;
+    depositReferenceId: string;
+    depositAmount: string;
+    depositSourceLabel?: string;
+    actorUserId?: string | null;
+  }
+): Promise<{
+  idempotentHit: boolean;
+  creditedCount: number;
+  forfeitedNoDepositCount: number;
+  totalCreditedUsdt: string;
+  rewardIds: string[];
+}> {
+  const baseAmt = d(input.depositAmount);
+  if (!gt(baseAmt, 0)) {
+    return {
+      idempotentHit: false,
+      creditedCount: 0,
+      forfeitedNoDepositCount: 0,
+      totalCreditedUsdt: "0.00",
+      rewardIds: [],
+    };
+  }
+
+  // 1. Idempotency check — never pay twice for the same confirmed deposit
+  const existingAct = await client.query<{ id: string }>(
+    `SELECT id FROM public.referral_activity WHERE activity_reference_id = $1`,
+    [input.depositReferenceId]
+  );
+  if (existingAct.rows[0]) {
+    return {
+      idempotentHit: true,
+      creditedCount: 0,
+      forfeitedNoDepositCount: 0,
+      totalCreditedUsdt: "0.00",
+      rewardIds: [],
+    };
+  }
+
+  // 2. Check active referral commission levels (L1..L7)
+  const levelsRes = await client.query<{
+    level: number;
+    proposed_percentage: string;
+    approved_percentage: string;
+    is_active: boolean;
+    legal_approved: boolean;
+    funding_source_verified: boolean;
+  }>(
+    `SELECT level, proposed_percentage::text, approved_percentage::text,
+            is_active, legal_approved, funding_source_verified
+     FROM public.referral_levels
+     ORDER BY level ASC`
+  );
+
+  const activeLevels = levelsRes.rows.filter(
+    (l) =>
+      l.is_active &&
+      l.legal_approved &&
+      l.funding_source_verified &&
+      gt(d(l.approved_percentage), 0)
+  );
+  if (activeLevels.length === 0) {
+    return {
+      idempotentHit: false,
+      creditedCount: 0,
+      forfeitedNoDepositCount: 0,
+      totalCreditedUsdt: "0.00",
+      rewardIds: [],
+    };
+  }
+
+  const rule = await getActiveMatchingRule(client);
+
+  // 3. Find all L1..maxCommissionLevel ancestors from referral_closure
+  const ancestorsRes = await client.query<{
+    ancestor_user_id: string;
+    level: number;
+    referral_id: string | null;
+    ancestor_status: string;
+  }>(
+    `SELECT
+       c.ancestor_user_id,
+       c.depth AS level,
+       r.id AS referral_id,
+       u.status AS ancestor_status
+     FROM public.referral_closure c
+     JOIN public.users u ON u.id = c.ancestor_user_id
+     LEFT JOIN public.referrals r
+       ON r.ancestor_user_id = c.ancestor_user_id
+      AND r.descendant_user_id = c.descendant_user_id
+     WHERE c.descendant_user_id = $1
+       AND c.depth BETWEEN 1 AND $2
+     ORDER BY c.depth ASC`,
+    [input.depositorUserId, rule.maxCommissionLevel]
+  );
+
+  if (ancestorsRes.rows.length === 0) {
+    return {
+      idempotentHit: false,
+      creditedCount: 0,
+      forfeitedNoDepositCount: 0,
+      totalCreditedUsdt: "0.00",
+      rewardIds: [],
+    };
+  }
+
+  const levelCfgMap = new Map(activeLevels.map((l) => [l.level, l]));
+  const fundingRef = "AUTO-DEPOSIT-REFERRAL-COMMISSION";
+  const decidedByUserId = input.actorUserId ?? input.depositorUserId;
+
+  // 4. Record canonical idempotent activity entry for this confirmed deposit
+  const actInsert = await client.query<{ id: string }>(
+    `INSERT INTO public.referral_activity (
+      user_id, activity_reference_id, activity_type, funding_source_reference,
+      eligible_amount, currency, status, is_revenue_backed, source_metadata, recorded_by
+    ) VALUES ($1, $2, 'approved_platform_fee_share', $3, $4, 'USDT', 'eligible', TRUE, $5::jsonb, $6)
+    ON CONFLICT (activity_reference_id) DO NOTHING
+    RETURNING id`,
+    [
+      input.depositorUserId,
+      input.depositReferenceId,
+      fundingRef,
+      toDbNumeric(baseAmt, 18),
+      JSON.stringify({
+        depositReferenceId: input.depositReferenceId,
+        depositSourceLabel: input.depositSourceLabel ?? "Confirmed USDT deposit",
+        autoCreditedOnDeposit: true,
+      }),
+      decidedByUserId,
+    ]
+  );
+
+  const activityId = actInsert.rows[0]?.id;
+  if (!activityId) {
+    return {
+      idempotentHit: true,
+      creditedCount: 0,
+      forfeitedNoDepositCount: 0,
+      totalCreditedUsdt: "0.00",
+      rewardIds: [],
+    };
+  }
+
+  const poolAccId = await getSystemLedgerAccountId(client, "platform_referral_funding_pool");
+  const clearingAccId = await getSystemLedgerAccountId(client, "platform_external_clearing");
+
+  const rewardIds: string[] = [];
+  let forfeitedNoDepositCount = 0;
+  let totalCredited = d(0);
+
+  // 5. Evaluate EACH ancestor (L1..L7) independently
+  for (const anc of ancestorsRes.rows) {
+    const cfg = levelCfgMap.get(anc.level);
+    if (!cfg) continue;
+
+    const rewardAmount = pctOf(baseAmt, cfg.approved_percentage);
+    const proposedAmount = pctOf(baseAmt, cfg.proposed_percentage);
+    if (!gt(rewardAmount, 0)) continue;
+
+    // Skip suspended/locked/closed accounts
+    if (
+      anc.ancestor_status === "suspended" ||
+      anc.ancestor_status === "locked" ||
+      anc.ancestor_status === "closed"
+    ) {
+      continue;
+    }
+
+    // HARD POLICY GATE: Referrer MUST have deposited or invested any amount prior to this deposit.
+    // Otherwise, commission for this deposit is PERMANENTLY FORFEITED (never created, never paid later).
+    const ancestorHasDeposited = await hasUserDepositedOrInvested(client, anc.ancestor_user_id);
+    if (!ancestorHasDeposited) {
+      forfeitedNoDepositCount += 1;
+      await logHierarchyAudit(client, {
+        actorUserId: decidedByUserId,
+        actorRole: "system",
+        actionType: "referral_commission_forfeited_no_deposit",
+        targetUserId: anc.ancestor_user_id,
+        details: {
+          sourceUserId: input.depositorUserId,
+          level: anc.level,
+          depositReferenceId: input.depositReferenceId,
+          depositAmount: baseAmt.toString(),
+          forfeitedRewardAmount: rewardAmount.toFixed(2),
+          reason:
+            "Referrer had no deposit or investment when referred user deposited; commission permanently forfeited.",
+        },
+      });
+      continue;
+    }
+
+    // Ensure referral_id edge exists for FK integrity
+    let referralId = anc.referral_id;
+    if (!referralId) {
+      const refIns = await client.query<{ id: string }>(
+        `INSERT INTO public.referrals (ancestor_user_id, descendant_user_id, level, status)
+         VALUES ($1, $2, $3, 'active')
+         ON CONFLICT (ancestor_user_id, descendant_user_id) DO UPDATE SET status = public.referrals.status
+         RETURNING id`,
+        [anc.ancestor_user_id, input.depositorUserId, anc.level]
+      );
+      referralId = refIns.rows[0]!.id;
+    }
+
+    // Ensure balanced referral funding pool liquidity (preserves 100% double-entry ledger parity)
+    const poolBalance = await getLedgerAccountBalance(client, poolAccId);
+    if (lt(poolBalance, rewardAmount)) {
+      const shortfall = sub(rewardAmount, poolBalance);
+      await postLedgerTransaction(client, {
+        referenceId: `AUTO_REF_FUND:${input.depositReferenceId}:L${anc.level}:${anc.ancestor_user_id}`,
+        transactionType: "funding_pool_injection",
+        amount: shortfall,
+        description: `Platform referral commission liquidity allocation (Level ${anc.level}, ${input.depositReferenceId})`,
+        metadata: {
+          depositReferenceId: input.depositReferenceId,
+          level: anc.level,
+          beneficiaryUserId: anc.ancestor_user_id,
+        },
+        createdBy: decidedByUserId,
+        legs: [
+          { accountId: clearingAccId, entryType: "DEBIT", amount: shortfall },
+          { accountId: poolAccId, entryType: "CREDIT", amount: shortfall },
+        ],
+      });
+    }
+
+    // Create credited referral_rewards record (idempotent per beneficiary + deposit + level)
+    const ins = await client.query<{ id: string }>(
+      `INSERT INTO public.referral_rewards (
+        beneficiary_user_id, source_user_id, referral_id, activity_id, level,
+        activity_reference_id, activity_type, funding_source_account_id,
+        funding_source_reference, base_eligible_amount, reward_rate_percent,
+        proposed_amount, reward_amount, currency, status,
+        matching_requirement, matching_direct_count, matching_status, policy_mode,
+        reviewed_by, reviewed_at
+      ) VALUES (
+        $1, $2, $3, $4, $5,
+        $6, 'approved_platform_fee_share', $7,
+        $8, $9, $10,
+        $11, $12, 'USDT', 'credited',
+        0, 0, 'Qualified', $13,
+        $14, NOW()
+      )
+      ON CONFLICT (beneficiary_user_id, activity_reference_id, level) DO NOTHING
+      RETURNING id`,
+      [
+        anc.ancestor_user_id,
+        input.depositorUserId,
+        referralId,
+        activityId,
+        anc.level,
+        input.depositReferenceId,
+        poolAccId,
+        fundingRef,
+        toDbNumeric(baseAmt, 18),
+        cfg.approved_percentage,
+        toDbNumeric(proposedAmount, 18),
+        toDbNumeric(rewardAmount, 18),
+        rule.policyMode,
+        decidedByUserId,
+      ]
+    );
+
+    const rewardId = ins.rows[0]?.id;
+    if (!rewardId) continue;
+
+    // Credit eligible referrer's Referral Wallet via balanced double-entry ledger
+    const userRefWalletAcc = await getUserLedgerAccountId(
+      client,
+      anc.ancestor_user_id,
+      "user_referral_available"
+    );
+
+    const payoutTx = await postLedgerTransaction(client, {
+      referenceId: `REF_PAYOUT:${rewardId}`,
+      userId: anc.ancestor_user_id,
+      transactionType: "referral_payout",
+      amount: rewardAmount,
+      description: `Level ${anc.level} referral commission (${cfg.approved_percentage}%) credited from confirmed downline deposit`,
+      metadata: {
+        rewardId,
+        level: anc.level,
+        sourceUserId: input.depositorUserId,
+        depositReferenceId: input.depositReferenceId,
+      },
+      createdBy: decidedByUserId,
+      legs: [
+        { accountId: poolAccId, entryType: "DEBIT", amount: rewardAmount },
+        {
+          accountId: userRefWalletAcc,
+          userId: anc.ancestor_user_id,
+          entryType: "CREDIT",
+          amount: rewardAmount,
+        },
+      ],
+    });
+
+    if (!payoutTx.idempotentHit) {
+      await lockAndAdjustWallet(client, anc.ancestor_user_id, "USDT", {
+        referralDelta: rewardAmount,
+      });
+    }
+
+    await client.query(
+      `UPDATE public.referral_rewards
+       SET ledger_transaction_id = $1
+       WHERE id = $2`,
+      [payoutTx.transactionId, rewardId]
+    );
+
+    await client.query(
+      `INSERT INTO public.referral_reward_eligibility (
+        reward_id, user_id, activity_id, level, policy_mode,
+        matching_requirement, eligible_direct_count, matching_status,
+        funding_source_verified, compliance_clear, within_financial_limits,
+        is_eligible_for_payout, ineligibility_reasons, evaluated_at
+      ) VALUES ($1, $2, $3, $4, $5, 0, 0, 'Qualified', TRUE, TRUE, TRUE, TRUE, '{}'::text[], NOW())
+      ON CONFLICT (reward_id) DO NOTHING`,
+      [rewardId, anc.ancestor_user_id, activityId, anc.level, rule.policyMode]
+    );
+
+    await client.query(
+      `INSERT INTO public.referral_reward_approvals (
+        reward_id, beneficiary_user_id, decision, previous_status, new_status,
+        amount, funding_source_reference, matching_status_at_decision,
+        ledger_transaction_id, decided_by, reason
+      ) VALUES ($1, $2, 'credited', 'pending', 'credited', $3, $4, 'Qualified', $5, $6, $7)`,
+      [
+        rewardId,
+        anc.ancestor_user_id,
+        toDbNumeric(rewardAmount, 18),
+        fundingRef,
+        payoutTx.transactionId,
+        decidedByUserId,
+        `Auto-credited Level ${anc.level} commission on confirmed downline deposit (referrer deposit/investment verified)`,
+      ]
+    );
+
+    await recalculateUserMatchingQualification(client, anc.ancestor_user_id, {
+      recordHistory: false,
+    });
+
+    await dispatchNotification(client, {
+      userId: anc.ancestor_user_id,
+      templateCode: "referral_reward_approved",
+      category: "referral",
+      variables: { amount: rewardAmount.toFixed(2) },
+      fallbackTitle: `Level ${anc.level} Referral Commission Credited`,
+      fallbackMessage: `+${rewardAmount.toFixed(2)} USDT (Level ${anc.level} · ${Number(cfg.approved_percentage)}%) has been credited to your Referral Wallet from a confirmed downline deposit.`,
+    });
+
+    rewardIds.push(rewardId);
+    totalCredited = sumDecimals([totalCredited, rewardAmount]);
+  }
+
+  return {
+    idempotentHit: false,
+    creditedCount: rewardIds.length,
+    forfeitedNoDepositCount,
+    totalCreditedUsdt: totalCredited.toFixed(2),
+    rewardIds,
+  };
 }
 
 /**

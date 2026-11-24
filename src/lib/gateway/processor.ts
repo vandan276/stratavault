@@ -29,6 +29,7 @@ import { generateDepositQrDataUrl } from "@/lib/gateway/qrcode";
 import { recordAdminAction, recordAuditLog } from "@/lib/audit/logger";
 import { dispatchNotification } from "@/lib/notifications/service";
 import { AppError } from "@/lib/security/http";
+import { distributeDepositReferralCommissions } from "@/lib/referrals/matching";
 
 export async function recordPaymentAuditLog(
   client: PoolClient,
@@ -993,6 +994,21 @@ export async function processVerifiedInboundTransfer(
     ]
   );
 
+  await client.query("SAVEPOINT sp_deposit_ref_comm");
+  try {
+    await distributeDepositReferralCommissions(client, {
+      depositorUserId: reqRow.user_id,
+      depositReferenceId: `DEP_COMM:${reqRow.crypto_deposit_id ?? reqRow.id}`,
+      depositAmount: v.amount.toString(),
+      depositSourceLabel: `${reqRow.network_code} gateway deposit (${txHash.slice(0, 12)}...)`,
+      actorUserId: reqRow.user_id,
+    });
+    await client.query("RELEASE SAVEPOINT sp_deposit_ref_comm");
+  } catch (refErr) {
+    await client.query("ROLLBACK TO SAVEPOINT sp_deposit_ref_comm");
+    console.error("[gateway] Non-fatal referral commission error:", refErr);
+  }
+
   if (reqRow.crypto_deposit_id) {
     await client.query(
       `UPDATE public.crypto_deposits
@@ -1284,6 +1300,21 @@ export async function adminResolveGatewayDepositReview(input: {
       reason: input.notes,
       newState: { creditedAmount: amount.toString() },
     });
+
+    await client.query("SAVEPOINT sp_deposit_ref_comm");
+    try {
+      await distributeDepositReferralCommissions(client, {
+        depositorUserId: row.user_id,
+        depositReferenceId: `DEP_COMM:${row.crypto_deposit_id ?? row.id}`,
+        depositAmount: amount.toString(),
+        depositSourceLabel: `Admin-approved ${row.network_code} deposit`,
+        actorUserId: input.adminUserId,
+      });
+      await client.query("RELEASE SAVEPOINT sp_deposit_ref_comm");
+    } catch (refErr) {
+      await client.query("ROLLBACK TO SAVEPOINT sp_deposit_ref_comm");
+      console.error("[gateway] Non-fatal admin-credit referral commission error:", refErr);
+    }
 
     return {
       requestId: row.id,
