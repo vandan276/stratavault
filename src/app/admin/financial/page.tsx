@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
+import { Loader2, RefreshCw, RotateCcw, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +53,7 @@ interface FinancialData {
     variance: string;
     created_at: string;
   }>;
+  isSuperAdmin?: boolean;
 }
 
 export default function AdminFinancialPage() {
@@ -63,6 +64,8 @@ export default function AdminFinancialPage() {
   const [poolAmount, setPoolAmount] = useState("");
   const [poolRef, setPoolRef] = useState("");
   const [revReasonMap, setRevReasonMap] = useState<Record<string, string>>({});
+  const [ledgerFilter, setLedgerFilter] = useState("");
+  const [busyTxId, setBusyTxId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,22 +131,77 @@ export default function AdminFinancialPage() {
   async function handleReverse(txId: string) {
     setError(null);
     setNotice(null);
-    const res = await fetch("/api/admin/financial", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "reverse_transaction",
-        originalTransactionId: txId,
-        reason: revReasonMap[txId] || "Authorized accounting correction reversal",
-      }),
-    });
-    const out = await res.json();
-    if (!res.ok) setError(out.error || "Reversal failed.");
-    else {
-      setNotice(`Reversal entry posted (${out.transactionId}).`);
-      await load();
+    setBusyTxId(txId);
+    try {
+      const res = await fetch("/api/admin/financial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reverse_transaction",
+          originalTransactionId: txId,
+          reason: revReasonMap[txId] || "Authorized accounting correction reversal",
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) setError(out.error || "Reversal failed.");
+      else {
+        setNotice(`Reversal entry posted (${out.transactionId}).`);
+        await load();
+      }
+    } finally {
+      setBusyTxId(null);
     }
   }
+
+  async function handleDelete(tx: FinancialData["ledgerTransactions"][number]) {
+    const confirmed = window.confirm(
+      `Permanently delete ledger record ${tx.reference_id} (${formatUsdt(tx.amount, 4)} USDT · ${tx.user_email ?? "SYSTEM"})?\n\nThis removes the transaction and its double-entry legs and syncs affected wallet balances.`
+    );
+    if (!confirmed) return;
+
+    setError(null);
+    setNotice(null);
+    setBusyTxId(tx.id);
+    try {
+      const res = await fetch("/api/admin/financial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "delete_transaction",
+          transactionId: tx.id,
+          reason:
+            revReasonMap[tx.id]?.trim() ||
+            "Deleted by Super Admin from Financial Ledger Explorer",
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        setError(out.error || "Unable to delete ledger record.");
+      } else {
+        setNotice(
+          `Deleted ledger record ${out.referenceId} (${formatUsdt(out.amount, 4)} USDT).${
+            out.walletClamped
+              ? " Affected wallet balance reached 0.00 USDT (prior balance was lower than deleted credit)."
+              : ""
+          }`
+        );
+        await load();
+      }
+    } finally {
+      setBusyTxId(null);
+    }
+  }
+
+  const filteredLedger = (data?.ledgerTransactions ?? []).filter((tx) => {
+    const q = ledgerFilter.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      tx.reference_id.toLowerCase().includes(q) ||
+      (tx.user_email ?? "system").toLowerCase().includes(q) ||
+      tx.transaction_type.toLowerCase().includes(q) ||
+      tx.status.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6">
@@ -329,13 +387,25 @@ export default function AdminFinancialPage() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Double-Entry Ledger Explorer</CardTitle>
-          <CardDescription>
-            Historical rows cannot be edited; corrections execute via compensating reversal transactions.
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>Double-Entry Ledger Explorer</CardTitle>
+            <CardDescription>
+              Reversals post balanced compensating entries. Super Admins can also delete test or
+              erroneous ledger rows (synced with wallets and logged in Admin Actions).
+            </CardDescription>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted" />
+            <Input
+              value={ledgerFilter}
+              onChange={(e) => setLedgerFilter(e.target.value)}
+              placeholder="Filter email, ref ID, or type..."
+              className="h-8 pl-8 text-xs"
+            />
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -344,51 +414,73 @@ export default function AdminFinancialPage() {
                 <TableHead>Type</TableHead>
                 <TableHead>Amount</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Reversal</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data?.ledgerTransactions.map((tx) => (
-                <TableRow key={tx.id}>
-                  <TableCell className="font-mono-tabular text-xs text-body">
-                    {tx.reference_id}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted">
-                    {tx.user_email ?? "SYSTEM"}
-                  </TableCell>
-                  <TableCell className="text-xs capitalize">
-                    {tx.transaction_type.replace(/_/g, " ")}
-                  </TableCell>
-                  <TableCell className="font-mono-tabular text-xs font-medium text-heading">
-                    {formatUsdt(tx.amount, 4)} USDT
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={tx.status} />
-                  </TableCell>
-                  <TableCell>
-                    {tx.status === "posted" && tx.transaction_type !== "reversal" && (
-                      <div className="flex gap-1.5">
-                        <Input
-                          className="h-7 w-36 text-xs"
-                          placeholder="Reason..."
-                          value={revReasonMap[tx.id] ?? ""}
-                          onChange={(e) =>
-                            setRevReasonMap((p) => ({ ...p, [tx.id]: e.target.value }))
-                          }
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-[11px]"
-                          onClick={() => handleReverse(tx.id)}
-                        >
-                          <RotateCcw className="h-3 w-3" /> Reverse
-                        </Button>
+              {filteredLedger.map((tx) => {
+                const isBusy = busyTxId === tx.id;
+                return (
+                  <TableRow key={tx.id}>
+                    <TableCell className="font-mono-tabular text-xs text-body">
+                      {tx.reference_id}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted">
+                      {tx.user_email ?? "SYSTEM"}
+                    </TableCell>
+                    <TableCell className="text-xs capitalize">
+                      {tx.transaction_type.replace(/_/g, " ")}
+                    </TableCell>
+                    <TableCell className="font-mono-tabular text-xs font-medium text-heading">
+                      {formatUsdt(tx.amount, 4)} USDT
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={tx.status} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {tx.status === "posted" && tx.transaction_type !== "reversal" && (
+                          <>
+                            <Input
+                              className="h-7 w-28 text-xs"
+                              placeholder="Reason..."
+                              value={revReasonMap[tx.id] ?? ""}
+                              onChange={(e) =>
+                                setRevReasonMap((p) => ({ ...p, [tx.id]: e.target.value }))
+                              }
+                            />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-[11px]"
+                              disabled={isBusy}
+                              onClick={() => void handleReverse(tx.id)}
+                            >
+                              <RotateCcw className="h-3 w-3" /> Reverse
+                            </Button>
+                          </>
+                        )}
+                        {data?.isSuperAdmin && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="h-7 text-[11px]"
+                            disabled={isBusy}
+                            onClick={() => void handleDelete(tx)}
+                          >
+                            {isBusy ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                            Delete
+                          </Button>
+                        )}
                       </div>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

@@ -3,17 +3,18 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
 import { withSystemContext } from "@/lib/db/pool";
 import {
+  deleteLedgerTransaction,
   getLedgerAccountBalance,
   recordVerifiedFundingPoolInjection,
   reverseLedgerTransaction,
   runLedgerReconciliation,
 } from "@/lib/ledger/engine";
 import { recordAdminAction } from "@/lib/audit/logger";
-import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
+import { AppError, enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
 export async function GET() {
   try {
-    await requirePermission("ledger.read");
+    const session = await requirePermission("ledger.read");
     const data = await withSystemContext(async (client) => {
       const sysAccountsRes = await client.query<{
         id: string;
@@ -72,6 +73,7 @@ export async function GET() {
         clientLiabilities: liabilitiesRes.rows[0],
         ledgerTransactions: recentLedger.rows,
         reconciliationRecords: reconRecords.rows,
+        isSuperAdmin: session.roles.includes("super_admin"),
       };
     });
 
@@ -97,10 +99,15 @@ const finActionSchema = z.discriminatedUnion("action", [
     originalTransactionId: z.string().uuid(),
     reason: z.string().trim().min(5),
   }),
+  z.object({
+    action: z.literal("delete_transaction"),
+    transactionId: z.string().uuid(),
+    reason: z.string().trim().min(3).optional(),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:financial:post", maxRequests: 20 });
+  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:financial:post", maxRequests: 25 });
   if (blocked) return blocked;
 
   try {
@@ -136,6 +143,41 @@ export async function POST(req: NextRequest) {
         return posted;
       });
       return NextResponse.json(res, { status: 201 });
+    }
+
+    if (parsed.action === "delete_transaction") {
+      if (!session.roles.includes("super_admin")) {
+        throw new AppError(
+          "Only Super Admin can delete ledger transactions.",
+          403,
+          "SUPER_ADMIN_REQUIRED"
+        );
+      }
+      const reason = parsed.reason || "Deleted by Super Admin from Financial Ledger Explorer";
+      const res = await withSystemContext(async (client) => {
+        const del = await deleteLedgerTransaction(client, {
+          transactionId: parsed.transactionId,
+          adminUserId: session.userId,
+          reason,
+        });
+        await recordAdminAction(client, {
+          adminUserId: session.userId,
+          actionType: "ledger_transaction_deleted",
+          targetType: "ledger_transaction",
+          targetId: parsed.transactionId,
+          reason,
+          previousState: {
+            referenceId: del.referenceId,
+            transactionType: del.transactionType,
+            amount: del.amount,
+            userId: del.userId,
+            entriesDeleted: del.entriesDeleted,
+            walletClamped: del.walletClamped,
+          },
+        });
+        return del;
+      });
+      return NextResponse.json(res);
     }
 
     const res = await withSystemContext(async (client) => {

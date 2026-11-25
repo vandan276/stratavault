@@ -8,6 +8,8 @@ import {
   withSystemContext,
 } from "@/lib/db/pool";
 import {
+  adminAdjustUserWallet,
+  deleteLedgerTransaction,
   getSystemLedgerAccountId,
   getUserLedgerAccountId,
   lockAndAdjustWallet,
@@ -358,7 +360,7 @@ describe("Phase 4 & 5 — Double-Entry Ledger, Blockchain Verification & Deposit
       return inj.transactionId;
     });
 
-    // Verify ledger_entries immutability trigger on direct SQL UPDATE (in isolated tx)
+    // Verify ledger_entries immutability trigger on direct SQL UPDATE and DELETE (in isolated txs)
     await expect(
       withSystemContext(async (client) => {
         await client.query(`UPDATE public.ledger_entries SET amount = 999999 WHERE transaction_id = $1`, [
@@ -366,6 +368,49 @@ describe("Phase 4 & 5 — Double-Entry Ledger, Blockchain Verification & Deposit
         ]);
       })
     ).rejects.toThrow(/strictly immutable|permission|policy/i);
+
+    await expect(
+      withSystemContext(async (client) => {
+        await client.query(`DELETE FROM public.ledger_transactions WHERE id = $1`, [injTxId]);
+      })
+    ).rejects.toThrow(/cannot be deleted|permission|policy/i);
+
+    // Super Admin authorized delete of a manual adjustment removes the ledger row, restores wallet balance,
+    // and keeps global double-entry & wallet parity 100% matched!
+    const adjTxId = await withSystemContext(async (client) => {
+      const adj = await adminAdjustUserWallet(client, {
+        referenceId: `ADMIN_ADJ:ROI:${crypto.randomBytes(6).toString("hex")}`,
+        userId: reg.userId,
+        adminUserId: reg.userId,
+        walletType: "roi",
+        operation: "add",
+        amount: "30.00",
+        reason: "Temporary test ROI adjustment",
+      });
+      return adj.transactionId;
+    });
+
+    await withSystemContext(async (client) => {
+      const del = await deleteLedgerTransaction(client, {
+        transactionId: adjTxId,
+        adminUserId: reg.userId,
+        reason: "Cleanup test adjustment",
+      });
+      expect(del.deleted).toBe(true);
+      expect(del.entriesDeleted).toBe(2);
+      expect(del.walletClamped).toBe(false);
+
+      const exists = await client.query(`SELECT 1 FROM public.ledger_transactions WHERE id = $1`, [
+        adjTxId,
+      ]);
+      expect(exists.rowCount).toBe(0);
+
+      const wRes = await client.query<{ roi_balance: string }>(
+        `SELECT roi_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+        [reg.userId]
+      );
+      expect(Number(wRes.rows[0]?.roi_balance ?? "0")).toBe(0);
+    });
 
     // Prevent negative wallet spend (in isolated tx)
     await expect(

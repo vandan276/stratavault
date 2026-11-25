@@ -525,6 +525,281 @@ export async function reverseLedgerTransaction(
   return posted;
 }
 
+let ledgerDeleteTriggerBootstrapped = false;
+
+/**
+ * Idempotently upgrades the ledger immutability trigger functions so they still block all
+ * normal UPDATE/DELETE queries while allowing Super Admin deletion strictly when
+ * transaction-local `app.allow_superadmin_ledger_delete = 'true'` is set.
+ */
+export async function ensureLedgerDeleteTriggerSupport(client: PoolClient): Promise<void> {
+  if (ledgerDeleteTriggerBootstrapped) return;
+
+  await client.query(`SELECT pg_advisory_xact_lock(9140016)`);
+
+  const check = await client.query<{ ok: boolean }>(
+    `SELECT (
+       pg_get_functiondef('public.prevent_ledger_entry_mutation()'::regprocedure) LIKE '%allow_superadmin_ledger_delete%'
+       AND pg_get_functiondef('public.protect_ledger_transaction_mutation()'::regprocedure) LIKE '%allow_superadmin_ledger_delete%'
+     ) AS ok`
+  );
+
+  if (!check.rows[0]?.ok) {
+    await client.query(`
+      CREATE OR REPLACE FUNCTION public.prevent_ledger_entry_mutation()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        IF TG_OP = 'DELETE'
+           AND current_setting('app.allow_superadmin_ledger_delete', true) = 'true' THEN
+          RETURN OLD;
+        END IF;
+        RAISE EXCEPTION 'Ledger entries are strictly immutable. Create a reversal or adjustment transaction instead.';
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+
+    await client.query(`
+      CREATE OR REPLACE FUNCTION public.protect_ledger_transaction_mutation()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        IF TG_OP = 'DELETE' THEN
+          IF current_setting('app.allow_superadmin_ledger_delete', true) = 'true' THEN
+            RETURN OLD;
+          END IF;
+          RAISE EXCEPTION 'Ledger transactions cannot be deleted.';
+        END IF;
+        IF OLD.reference_id <> NEW.reference_id
+           OR OLD.transaction_type <> NEW.transaction_type
+           OR OLD.currency <> NEW.currency
+           OR OLD.amount <> NEW.amount
+           OR OLD.user_id IS DISTINCT FROM NEW.user_id THEN
+          RAISE EXCEPTION 'Ledger transaction core fields are immutable; only status transition to reversed is allowed.';
+        END IF;
+        IF OLD.status = 'reversed' AND NEW.status <> 'reversed' THEN
+          RAISE EXCEPTION 'Reversed ledger transaction cannot be un-reversed.';
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+  }
+
+  ledgerDeleteTriggerBootstrapped = true;
+}
+
+/**
+ * Super Admin authorized deletion of a ledger transaction and its double-entry legs.
+ * Syncs affected user wallet balances, unlinks nullable references, and leaves normal
+ * immutability triggers strictly enforced outside this transaction.
+ */
+export async function deleteLedgerTransaction(
+  client: PoolClient,
+  input: {
+    transactionId: string;
+    adminUserId: string;
+    reason: string;
+  }
+): Promise<{
+  deleted: true;
+  transactionId: string;
+  referenceId: string;
+  transactionType: string;
+  amount: string;
+  userId: string | null;
+  entriesDeleted: number;
+  walletClamped: boolean;
+}> {
+  await ensureLedgerDeleteTriggerSupport(client);
+
+  const origRes = await client.query<{
+    id: string;
+    reference_id: string;
+    user_id: string | null;
+    currency: string;
+    amount: string;
+    status: string;
+    transaction_type: string;
+  }>(
+    `SELECT id, reference_id, user_id, currency, amount::text, status, transaction_type
+     FROM public.ledger_transactions
+     WHERE id = $1
+     FOR UPDATE`,
+    [input.transactionId]
+  );
+
+  const orig = origRes.rows[0];
+  if (!orig) {
+    throw new AppError("Ledger transaction not found.", 404, "TX_NOT_FOUND");
+  }
+
+  // Block if another reversal transaction still points to this transaction
+  const childRev = await client.query<{ id: string; reference_id: string }>(
+    `SELECT id, reference_id FROM public.ledger_transactions WHERE reversal_of_transaction_id = $1 LIMIT 1`,
+    [orig.id]
+  );
+  if (childRev.rows[0]) {
+    throw new AppError(
+      `Delete the linked reversal transaction (${childRev.rows[0].reference_id}) first before deleting this record.`,
+      409,
+      "LINKED_REVERSAL_EXISTS"
+    );
+  }
+
+  // Block if referenced by NOT NULL or immutable child audit tables
+  const distRef = await client.query(
+    `SELECT 1 FROM public.distributions WHERE ledger_transaction_id = $1 LIMIT 1`,
+    [orig.id]
+  );
+  if (distRef.rowCount && distRef.rowCount > 0) {
+    throw new AppError(
+      "Cannot delete a ledger transaction linked to a posted investment distribution payout.",
+      409,
+      "LINKED_DISTRIBUTION_EXISTS"
+    );
+  }
+
+  const hasApprovalTable = await client.query<{ exists: boolean }>(
+    `SELECT (to_regclass('public.referral_reward_approvals') IS NOT NULL) AS exists`
+  );
+  if (hasApprovalTable.rows[0]?.exists) {
+    const apprRef = await client.query(
+      `SELECT 1 FROM public.referral_reward_approvals WHERE ledger_transaction_id = $1 LIMIT 1`,
+      [orig.id]
+    );
+    if (apprRef.rowCount && apprRef.rowCount > 0) {
+      throw new AppError(
+        "Cannot delete a ledger transaction locked by an immutable referral reward approval record.",
+        409,
+        "LINKED_REFERRAL_APPROVAL_EXISTS"
+      );
+    }
+  }
+
+  // Fetch all legs before deleting so we can sync affected user wallet balances cleanly
+  const entriesRes = await client.query<{
+    account_id: string;
+    user_id: string | null;
+    entry_type: "DEBIT" | "CREDIT";
+    amount: string;
+    account_category: LedgerAccountCategory;
+  }>(
+    `SELECT le.account_id, le.user_id, le.entry_type, le.amount::text, la.account_category
+     FROM public.ledger_entries le
+     JOIN public.ledger_accounts la ON la.id = le.account_id
+     WHERE le.transaction_id = $1`,
+    [orig.id]
+  );
+
+  // Safely unlink nullable FKs pointing to this ledger transaction
+  await client.query(
+    `UPDATE public.crypto_deposits SET ledger_transaction_id = NULL WHERE ledger_transaction_id = $1`,
+    [orig.id]
+  );
+  await client.query(
+    `UPDATE public.crypto_withdrawals
+     SET hold_ledger_transaction_id = CASE WHEN hold_ledger_transaction_id = $1 THEN NULL ELSE hold_ledger_transaction_id END,
+         settlement_ledger_transaction_id = CASE WHEN settlement_ledger_transaction_id = $1 THEN NULL ELSE settlement_ledger_transaction_id END
+     WHERE hold_ledger_transaction_id = $1 OR settlement_ledger_transaction_id = $1`,
+    [orig.id]
+  );
+  await client.query(
+    `UPDATE public.investment_applications SET ledger_transaction_id = NULL WHERE ledger_transaction_id = $1`,
+    [orig.id]
+  );
+  await client.query(
+    `UPDATE public.referral_rewards SET ledger_transaction_id = NULL WHERE ledger_transaction_id = $1`,
+    [orig.id]
+  );
+
+  const optionalTables = await client.query<{
+    has_dep_sessions: boolean;
+    has_dep_reqs: boolean;
+  }>(
+    `SELECT
+       (to_regclass('public.deposit_sessions') IS NOT NULL) AS has_dep_sessions,
+       (to_regclass('public.crypto_deposit_requests') IS NOT NULL) AS has_dep_reqs`
+  );
+  if (optionalTables.rows[0]?.has_dep_sessions) {
+    await client.query(
+      `UPDATE public.deposit_sessions SET ledger_transaction_id = NULL WHERE ledger_transaction_id = $1`,
+      [orig.id]
+    );
+  }
+  if (optionalTables.rows[0]?.has_dep_reqs) {
+    await client.query(
+      `UPDATE public.crypto_deposit_requests SET ledger_transaction_id = NULL WHERE ledger_transaction_id = $1`,
+      [orig.id]
+    );
+  }
+
+  // Undo wallet snapshot effect of the deleted transaction's user liability legs
+  // (clamping safely at 0 if the user already spent/withdrew those test funds)
+  let walletClamped = false;
+  for (const leg of entriesRes.rows) {
+    if (!leg.user_id) continue;
+    const delta = leg.entry_type === "CREDIT" ? d(leg.amount).negated() : d(leg.amount);
+    const col =
+      leg.account_category === "user_available"
+        ? "available_balance"
+        : leg.account_category === "user_pending"
+        ? "pending_balance"
+        : leg.account_category === "user_restricted"
+        ? "restricted_balance"
+        : leg.account_category === "user_invested_principal"
+        ? "invested_balance"
+        : leg.account_category === "user_roi_wallet"
+        ? "roi_balance"
+        : leg.account_category === "user_referral_available"
+        ? "referral_balance"
+        : null;
+    if (!col) continue;
+
+    const wRes = await client.query<{ id: string; bal: string }>(
+      `SELECT id, ${col}::text AS bal FROM public.wallets WHERE user_id = $1 AND currency = $2 FOR UPDATE`,
+      [leg.user_id, orig.currency]
+    );
+    const w = wRes.rows[0];
+    if (!w) continue;
+
+    const rawNext = add(w.bal, delta);
+    const clampedNext = lt(rawNext, 0) ? zero() : rawNext;
+    if (lt(rawNext, 0)) {
+      walletClamped = true;
+    }
+
+    await client.query(`UPDATE public.wallets SET ${col} = $1 WHERE id = $2`, [
+      toDbNumeric(clampedNext, 18),
+      w.id,
+    ]);
+  }
+
+  // Enable transaction-local Super Admin delete guard ONLY for these two DELETE statements
+  await client.query(`SELECT set_config('app.allow_superadmin_ledger_delete', 'true', true)`);
+  let entriesDeleted = 0;
+  try {
+    const delEntries = await client.query(
+      `DELETE FROM public.ledger_entries WHERE transaction_id = $1`,
+      [orig.id]
+    );
+    entriesDeleted = delEntries.rowCount ?? 0;
+
+    await client.query(`DELETE FROM public.ledger_transactions WHERE id = $1`, [orig.id]);
+  } finally {
+    await client.query(`SELECT set_config('app.allow_superadmin_ledger_delete', 'false', true)`);
+  }
+
+  return {
+    deleted: true,
+    transactionId: orig.id,
+    referenceId: orig.reference_id,
+    transactionType: orig.transaction_type,
+    amount: orig.amount,
+    userId: orig.user_id,
+    entriesDeleted,
+    walletClamped,
+  };
+}
+
 /**
  * Verifies global double-entry accounting invariants and wallet-vs-ledger parity.
  */
