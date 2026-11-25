@@ -22,8 +22,7 @@ import {
 } from "@/lib/referrals/matching";
 import { AppError } from "@/lib/security/http";
 
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCK_MINUTES = 30;
+const SUSPICIOUS_FAILED_ATTEMPTS = 5;
 
 const baseRegisterObject = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -410,57 +409,40 @@ export async function loginUser(
       };
     }
 
-    if (user.locked_until && new Date(user.locked_until) > new Date()) {
-      await client.query(
-        `INSERT INTO public.login_history (user_id, email_attempted, success, failure_reason, ip_address, user_agent, device_fingerprint)
-         VALUES ($1, $2, FALSE, 'account_locked', $3::inet, $4, $5)`,
-        [user.id, email, meta.ipAddress ?? null, meta.userAgent ?? null, input.deviceFingerprint ?? null]
-      );
-      return {
-        ok: false as const,
-        error: new AppError(
-          "Account is temporarily locked due to repeated failed login attempts. Try again later or reset your password.",
-          423,
-          "ACCOUNT_LOCKED"
-        ),
-      };
-    }
-
     const passwordValid = await verifyPassword(input.password, user.password_hash);
     if (!passwordValid) {
       const nextAttempts = user.failed_login_attempts + 1;
-      const shouldLock = nextAttempts >= MAX_FAILED_ATTEMPTS;
+      const shouldAlert = nextAttempts >= SUSPICIOUS_FAILED_ATTEMPTS && nextAttempts % SUSPICIOUS_FAILED_ATTEMPTS === 0;
 
       await client.query(
         `UPDATE public.users
          SET failed_login_attempts = $1,
-             locked_until = CASE WHEN $2 THEN NOW() + make_interval(mins => $3) ELSE locked_until END,
-             lock_reason = CASE WHEN $2 THEN 'Too many failed login attempts' ELSE lock_reason END
-         WHERE id = $4`,
-        [nextAttempts, shouldLock, LOCK_MINUTES, user.id]
+             locked_until = NULL,
+             lock_reason = NULL
+         WHERE id = $2`,
+        [nextAttempts, user.id]
       );
 
       await client.query(
         `INSERT INTO public.login_history (user_id, email_attempted, success, failure_reason, ip_address, user_agent, device_fingerprint)
-         VALUES ($1, $2, FALSE, $3, $4::inet, $5, $6)`,
+         VALUES ($1, $2, FALSE, 'invalid_password', $3::inet, $4, $5)`,
         [
           user.id,
           email,
-          shouldLock ? "locked_after_failed_attempts" : "invalid_password",
           meta.ipAddress ?? null,
           meta.userAgent ?? null,
           input.deviceFingerprint ?? null,
         ]
       );
 
-      if (shouldLock) {
+      if (shouldAlert) {
         await client.query(
           `INSERT INTO public.compliance_alerts (
             user_id, alert_type, severity, title, description, related_resource_type, related_resource_id
-          ) VALUES ($1, 'suspicious_login', 'medium', 'Account Locked After Failed Logins', $2, 'user', $3)`,
+          ) VALUES ($1, 'suspicious_login', 'medium', 'Repeated Failed Login Attempts', $2, 'user', $3)`,
           [
             user.id,
-            `Account locked for ${LOCK_MINUTES} minutes after ${nextAttempts} failed login attempts from IP ${meta.ipAddress ?? "unknown"}.`,
+            `${nextAttempts} consecutive failed login attempts detected from IP ${meta.ipAddress ?? "unknown"}.`,
             user.id,
           ]
         );
@@ -470,10 +452,10 @@ export async function loginUser(
           templateCode: "security_alert",
           category: "security",
           variables: {
-            message: `Your account was temporarily locked after ${nextAttempts} failed login attempts from IP ${meta.ipAddress ?? "unknown"}.`,
+            message: `${nextAttempts} failed login attempts were detected on your account from IP ${meta.ipAddress ?? "unknown"}.`,
           },
-          fallbackTitle: "Security Alert: Account Temporarily Locked",
-          fallbackMessage: `Your account was locked for ${LOCK_MINUTES} minutes due to multiple failed login attempts.`,
+          fallbackTitle: "Security Alert: Failed Login Attempts",
+          fallbackMessage: `${nextAttempts} failed login attempts were detected on your account. If this was not you, please change your password.`,
         });
       }
 

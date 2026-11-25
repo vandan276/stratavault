@@ -183,7 +183,7 @@ describe("Phase 1 — Precision Math, Cryptography, Auth & RLS Foundation", () =
       expect(refs.rows).toEqual([{ descendant_user_id: regB.userId, level: 1 }]);
     });
 
-    // Brute-force lockout test after 5 wrong passwords
+    // Repeated failed login attempts record a compliance alert without permanently locking out valid retries
     for (let i = 0; i < 5; i++) {
       await expect(
         loginUser(
@@ -193,13 +193,13 @@ describe("Phase 1 — Precision Math, Cryptography, Auth & RLS Foundation", () =
       ).rejects.toThrow(/Invalid email or password/i);
     }
 
-    // 6th attempt even with correct password must reject with ACCOUNT_LOCKED
-    await expect(
-      loginUser(
-        { email: emailA, password: "StrongPassword123!" },
-        { ipAddress: "127.0.0.1", userAgent: "vitest" }
-      )
-    ).rejects.toThrow(/locked/i);
+    // 6th attempt with the correct password succeeds cleanly (no 30-min lockout block)
+    const retryLogin = await loginUser(
+      { email: emailA, password: "StrongPassword123!" },
+      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    );
+    expect(retryLogin.requiresMfa).toBe(false);
+    expect("session" in retryLogin && Boolean(retryLogin.session?.sessionId)).toBe(true);
 
     // Verify compliance alert and audit logs were persisted and cannot be deleted
     await withSystemContext(async (client) => {
