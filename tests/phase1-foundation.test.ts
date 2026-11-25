@@ -28,7 +28,7 @@ import {
   withSystemContext,
   withUserContext,
 } from "@/lib/db/pool";
-import { loginUser, registerUser, verifyEmailToken } from "@/lib/auth/service";
+import { loginUser, registerUser, updateUserProfile, verifyEmailToken } from "@/lib/auth/service";
 
 function loadTestEnv() {
   const envPath = path.join(process.cwd(), ".env.local");
@@ -200,6 +200,27 @@ describe("Phase 1 — Precision Math, Cryptography, Auth & RLS Foundation", () =
     );
     expect(retryLogin.requiresMfa).toBe(false);
     expect("session" in retryLogin && Boolean(retryLogin.session?.sessionId)).toBe(true);
+
+    // Verify user can change their own email (enforcing uniqueness) and immediately sign in with the new email
+    await expect(updateUserProfile(regA.userId, { email: emailB })).rejects.toThrow(
+      /already registered/i
+    );
+
+    const updatedEmailA = `alpha-updated-${crypto.randomUUID()}@example.com`;
+    const profRes = await updateUserProfile(regA.userId, {
+      email: updatedEmailA,
+      fullName: "Alpha Investor Renamed",
+    });
+    expect(profRes.updated).toBe(true);
+    expect(profRes.emailChanged).toBe(true);
+    expect(profRes.email).toBe(updatedEmailA);
+
+    const loginNewEmail = await loginUser(
+      { email: updatedEmailA, password: "StrongPassword123!" },
+      { ipAddress: "127.0.0.1", userAgent: "vitest" }
+    );
+    expect(loginNewEmail.requiresMfa).toBe(false);
+    expect("session" in loginNewEmail && Boolean(loginNewEmail.session?.sessionId)).toBe(true);
 
     // Verify compliance alert and audit logs were persisted and cannot be deleted
     await withSystemContext(async (client) => {

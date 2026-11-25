@@ -838,3 +838,114 @@ export async function changeUserPassword(
     return { changed: true };
   });
 }
+
+export const updateUserProfileSchema = z.object({
+  email: z.string().trim().email("Please enter a valid email address.").max(254).optional(),
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phoneNumber: z.string().trim().min(6).max(30).optional(),
+  notificationPreferences: z
+    .object({
+      email_security: z.boolean(),
+      email_deposits: z.boolean(),
+      email_withdrawals: z.boolean(),
+      email_distributions: z.boolean(),
+      in_app_all: z.boolean(),
+    })
+    .optional(),
+});
+
+export async function updateUserProfile(
+  userId: string,
+  rawInput: z.infer<typeof updateUserProfileSchema>
+) {
+  const parsed = updateUserProfileSchema.parse(rawInput);
+
+  return withSystemContext(async (client) => {
+    const userRes = await client.query<{ id: string; email: string }>(
+      `SELECT id, email FROM public.users WHERE id = $1 FOR UPDATE`,
+      [userId]
+    );
+    const current = userRes.rows[0];
+    if (!current) {
+      throw new AppError("User account not found.", 404, "USER_NOT_FOUND");
+    }
+
+    let finalEmail = current.email;
+    let emailChanged = false;
+
+    if (parsed.email) {
+      const cleanEmail = parsed.email.toLowerCase();
+      if (cleanEmail !== current.email.toLowerCase()) {
+        const dup = await client.query(
+          `SELECT 1 FROM public.users WHERE LOWER(email) = LOWER($1) AND id <> $2`,
+          [cleanEmail, userId]
+        );
+        if (dup.rowCount && dup.rowCount > 0) {
+          throw new AppError(
+            "That email address is already registered to another account.",
+            409,
+            "DUPLICATE_EMAIL"
+          );
+        }
+
+        await client.query(
+          `UPDATE public.users
+           SET email = $1
+           WHERE id = $2`,
+          [cleanEmail, userId]
+        );
+
+        finalEmail = cleanEmail;
+        emailChanged = true;
+
+        await recordAuditLog(client, {
+          actorUserId: userId,
+          actorRole: "user",
+          eventType: "profile.email_changed",
+          resourceType: "user",
+          resourceId: userId,
+          details: {
+            previousEmail: current.email,
+            newEmail: cleanEmail,
+          },
+        });
+
+        await dispatchNotification(client, {
+          userId,
+          templateCode: "security_alert",
+          category: "security",
+          variables: {
+            message: `Your account email address was updated from ${current.email} to ${cleanEmail}.`,
+          },
+          fallbackTitle: "Account Email Updated",
+          fallbackMessage: `Your login and notification email has been updated to ${cleanEmail}.`,
+        });
+      }
+    }
+
+    if (parsed.fullName) {
+      await client.query(
+        `UPDATE public.user_profiles SET full_name = $1 WHERE user_id = $2`,
+        [parsed.fullName, userId]
+      );
+    }
+    if (parsed.phoneNumber) {
+      await client.query(
+        `UPDATE public.user_profiles SET phone_number = $1 WHERE user_id = $2`,
+        [parsed.phoneNumber, userId]
+      );
+    }
+    if (parsed.notificationPreferences) {
+      await client.query(
+        `UPDATE public.user_profiles SET notification_preferences = $1::jsonb WHERE user_id = $2`,
+        [JSON.stringify(parsed.notificationPreferences), userId]
+      );
+    }
+
+    return {
+      updated: true,
+      email: finalEmail,
+      emailChanged,
+    };
+  });
+}

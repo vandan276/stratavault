@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,9 @@ interface MeUser {
 }
 
 export default function ProfileSettingsPage() {
+  const router = useRouter();
   const [user, setUser] = useState<MeUser | null>(null);
+  const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [prefs, setPrefs] = useState<Record<string, boolean>>({});
@@ -74,6 +77,7 @@ export default function ProfileSettingsPage() {
     if (meRes.ok) {
       const me = await meRes.json();
       setUser(me.user);
+      setEmail(me.user.email ?? "");
       setFullName(me.user.fullName);
       setPhoneNumber(me.user.phoneNumber ?? "");
       setPrefs(me.user.notificationPreferences ?? {});
@@ -93,6 +97,7 @@ export default function ProfileSettingsPage() {
       if (meRes.ok) {
         const me = await meRes.json();
         setUser(me.user);
+        setEmail(me.user.email ?? "");
         setFullName(me.user.fullName);
         setPhoneNumber(me.user.phoneNumber ?? "");
         setPrefs(me.user.notificationPreferences ?? {});
@@ -116,6 +121,7 @@ export default function ProfileSettingsPage() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          email: email.trim(),
           fullName,
           phoneNumber,
           notificationPreferences: {
@@ -131,8 +137,14 @@ export default function ProfileSettingsPage() {
         const d = await res.json();
         setError(d.error || "Update failed.");
       } else {
-        setNotice("Profile and notification preferences updated.");
+        const data = await res.json();
+        setNotice(
+          data.emailChanged
+            ? `Email updated to ${data.email} and profile settings saved.`
+            : "Profile and notification preferences updated."
+        );
         await loadAll();
+        router.refresh();
       }
     } finally {
       setLoading(false);
@@ -208,7 +220,16 @@ export default function ProfileSettingsPage() {
               <form onSubmit={handleSaveProfile} className="space-y-5 max-w-xl">
                 <div className="space-y-1.5">
                   <Label>Email Address</Label>
-                  <Input value={user?.email ?? ""} disabled />
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                  />
+                  <p className="text-[11px] text-muted">
+                    Used for signing in, withdrawal OTP codes, and account notifications.
+                  </p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
