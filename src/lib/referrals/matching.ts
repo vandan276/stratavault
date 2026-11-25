@@ -109,9 +109,16 @@ export async function hasUserDepositedOrInvested(
          SELECT 1
          FROM public.ledger_transactions
          WHERE user_id = $1
-           AND transaction_type IN ('deposit_credited', 'investment_allocation')
            AND status = 'posted'
            AND amount > 0
+           AND (
+             transaction_type IN ('deposit_credited', 'investment_allocation')
+             OR (
+               transaction_type = 'adjustment'
+               AND metadata->>'walletType' = 'available'
+               AND metadata->>'operation' = 'add'
+             )
+           )
        )
      ) AS qualified`,
     [userId]
@@ -1218,6 +1225,7 @@ export async function distributeDepositReferralCommissions(
   }
 ): Promise<{
   idempotentHit: boolean;
+  activeLevelsCount: number;
   creditedCount: number;
   forfeitedNoDepositCount: number;
   totalCreditedUsdt: string;
@@ -1227,6 +1235,7 @@ export async function distributeDepositReferralCommissions(
   if (!gt(baseAmt, 0)) {
     return {
       idempotentHit: false,
+      activeLevelsCount: 0,
       creditedCount: 0,
       forfeitedNoDepositCount: 0,
       totalCreditedUsdt: "0.00",
@@ -1242,6 +1251,7 @@ export async function distributeDepositReferralCommissions(
   if (existingAct.rows[0]) {
     return {
       idempotentHit: true,
+      activeLevelsCount: 0,
       creditedCount: 0,
       forfeitedNoDepositCount: 0,
       totalCreditedUsdt: "0.00",
@@ -1274,6 +1284,7 @@ export async function distributeDepositReferralCommissions(
   if (activeLevels.length === 0) {
     return {
       idempotentHit: false,
+      activeLevelsCount: 0,
       creditedCount: 0,
       forfeitedNoDepositCount: 0,
       totalCreditedUsdt: "0.00",
@@ -1309,6 +1320,7 @@ export async function distributeDepositReferralCommissions(
   if (ancestorsRes.rows.length === 0) {
     return {
       idempotentHit: false,
+      activeLevelsCount: activeLevels.length,
       creditedCount: 0,
       forfeitedNoDepositCount: 0,
       totalCreditedUsdt: "0.00",
@@ -1346,6 +1358,7 @@ export async function distributeDepositReferralCommissions(
   if (!activityId) {
     return {
       idempotentHit: true,
+      activeLevelsCount: activeLevels.length,
       creditedCount: 0,
       forfeitedNoDepositCount: 0,
       totalCreditedUsdt: "0.00",
@@ -1567,6 +1580,7 @@ export async function distributeDepositReferralCommissions(
 
   return {
     idempotentHit: false,
+    activeLevelsCount: activeLevels.length,
     creditedCount: rewardIds.length,
     forfeitedNoDepositCount,
     totalCreditedUsdt: totalCredited.toFixed(2),

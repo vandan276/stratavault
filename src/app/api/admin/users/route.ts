@@ -6,6 +6,7 @@ import { withSystemContext } from "@/lib/db/pool";
 import { requestPasswordReset } from "@/lib/auth/service";
 import { adminToggleUserStatus } from "@/lib/compliance/service";
 import { adminAdjustUserWallet } from "@/lib/ledger/engine";
+import { distributeDepositReferralCommissions } from "@/lib/referrals/matching";
 import { recordAdminAction } from "@/lib/audit/logger";
 import { dispatchNotification } from "@/lib/notifications/service";
 import { enforceApiSecurity, handleApiError, AppError } from "@/lib/security/http";
@@ -121,6 +122,7 @@ const userActionSchema = z.discriminatedUnion("action", [
     operation: z.enum(["add", "remove"]),
     amount: z.string().trim().regex(/^\d+(\.\d+)?$/, "Enter a valid positive USDT amount."),
     reason: z.string().trim().min(3),
+    triggerReferralCommission: z.boolean().optional(),
   }),
 ]);
 
@@ -263,6 +265,13 @@ export async function PATCH(req: NextRequest) {
     if (parsed.action === "adjust_funds") {
       const session = await requirePermission("ledger.adjust");
       const refId = `ADMIN_ADJ:${parsed.walletType.toUpperCase()}:${crypto.randomBytes(6).toString("hex")}`;
+      const shouldDistributeCommission =
+        parsed.walletType === "available" &&
+        parsed.operation === "add" &&
+        parsed.triggerReferralCommission !== false;
+
+      let commissionResult: Awaited<ReturnType<typeof distributeDepositReferralCommissions>> | null =
+        null;
 
       await withSystemContext(async (client) => {
         await adminAdjustUserWallet(client, {
@@ -286,6 +295,7 @@ export async function PATCH(req: NextRequest) {
             operation: parsed.operation,
             amount: parsed.amount,
             referenceId: refId,
+            triggerReferralCommission: shouldDistributeCommission,
           },
         });
 
@@ -310,15 +320,49 @@ export async function PATCH(req: NextRequest) {
             parsed.operation === "add" ? "Added" : "Removed"
           } ${parsed.amount} USDT ${parsed.operation === "add" ? "to" : "from"} your ${walletLabel}. Reason: ${parsed.reason}`,
         });
+
+        if (shouldDistributeCommission) {
+          await client.query("SAVEPOINT sp_admin_adj_ref_comm");
+          try {
+            commissionResult = await distributeDepositReferralCommissions(client, {
+              depositorUserId: parsed.userId,
+              depositReferenceId: `ADMIN_DEP_COMM:${refId}`,
+              depositAmount: parsed.amount,
+              depositSourceLabel: `Admin manual deposit credit (${parsed.reason})`,
+              actorUserId: session.userId,
+            });
+            await client.query("RELEASE SAVEPOINT sp_admin_adj_ref_comm");
+          } catch (refErr) {
+            await client.query("ROLLBACK TO SAVEPOINT sp_admin_adj_ref_comm");
+            console.error("[admin/users] Non-fatal referral commission error:", refErr);
+          }
+        }
       });
+
+      const baseMsg = `${
+        parsed.operation === "add" ? "Added" : "Removed"
+      } ${parsed.amount} USDT ${
+        parsed.operation === "add" ? "to" : "from"
+      } ${parsed.walletType.toUpperCase()} wallet.`;
+
+      let commNote = "";
+      if (shouldDistributeCommission && commissionResult) {
+        const cr: Awaited<ReturnType<typeof distributeDepositReferralCommissions>> = commissionResult;
+        if (cr.activeLevelsCount === 0) {
+          commNote = " (No active L1–L7 referral levels enabled in /admin/referrals.)";
+        } else if (cr.creditedCount > 0 && cr.forfeitedNoDepositCount > 0) {
+          commNote = ` Credited ${cr.totalCreditedUsdt} USDT referral commission across ${cr.creditedCount} funded upline(s); ${cr.forfeitedNoDepositCount} unfunded upline(s) forfeited.`;
+        } else if (cr.creditedCount > 0) {
+          commNote = ` Credited ${cr.totalCreditedUsdt} USDT referral commission across ${cr.creditedCount} funded upline(s).`;
+        } else if (cr.forfeitedNoDepositCount > 0) {
+          commNote = ` ${cr.forfeitedNoDepositCount} unfunded upline(s) forfeited referral commission (no prior deposit/investment).`;
+        }
+      }
 
       return NextResponse.json({
         adjusted: true,
-        message: `${
-          parsed.operation === "add" ? "Added" : "Removed"
-        } ${parsed.amount} USDT ${
-          parsed.operation === "add" ? "to" : "from"
-        } ${parsed.walletType.toUpperCase()} wallet.`,
+        commission: commissionResult,
+        message: `${baseMsg}${commNote}`,
       });
     }
 

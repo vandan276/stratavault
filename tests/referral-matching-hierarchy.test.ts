@@ -7,6 +7,7 @@ import { closePool, withSystemContext, withUserContext } from "@/lib/db/pool";
 import { loginUser, registerUser, verifyEmailToken } from "@/lib/auth/service";
 import type { AuthenticatedSession } from "@/lib/auth/session";
 import {
+  adminAdjustUserWallet,
   getSystemLedgerAccountId,
   getUserLedgerAccountId,
   lockAndAdjustWallet,
@@ -24,6 +25,8 @@ import {
   getUserReferralDashboard,
 } from "@/lib/referrals/service";
 import {
+  distributeDepositReferralCommissions,
+  hasUserDepositedOrInvested,
   recordEligibleReferralActivity,
   reverseOrInvalidateReferralActivity,
   updateMatchingRulePolicy,
@@ -894,5 +897,153 @@ describe("Royalty 7 — Referral Matching System & Complete Hierarchy Management
       else process.env.MASTER_SWEEP_WALLET_ADDRESS = prevMaster;
       resetEnvCacheForTesting();
     }
+  });
+
+  it("Scenario 16: Admin manual Main Available Wallet credit counts as funded for referrers and triggers L1–L7 referral commissions with unfunded forfeiture", async () => {
+    const admin = await createVerifiedUser({ fullName: "Manual Adj Comm Admin" });
+    await configureReferralLevelGovernance({
+      level: 1,
+      approvedPercentage: "5.00",
+      isActive: true,
+      legalApprovalRef: "R7-ADJ-L1",
+      fundingSourceDescription: "Authorized Platform Revenue Pool",
+      adminUserId: admin.userId,
+    });
+    await configureReferralLevelGovernance({
+      level: 2,
+      approvedPercentage: "3.00",
+      isActive: true,
+      legalApprovalRef: "R7-ADJ-L2",
+      fundingSourceDescription: "Authorized Platform Revenue Pool",
+      adminUserId: admin.userId,
+    });
+
+    // Chain: GrandManualFunded (funded ONLY via Admin Main Wallet Add) -> UnfundedL1 -> Downline1
+    const grandManual = await createVerifiedUser({ fullName: "Grand Sponsor Manual Funded" });
+    const l1Sponsor = await createVerifiedUser({
+      fullName: "L1 Sponsor Initially Unfunded",
+      referralCode: grandManual.referralCode,
+    });
+    const downline1 = await createVerifiedUser({
+      fullName: "Manual Deposit Downline 1",
+      referralCode: l1Sponsor.referralCode,
+    });
+
+    // 1. Admin credits GrandSponsor's Main Available Wallet (+10 USDT) -> immediately qualifies as funded!
+    await withSystemContext(async (client) => {
+      await adminAdjustUserWallet(client, {
+        referenceId: `ADMIN_ADJ:AVAILABLE:${crypto.randomBytes(6).toString("hex")}`,
+        userId: grandManual.userId,
+        adminUserId: admin.userId,
+        walletType: "available",
+        operation: "add",
+        amount: "10.00",
+        reason: "Manual cash deposit credit",
+      });
+      expect(await hasUserDepositedOrInvested(client, grandManual.userId)).toBe(true);
+      expect(await hasUserDepositedOrInvested(client, l1Sponsor.userId)).toBe(false);
+    });
+
+    // 2. Admin credits Downline1's Main Available Wallet (+100 USDT) with referral commissions enabled
+    const comm1 = await withSystemContext(async (client) => {
+      const refId = `ADMIN_ADJ:AVAILABLE:${crypto.randomBytes(6).toString("hex")}`;
+      await adminAdjustUserWallet(client, {
+        referenceId: refId,
+        userId: downline1.userId,
+        adminUserId: admin.userId,
+        walletType: "available",
+        operation: "add",
+        amount: "100.00",
+        reason: "Manual USDT deposit",
+      });
+      return distributeDepositReferralCommissions(client, {
+        depositorUserId: downline1.userId,
+        depositReferenceId: `ADMIN_DEP_COMM:${refId}`,
+        depositAmount: "100.00",
+        depositSourceLabel: "Admin manual deposit credit",
+        actorUserId: admin.userId,
+      });
+    });
+
+    // L1 was unfunded -> permanently forfeited; GrandSponsor (L2, manual-funded) -> gets 3% = 3.00 USDT
+    expect(comm1.creditedCount).toBe(1);
+    expect(comm1.forfeitedNoDepositCount).toBe(1);
+    expect(Number(comm1.totalCreditedUsdt)).toBeCloseTo(3, 6);
+
+    // 3. Now Admin funds L1 Sponsor (+10 USDT Main Wallet) -> GrandSponsor gets L1 5% = 0.50 USDT,
+    //    L1 Sponsor STILL has 0.00 USDT referral balance (earlier forfeited commission never granted!)
+    await withSystemContext(async (client) => {
+      const refId = `ADMIN_ADJ:AVAILABLE:${crypto.randomBytes(6).toString("hex")}`;
+      await adminAdjustUserWallet(client, {
+        referenceId: refId,
+        userId: l1Sponsor.userId,
+        adminUserId: admin.userId,
+        walletType: "available",
+        operation: "add",
+        amount: "10.00",
+        reason: "Manual USDT deposit",
+      });
+      await distributeDepositReferralCommissions(client, {
+        depositorUserId: l1Sponsor.userId,
+        depositReferenceId: `ADMIN_DEP_COMM:${refId}`,
+        depositAmount: "10.00",
+        depositSourceLabel: "Admin manual deposit credit",
+        actorUserId: admin.userId,
+      });
+      expect(await hasUserDepositedOrInvested(client, l1Sponsor.userId)).toBe(true);
+    });
+
+    // 4. Now Admin credits a second direct Downline2 (+200 USDT) under L1 Sponsor (who is now funded!)
+    const downline2 = await createVerifiedUser({
+      fullName: "Manual Deposit Downline 2",
+      referralCode: l1Sponsor.referralCode,
+    });
+    const comm2 = await withSystemContext(async (client) => {
+      const refId = `ADMIN_ADJ:AVAILABLE:${crypto.randomBytes(6).toString("hex")}`;
+      await adminAdjustUserWallet(client, {
+        referenceId: refId,
+        userId: downline2.userId,
+        adminUserId: admin.userId,
+        walletType: "available",
+        operation: "add",
+        amount: "200.00",
+        reason: "Manual USDT deposit",
+      });
+      return distributeDepositReferralCommissions(client, {
+        depositorUserId: downline2.userId,
+        depositReferenceId: `ADMIN_DEP_COMM:${refId}`,
+        depositAmount: "200.00",
+        depositSourceLabel: "Admin manual deposit credit",
+        actorUserId: admin.userId,
+      });
+    });
+
+    expect(comm2.creditedCount).toBe(2);
+    expect(comm2.forfeitedNoDepositCount).toBe(0);
+
+    const finalBalances = await withSystemContext(async (client) => {
+      const l1W = await client.query<{ referral_balance: string }>(
+        `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+        [l1Sponsor.userId]
+      );
+      const grandW = await client.query<{ referral_balance: string }>(
+        `SELECT referral_balance::text FROM public.wallets WHERE user_id = $1 AND currency = 'USDT'`,
+        [grandManual.userId]
+      );
+      const recon = await runLedgerReconciliation(client);
+      return {
+        l1Ref: Number(l1W.rows[0]?.referral_balance ?? "0"),
+        grandRef: Number(grandW.rows[0]?.referral_balance ?? "0"),
+        ledgerInvariantMatched: recon.ledgerInvariantMatched,
+        walletParityMatched: recon.walletParityMatched,
+      };
+    });
+
+    // L1 earned 5% of 200 = 10.00 USDT (still never got the earlier 5% of 100)
+    expect(finalBalances.l1Ref).toBeCloseTo(10, 6);
+    // GrandSponsor earned 3.00 (L2 of 100) + 0.50 (L1 of 10) + 6.00 (L2 of 200) = 9.50 USDT
+    expect(finalBalances.grandRef).toBeCloseTo(9.5, 6);
+    expect(finalBalances.ledgerInvariantMatched).toBe(true);
+    expect(finalBalances.walletParityMatched).toBe(true);
   });
 });

@@ -74,6 +74,7 @@ export default function AdminUsersPage() {
     operation: "add" as "add" | "remove",
     amount: "",
     reason: "",
+    triggerReferralCommission: true,
   });
 
   async function load(q = "") {
@@ -147,6 +148,7 @@ export default function AdminUsersPage() {
       operation: "add",
       amount: "",
       reason: "",
+      triggerReferralCommission: true,
     });
   }
 
@@ -177,6 +179,10 @@ export default function AdminUsersPage() {
       operation: fundsForm.operation,
       amount: fundsForm.amount.trim(),
       reason: fundsForm.reason.trim() || "Super Admin manual wallet adjustment.",
+      triggerReferralCommission:
+        fundsForm.walletType === "available" && fundsForm.operation === "add"
+          ? fundsForm.triggerReferralCommission
+          : false,
     });
     if (ok) setFundsUser(null);
   }
@@ -559,6 +565,27 @@ export default function AdminUsersPage() {
                   required
                 />
               </div>
+
+              {fundsForm.walletType === "available" && fundsForm.operation === "add" && (
+                <label className="flex items-start gap-2.5 rounded-xl border border-hairline bg-subtle/40 px-3 py-2.5">
+                  <Switch
+                    checked={fundsForm.triggerReferralCommission}
+                    onCheckedChange={(v) =>
+                      setFundsForm((f) => ({ ...f, triggerReferralCommission: v }))
+                    }
+                    className="mt-0.5"
+                  />
+                  <span className="space-y-0.5">
+                    <span className="block font-medium text-heading">
+                      Credit L1–L7 Referral Commission (Manual Deposit)
+                    </span>
+                    <span className="block text-[11px] leading-snug text-muted">
+                      Credits active L1–L7 commissions immediately to uplines who have deposited or
+                      invested. Unfunded uplines permanently forfeit this commission.
+                    </span>
+                  </span>
+                </label>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={() => setFundsUser(null)}>
