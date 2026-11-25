@@ -489,7 +489,7 @@ export default function WithdrawPage() {
       }
 
       setNotice(
-        `Withdrawal request confirmed! Your ${formatUsdt(data.netAmount ?? amount)} USDT (BEP-20) will be credited to your wallet within 10–15 minutes.`
+        `Withdrawal confirmed! Your ${formatUsdt(data.netAmount ?? amount)} USDT (BEP-20) payout is being sent automatically to your wallet (~1–3 minutes).`
       );
       await load();
     } catch {
@@ -529,8 +529,8 @@ export default function WithdrawPage() {
             Withdraw USDT (BEP-20)
           </h1>
           <p className="text-sm text-muted">
-            BscScan-verified beneficiaries, email OTP security, and fast USDT (BEP-20) settlement
-            within 10–15 minutes.
+            BscScan-verified beneficiaries, email OTP security, and instant automatic USDT (BEP-20)
+            payouts settled on BNB Smart Chain.
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => void load()}>
@@ -715,7 +715,7 @@ export default function WithdrawPage() {
                   ) : trackedPayout.stage === "rejected" ? (
                     <StatusBadge status="Rejected" />
                   ) : (
-                    <Badge variant="warning">Processing · 10–15 mins</Badge>
+                    <Badge variant="warning">Auto-Processing · ~1–3 mins</Badge>
                   )}
                 </div>
                 <CardDescription className="mt-1">
@@ -723,7 +723,7 @@ export default function WithdrawPage() {
                     ? "Your USDT (BEP-20) withdrawal has been credited to your beneficiary wallet."
                     : trackedPayout.stage === "rejected"
                     ? "This withdrawal request was declined and funds were returned to your wallet."
-                    : "Your withdrawal request is confirmed. Funds will be credited to your USDT (BEP-20) wallet within 10–15 minutes."}
+                    : "Your withdrawal is verified and is being transferred automatically to your USDT (BEP-20) wallet."}
                 </CardDescription>
               </div>
 
@@ -752,14 +752,14 @@ export default function WithdrawPage() {
               <div className="flex items-start gap-3 rounded-xl border border-[#166534]/30 bg-[#e6f8b5]/55 p-3.5 text-xs text-[#0a2310] dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/12 dark:text-[#e6f9b8]">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
                 <div>
-                  <p className="font-bold">Estimated Credit Time: 10–15 Minutes</p>
+                  <p className="font-bold">Automatic On-Chain Transfer (~1–3 Minutes)</p>
                   <p className="mt-0.5 opacity-90">
                     Your {formatUsdt(trackedPayout.amountUsdt)} USDT withdrawal to{" "}
                     <span className="font-mono-tabular font-semibold">
                       {truncateMiddle(trackedPayout.destinationAddress, 8, 6)}
                     </span>{" "}
-                    is being processed. You will also receive an email receipt once credited on
-                    BNB Smart Chain.
+                    is being sent automatically on BNB Smart Chain. You will also receive an email
+                    receipt once confirmed on BscScan.
                   </p>
                 </div>
               </div>
@@ -776,11 +776,11 @@ export default function WithdrawPage() {
                 },
                 {
                   step: 2,
-                  title: "Processing Payout",
+                  title: "Auto-Sending USDT",
                   desc:
-                    trackedPayout.stage === "completed"
+                    trackedPayout.stage === "completed" || trackedPayout.txHash
                       ? "Transfer dispatched"
-                      : "Est. credit: 10–15 mins",
+                      : "Dispatching on BSC (~1–3 mins)",
                   done: payoutStepIndex >= 2,
                 },
                 {
@@ -958,7 +958,7 @@ export default function WithdrawPage() {
                     USDT
                   </strong>
                   <p className="mt-1.5 text-[11px] font-medium text-[#166534] dark:text-[#b8f22c]">
-                    Estimated credit time: 10–15 minutes after OTP confirmation.
+                    Automatic payout: dispatched immediately after OTP verification (~1–3 minutes on BSC).
                   </p>
                 </div>
               )}
@@ -1413,7 +1413,7 @@ export default function WithdrawPage() {
                       <StatusBadge status={wd.status} />
                       {(wd.status === "Pending" || wd.status === "Processing") && (
                         <p className="text-[10px] font-medium text-muted">
-                          Est. credit: 10–15 mins
+                          Auto-settling (~1–3 mins)
                         </p>
                       )}
                       {wd.status === "Rejected" && wd.rejection_reason && (

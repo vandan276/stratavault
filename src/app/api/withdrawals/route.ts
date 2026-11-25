@@ -163,7 +163,7 @@ export async function GET() {
                     ? "queued"
                     : "processing",
                   withdrawalStatus: displayStatus,
-                  estimatedCreditWindow: "10–15 minutes",
+                  estimatedCreditWindow: "1–3 minutes",
                   lastCheckedAt: r.last_checked_at,
                   completedAt: r.completed_at,
                 }

@@ -408,13 +408,14 @@ export default function AdminWithdrawalsPage() {
       {pendingConfirmationCount > 0 && (
         <Alert variant="warning">
           <AlertTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" /> {pendingConfirmationCount} Withdrawal Request
-            {pendingConfirmationCount === 1 ? "" : "s"} Awaiting Super Admin Confirmation
+            <ShieldCheck className="h-4 w-4" /> {pendingConfirmationCount} Queued Withdrawal
+            {pendingConfirmationCount === 1 ? "" : "s"} Pending Dispatch
           </AlertTitle>
           <AlertDescription>
-            Funds are held securely in the ledger and are NEVER transferred on-chain automatically.
-            Click <strong>Confirm &amp; Transfer USDT</strong> on a pending request to execute the
-            2-hop payout (Master Wallet → Unique Relay → Beneficiary).
+            Verified BEP-20 withdrawals now execute <strong>automatically</strong> without Super
+            Admin permission (Master Wallet → Unique Relay → Beneficiary). Any queued or failed
+            request below can also be dispatched immediately or cancelled &amp; refunded before
+            broadcast.
           </AlertDescription>
         </Alert>
       )}

@@ -359,26 +359,27 @@ export async function POST(req: NextRequest) {
           destination_address: string;
           net_amount: string;
           status: string;
-          reviewed_by: string | null;
         }>(
-          `SELECT id, user_id, destination_address, net_amount::text, status, reviewed_by
+          `SELECT id, user_id, destination_address, net_amount::text, status
            FROM public.crypto_withdrawals WHERE id = $1`,
           [parsed.withdrawalId]
         );
         const wd = wdRes.rows[0];
         if (!wd) throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
-        if (wd.status === "Pending" || wd.status === "Under Review" || !wd.reviewed_by) {
-          throw new AppError(
-            "Super Admin must confirm this withdrawal before executing transfer.",
-            400,
-            "SUPER_ADMIN_CONFIRMATION_REQUIRED"
-          );
-        }
         if (wd.status === "Completed" || wd.status === "Rejected") {
           throw new AppError(
             `Cannot auto-payout withdrawal in status ${wd.status}.`,
             400,
             "INVALID_STATE"
+          );
+        }
+
+        if (wd.status === "Pending" || wd.status === "Under Review") {
+          await client.query(
+            `UPDATE public.crypto_withdrawals
+             SET status = 'Processing', processed_at = COALESCE(processed_at, NOW())
+             WHERE id = $1`,
+            [wd.id]
           );
         }
 
@@ -392,7 +393,7 @@ export async function POST(req: NextRequest) {
             userId: wd.user_id,
             destinationAddress: wd.destination_address,
             amountUsdt: wd.net_amount,
-            initialWithdrawalStatus: wd.status,
+            initialWithdrawalStatus: "Processing",
           });
         }
       });

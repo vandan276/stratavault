@@ -194,7 +194,7 @@ export function toClientSafePayoutView(p: Bep20WithdrawalPayoutView): ClientSafe
       : isQueued
       ? "Pending"
       : "Processing",
-    estimatedCreditWindow: "10–15 minutes",
+    estimatedCreditWindow: "1–3 minutes",
     lastCheckedAt: p.lastCheckedAt,
     completedAt: p.completedAt,
   };
@@ -425,11 +425,8 @@ export async function executeTwoHopBep20Withdrawal(
       return { job: row, claimed: false };
     }
 
-    // HARD SECURITY GATE: NEVER execute on-chain transfer until Super Admin has confirmed & approved!
-    const superAdminConfirmed =
-      (row.withdrawal_status === "Approved" || row.withdrawal_status === "Processing") &&
-      Boolean(row.reviewed_by || row.approved_by);
-    if (!superAdminConfirmed) {
+    // Do not auto-dispatch withdrawals explicitly flagged Under Review
+    if (row.withdrawal_status === "Under Review") {
       return { job: row, claimed: false };
     }
 
@@ -826,7 +823,7 @@ export async function executeTwoHopBep20Withdrawal(
  * Strictly READ-ONLY on-chain verification & self-healing confirmation poller.
  * Queries BSC Mainnet to check confirmations of Hop-2 (`user_tx_hash`) and auto-recovers
  * any confirmed Transfer(Relay -> Beneficiary) if a duplicate tx reverted or timed out.
- * NEVER initiates new on-chain broadcasts (only Super Admin Confirm & Transfer does).
+ * NEVER initiates new on-chain broadcasts (dispatch runs automatically on submit & cron retry).
  */
 export async function checkBep20WithdrawalOnChain(
   withdrawalId: string
@@ -838,8 +835,8 @@ export async function checkBep20WithdrawalOnChain(
     return current;
   }
 
-  // Do NOT touch on-chain RPC while awaiting Super Admin confirmation
-  if (current.withdrawalStatus === "Pending" || current.withdrawalStatus === "Under Review") {
+  // Skip RPC polling if explicitly Under Review with no tx broadcast
+  if (current.withdrawalStatus === "Under Review" && !current.userTxHash && !current.masterTxHash) {
     return current;
   }
 
@@ -1287,7 +1284,9 @@ export async function finalizeConfirmedBep20Withdrawal(input: {
 }
 
 /**
- * Polls and advances all in-flight 2-hop BEP-20 withdrawals (invoked by background cron / admin).
+ * Advances all queued & in-flight automatic 2-hop BEP-20 withdrawals (invoked by background cron / admin):
+ *  - Unbroadcasted Pending/Approved/Processing payouts -> automatically dispatches via executeTwoHopBep20Withdrawal
+ *  - Broadcasted payouts -> checks confirmations via checkBep20WithdrawalOnChain & settles on finality
  */
 export async function processPendingBep20Withdrawals(limit = 15): Promise<{
   checked: number;
@@ -1296,41 +1295,58 @@ export async function processPendingBep20Withdrawals(limit = 15): Promise<{
   failed: number;
 }> {
   await ensureWithdrawalMigration0015();
-  const ids = await withSystemContext(async (client) => {
+  const jobs = await withSystemContext(async (client) => {
     const schemaCheck = await client.query<{ has_payouts: boolean }>(
       `SELECT (to_regclass('public.bep20_withdrawal_payouts') IS NOT NULL) AS has_payouts`
     );
     if (!schemaCheck.rows[0]?.has_payouts) {
       return [];
     }
-    const res = await client.query<{ withdrawal_id: string }>(
-      `SELECT p.withdrawal_id
+    const res = await client.query<{
+      withdrawal_id: string;
+      has_user_tx: boolean;
+    }>(
+      `SELECT
+         p.withdrawal_id,
+         (p.user_tx_hash IS NOT NULL) AS has_user_tx
        FROM public.bep20_withdrawal_payouts p
        JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
-       WHERE p.status IN ('USER_BROADCASTED', 'CONFIRMING', 'FAILED')
-         AND (p.user_tx_hash IS NOT NULL OR p.master_tx_hash IS NOT NULL)
-         AND w.status IN ('Approved', 'Processing')
-         AND w.reviewed_by IS NOT NULL
+       WHERE w.status IN ('Pending', 'Approved', 'Processing')
+         AND p.status <> 'COMPLETED'
+         AND (
+           p.user_tx_hash IS NOT NULL
+           OR (
+             p.status IN ('PENDING', 'MASTER_SENT', 'RELAY_GAS_FUNDED', 'FAILED')
+             AND p.retry_count < 5
+             AND (
+               p.error_log IS DISTINCT FROM $2
+               OR p.last_checked_at IS NULL
+               OR p.last_checked_at < NOW() - INTERVAL '75 seconds'
+             )
+           )
+         )
        ORDER BY p.updated_at ASC
        LIMIT $1`,
-      [limit]
+      [limit, DISPATCH_IN_PROGRESS_MARKER]
     );
-    return res.rows.map((r) => r.withdrawal_id);
+    return res.rows;
   });
 
   let completed = 0;
   let broadcasted = 0;
   let failed = 0;
 
-  for (const withdrawalId of ids) {
-    const view = await checkBep20WithdrawalOnChain(withdrawalId);
+  for (const item of jobs) {
+    const view = item.has_user_tx
+      ? await checkBep20WithdrawalOnChain(item.withdrawal_id)
+      : await executeTwoHopBep20Withdrawal(item.withdrawal_id);
     if (!view) continue;
     if (view.status === "COMPLETED") completed += 1;
     else if (view.status === "USER_BROADCASTED" || view.status === "CONFIRMING") broadcasted += 1;
     else if (view.status === "FAILED") failed += 1;
   }
 
-  return { checked: ids.length, completed, broadcasted, failed };
+  return { checked: jobs.length, completed, broadcasted, failed };
 }
 
 export interface WithdrawalTreasuryHealth {
