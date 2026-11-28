@@ -22,6 +22,19 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/royalty7-:doc(investor-plan|pitch-deck).pdf",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/royalty7-explainer-:asset(video.mp4|poster.jpg)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
 };

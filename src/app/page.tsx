@@ -20,6 +20,7 @@ import {
   Zap,
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
+import { ExplainerMediaSection } from "@/components/home/explainer-media-section";
 import { ProfitCalculator } from "@/components/home/profit-calculator";
 import { NetworkBar } from "@/components/home/network-bar";
 import { Button } from "@/components/ui/button";
@@ -104,7 +105,7 @@ export default async function HomePage() {
                   </Link>
                 </Button>
                 <Button size="lg" variant="ghost" className="w-full sm:w-auto" asChild>
-                  <a href="#calculator">Allocation Estimator</a>
+                  <a href="#explainer">Watch Video &amp; Plan PDF</a>
                 </Button>
               </div>
 
@@ -303,6 +304,9 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* ============ 2B. EXPLAINER VIDEO & OFFICIAL PLAN PDF ============ */}
+      <ExplainerMediaSection />
 
       {/* ============ 3. INTERACTIVE ESTIMATOR & CAPITAL FLOW ============ */}
       <section id="calculator" className="bg-canvas py-16 sm:py-24">
