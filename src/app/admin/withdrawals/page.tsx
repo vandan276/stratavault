@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -204,6 +205,9 @@ export default function AdminWithdrawalsPage() {
           setError(r?.error || `BNB reclaim status: ${r?.status ?? "unknown"}`);
         }
         await load();
+      } else if (data.action === "delete") {
+        setNotice(`Withdrawal ${String(data.withdrawalId).slice(0, 8)} deleted.`);
+        await load();
       } else {
         setNotice(
           `Withdrawal ${String(data.withdrawalId).slice(0, 8)} updated → ${data.payout?.status ?? data.status}${
@@ -269,10 +273,10 @@ export default function AdminWithdrawalsPage() {
               <CardDescription className="text-xs font-semibold uppercase tracking-wider">
                 Master Wallet USDT
               </CardDescription>
-              <Coins className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+              <Coins className="h-4 w-4 text-royal dark:text-gold" />
             </CardHeader>
             <CardContent>
-              <p className="font-mono-tabular text-xl font-bold text-[#166534] dark:text-[#b8f22c]">
+              <p className="font-mono-tabular text-xl font-bold text-royal dark:text-gold">
                 {treasury.masterUsdtBalance !== null
                   ? `${formatUsdt(treasury.masterUsdtBalance)} USDT`
                   : "—"}
@@ -296,7 +300,7 @@ export default function AdminWithdrawalsPage() {
               <CardDescription className="text-xs font-semibold uppercase tracking-wider">
                 Master Wallet BNB
               </CardDescription>
-              <Fuel className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+              <Fuel className="h-4 w-4 text-royal dark:text-gold" />
             </CardHeader>
             <CardContent>
               <p className="font-mono-tabular text-xl font-bold text-heading">
@@ -337,7 +341,7 @@ export default function AdminWithdrawalsPage() {
               <Fuel className="h-4 w-4 text-amber-500" />
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="font-mono-tabular text-xl font-bold text-[#166534] dark:text-[#b8f22c]">
+              <p className="font-mono-tabular text-xl font-bold text-royal dark:text-gold">
                 {relayBnbSummary
                   ? `${Number(relayBnbSummary.totalBnbBalance).toFixed(5)} BNB`
                   : "0.00000 BNB"}
@@ -375,7 +379,7 @@ export default function AdminWithdrawalsPage() {
               <CardDescription className="text-xs font-semibold uppercase tracking-wider">
                 Auto-Payout Signer
               </CardDescription>
-              <ShieldCheck className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+              <ShieldCheck className="h-4 w-4 text-royal dark:text-gold" />
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -458,7 +462,7 @@ export default function AdminWithdrawalsPage() {
                       <p className="text-[11px] text-muted">{formatUtcDate(w.created_at)}</p>
                     </TableCell>
                     <TableCell className="font-mono-tabular text-xs">
-                      <p className="font-semibold text-[#166534] dark:text-[#b8f22c]">
+                      <p className="font-semibold text-royal dark:text-gold">
                         {formatUsdt(w.net_amount)} USDT
                       </p>
                       <p className="text-[10px] text-muted">{w.network}</p>
@@ -486,7 +490,7 @@ export default function AdminWithdrawalsPage() {
                             href={w.payout.relayExplorerUrl ?? "#"}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-mono-tabular inline-flex items-center gap-1 text-[#166534] hover:underline dark:text-[#b8f22c]"
+                            className="font-mono-tabular inline-flex items-center gap-1 text-royal hover:underline dark:text-gold"
                           >
                             {truncateMiddle(w.payout.relayAddress, 7, 5)}
                             <ExternalLink className="h-3 w-3" />
@@ -530,7 +534,7 @@ export default function AdminWithdrawalsPage() {
                             href={w.explorerTxUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                            className="inline-flex items-center gap-1 font-semibold text-royal hover:underline dark:text-gold"
                           >
                             Hop 2 (User): {truncateMiddle(w.tx_hash, 6, 4)}
                             <ArrowUpRight className="h-3 w-3" />
@@ -767,6 +771,30 @@ export default function AdminWithdrawalsPage() {
                               Reclaim BNB ({Number(w.liveRelayBnb).toFixed(5)})
                             </Button>
                           )}
+                        {isSuperAdmin && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="h-7 text-[11px]"
+                            disabled={isBusy}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Delete withdrawal record for ${w.user_email} (${formatUsdt(w.net_amount)} USDT)? This cannot be undone.`
+                                )
+                              ) {
+                                void act({ action: "delete", withdrawalId: w.id }, w.id);
+                              }
+                            }}
+                          >
+                            {isBusy ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                            Delete
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

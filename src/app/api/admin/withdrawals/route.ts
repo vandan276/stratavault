@@ -229,6 +229,10 @@ const wdActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("reclaim_all_bnb"),
   }),
+  z.object({
+    action: z.literal("delete"),
+    withdrawalId: z.string().uuid(),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
@@ -276,6 +280,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         action: "reclaim_all_bnb",
         bulkSummary,
+      });
+    }
+
+    if (parsed.action === "delete") {
+      const deleted = await withSystemContext(async (client) => {
+        const res = await client.query<{ id: string }>(
+          `DELETE FROM public.crypto_withdrawals WHERE id = $1 RETURNING id`,
+          [parsed.withdrawalId]
+        );
+        return res.rows[0] ?? null;
+      });
+      if (!deleted) {
+        throw new AppError("Withdrawal not found.", 404, "WITHDRAWAL_NOT_FOUND");
+      }
+      return NextResponse.json({
+        action: "delete",
+        withdrawalId: parsed.withdrawalId,
+        deleted: true,
       });
     }
 
