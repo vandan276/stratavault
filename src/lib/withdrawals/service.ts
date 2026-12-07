@@ -987,7 +987,7 @@ export async function submitVerifiedOtpBep20Withdrawal(
         user_id, currency, network, amount, fee_amount, net_amount,
         destination_address, allowlisted_address_id, mfa_verified_at,
         sanctions_check_status, risk_score, status, source_wallet, processed_at
-      ) VALUES ($1, 'USDT', 'BEP20', $2, $3, $4, $5, $6, NOW(), 'clear', 10, 'Processing', $7, NOW())
+      ) VALUES ($1, 'USDT', 'BEP20', $2, $3, $4, $5, $6, NOW(), 'clear', 10, 'Pending', $7, NULL)
       RETURNING id`,
       [
         input.userId,
@@ -1006,7 +1006,7 @@ export async function submitVerifiedOtpBep20Withdrawal(
       userId: input.userId,
       transactionType: "withdrawal_hold",
       amount,
-      description: `Email-OTP verified ${input.sourceWallet.toUpperCase()} withdrawal reserved for automatic 2-hop BEP-20 payout (${withdrawalId})`,
+      description: `Email-OTP verified ${input.sourceWallet.toUpperCase()} withdrawal reserved pending Super Admin confirmation (${withdrawalId})`,
       createdBy: input.userId,
       legs: [
         { accountId: sourceAcc, userId: input.userId, entryType: "DEBIT", amount },
@@ -1023,7 +1023,7 @@ export async function submitVerifiedOtpBep20Withdrawal(
       `INSERT INTO public.crypto_withdrawal_requests (
         withdrawal_id, user_id, network_code, token_symbol, amount, fee_amount, net_amount,
         destination_address, sanctions_status, risk_score, status, signing_status
-      ) VALUES ($1, $2, 'BEP20', 'USDT', $3, $4, $5, $6, 'clear', 10, 'Processing', 'ready_for_signer')
+      ) VALUES ($1, $2, 'BEP20', 'USDT', $3, $4, $5, $6, 'clear', 10, 'Pending', 'pending_approval')
       RETURNING id`,
       [
         withdrawalId,
@@ -1035,21 +1035,21 @@ export async function submitVerifiedOtpBep20Withdrawal(
       ]
     );
 
-    // 6. Derive brand-new Unique BIP-44 Relay Wallet (m/44'/60'/0'/1/{index}) for immediate automatic 2-hop dispatch
+    // 6. Derive Unique BIP-44 Relay Wallet (m/44'/60'/0'/1/{index}) — held in Pending until Super Admin confirms
     const payout = await createBep20WithdrawalPayoutRecord(client, {
       withdrawalId,
       userId: input.userId,
       destinationAddress: destAddr,
       amountUsdt: netAmount.toString(),
-      initialWithdrawalStatus: "Processing",
+      initialWithdrawalStatus: "Pending",
     });
 
     await recordPaymentAuditLog(client, {
       withdrawalRequestId: wdReqIns.rows[0]!.id,
       actorUserId: input.userId,
       actorType: "user",
-      eventType: "withdrawal.otp_verified_auto_dispatch",
-      newStatus: "Processing",
+      eventType: "withdrawal.otp_verified_pending_admin",
+      newStatus: "Pending",
       amount: toDbNumeric(amount, 18),
       details: {
         destinationAddress: destAddr,
@@ -1063,14 +1063,14 @@ export async function submitVerifiedOtpBep20Withdrawal(
       templateCode: "withdrawal_submitted",
       category: "withdrawal",
       variables: { amount: amount.toFixed(2), network: "BEP20" },
-      fallbackTitle: "Automatic Withdrawal Initiated",
-      fallbackMessage: `Your withdrawal of ${amount.toFixed(2)} USDT (BEP-20) to ${destAddr} has been verified and is being transferred automatically on BNB Smart Chain.`,
+      fallbackTitle: "Withdrawal Request Submitted",
+      fallbackMessage: `Your withdrawal of ${amount.toFixed(2)} USDT (BEP-20) to ${destAddr} has been verified and is pending Super Admin confirmation. Withdrawals are processed within 1–2 hours.`,
     });
 
     await recordAuditLog(client, {
       actorUserId: input.userId,
       actorRole: "user",
-      eventType: "withdrawal.otp_verified_auto_submitted",
+      eventType: "withdrawal.otp_verified_pending_admin",
       resourceType: "crypto_withdrawal",
       resourceId: withdrawalId,
       details: {
@@ -1078,14 +1078,14 @@ export async function submitVerifiedOtpBep20Withdrawal(
         amount: amount.toString(),
         destinationAddress: destAddr,
         relayAddress: payout.relayAddress,
-        status: "Processing",
+        status: "Pending",
       },
     });
 
     return {
       withdrawalId,
-      status: "Processing",
-      estimatedCreditWindow: "1–3 minutes",
+      status: "Pending",
+      estimatedCreditWindow: "1–2 hours",
       amount: amount.toString(),
       feeAmount: fee.toString(),
       netAmount: netAmount.toString(),
@@ -1095,18 +1095,7 @@ export async function submitVerifiedOtpBep20Withdrawal(
     };
   });
 
-  // Immediately execute the idempotent 2-hop BEP-20 transfer (Master -> Unique Relay -> Beneficiary)
-  // without waiting for Super Admin permission. Protected by atomic DB lease (DISPATCH_IN_PROGRESS).
-  if (!opts?.skipOnChainBroadcast) {
-    const dispatched = await executeTwoHopBep20Withdrawal(created.withdrawalId);
-    if (dispatched) {
-      return {
-        ...created,
-        status: dispatched.withdrawalStatus,
-        payout: dispatched,
-      };
-    }
-  }
-
+  // Auto-withdrawal is disabled: withdrawals remain Pending until explicitly confirmed by Super Admin.
+  void opts;
   return created;
 }

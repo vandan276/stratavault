@@ -425,8 +425,8 @@ export async function executeTwoHopBep20Withdrawal(
       return { job: row, claimed: false };
     }
 
-    // Do not auto-dispatch withdrawals explicitly flagged Under Review
-    if (row.withdrawal_status === "Under Review") {
+    // Do not auto-dispatch withdrawals until Super Admin explicitly confirms/approves them
+    if (row.withdrawal_status === "Pending" || row.withdrawal_status === "Under Review") {
       return { job: row, claimed: false };
     }
 
@@ -1311,7 +1311,7 @@ export async function processPendingBep20Withdrawals(limit = 15): Promise<{
          (p.user_tx_hash IS NOT NULL) AS has_user_tx
        FROM public.bep20_withdrawal_payouts p
        JOIN public.crypto_withdrawals w ON w.id = p.withdrawal_id
-       WHERE w.status IN ('Pending', 'Approved', 'Processing')
+       WHERE w.status IN ('Approved', 'Processing')
          AND p.status <> 'COMPLETED'
          AND (
            p.user_tx_hash IS NOT NULL

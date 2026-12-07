@@ -1419,27 +1419,48 @@ export async function changeUserSponsorAuthorized(input: {
       );
     }
 
-    // Sync L1..L7 referrals table for moved subtree
+    // Sync L1..L7 referrals table for moved subtree:
+    // Suspend old edges that have historical referral_rewards FK references, and delete unreferenced old edges.
     await client.query(
-      `DELETE FROM public.referrals
-       WHERE descendant_user_id IN (
+      `UPDATE public.referrals r
+       SET status = 'suspended'
+       WHERE r.descendant_user_id IN (
          SELECT descendant_user_id FROM public.referral_closure WHERE ancestor_user_id = $1
        )
-       AND ancestor_user_id NOT IN (
+       AND r.ancestor_user_id NOT IN (
          SELECT descendant_user_id FROM public.referral_closure WHERE ancestor_user_id = $1
+       )
+       AND EXISTS (
+         SELECT 1 FROM public.referral_rewards rr WHERE rr.referral_id = r.id
        )`,
       [input.targetUserId]
     );
 
     await client.query(
-      `INSERT INTO public.referrals (ancestor_user_id, descendant_user_id, level, status)
-       SELECT ancestor_user_id, descendant_user_id, depth, 'active'
-       FROM public.referral_closure
-       WHERE descendant_user_id IN (
+      `DELETE FROM public.referrals r
+       WHERE r.descendant_user_id IN (
          SELECT descendant_user_id FROM public.referral_closure WHERE ancestor_user_id = $1
        )
-       AND depth BETWEEN 1 AND 7
-       ON CONFLICT (ancestor_user_id, descendant_user_id) DO NOTHING`,
+       AND r.ancestor_user_id NOT IN (
+         SELECT descendant_user_id FROM public.referral_closure WHERE ancestor_user_id = $1
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM public.referral_rewards rr WHERE rr.referral_id = r.id
+       )`,
+      [input.targetUserId]
+    );
+
+    await client.query(
+      `INSERT INTO public.referrals (ancestor_user_id, descendant_user_id, level, referral_code_id, status)
+       SELECT c.ancestor_user_id, c.descendant_user_id, c.depth, rc.id, 'active'
+       FROM public.referral_closure c
+       JOIN public.referral_codes rc ON rc.user_id = c.ancestor_user_id
+       WHERE c.descendant_user_id IN (
+         SELECT descendant_user_id FROM public.referral_closure WHERE ancestor_user_id = $1
+       )
+       AND c.depth BETWEEN 1 AND 7
+       ON CONFLICT (ancestor_user_id, descendant_user_id)
+       DO UPDATE SET level = EXCLUDED.level, status = 'active'`,
       [input.targetUserId]
     );
 

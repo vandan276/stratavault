@@ -489,7 +489,7 @@ export default function WithdrawPage() {
       }
 
       setNotice(
-        `Withdrawal confirmed! Your ${formatUsdt(data.netAmount ?? amount)} USDT (BEP-20) payout is being sent automatically to your wallet (~1–3 minutes).`
+        `Withdrawal request submitted! Your ${formatUsdt(data.netAmount ?? amount)} USDT (BEP-20) payout is pending Super Admin confirmation and will be processed within 1–2 hours.`
       );
       await load();
     } catch {
@@ -529,8 +529,8 @@ export default function WithdrawPage() {
             Withdraw USDT (BEP-20)
           </h1>
           <p className="text-sm text-muted">
-            BscScan-verified beneficiaries, email OTP security, and instant automatic USDT (BEP-20)
-            payouts settled on BNB Smart Chain.
+            BscScan-verified beneficiaries, email OTP security, and Super Admin-confirmed USDT (BEP-20)
+            payouts settled on BNB Smart Chain within 1–2 hours.
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => void load()}>
@@ -566,15 +566,15 @@ export default function WithdrawPage() {
           className={`cursor-pointer rounded-2xl border p-4 text-left transition-all ${
             sourceWallet === "roi"
               ? "paynx-lime-card"
-              : "fintech-card hover:border-[#166534]/40 dark:hover:border-[#b8f22c]/40"
+              : "fintech-card hover:border-royal/40 dark:hover:border-gold/40"
           }`}
         >
           <div className="flex items-center justify-between">
             <span
               className={`text-[11px] font-bold uppercase tracking-wider ${
                 sourceWallet === "roi"
-                  ? "text-[#0d3116]"
-                  : "text-[#166534] dark:text-[#b8f22c]"
+                  ? "text-on-gold"
+                  : "text-royal dark:text-gold"
               }`}
             >
               ROI Wallet · Withdrawable
@@ -582,21 +582,21 @@ export default function WithdrawPage() {
             <Award
               className={`h-4 w-4 ${
                 sourceWallet === "roi"
-                  ? "text-[#091a07]"
-                  : "text-[#166534] dark:text-[#b8f22c]"
+                  ? "text-on-gold"
+                  : "text-royal dark:text-gold"
               }`}
             />
           </div>
           <p
             className={`font-mono-tabular mt-2 text-2xl font-extrabold ${
-              sourceWallet === "roi" ? "text-[#091a07]" : "text-heading"
+              sourceWallet === "roi" ? "text-on-gold" : "text-heading"
             }`}
           >
             {formatUsdt(balances.roiBalance)} USDT
           </p>
           <p
             className={`mt-1 text-[11px] ${
-              sourceWallet === "roi" ? "font-semibold text-[#0d3116]/80" : "text-muted"
+              sourceWallet === "roi" ? "font-semibold text-on-gold/80" : "text-muted"
             }`}
           >
             {sourceWallet === "roi" ? "Selected for withdrawal" : "Click to withdraw from ROI"}
@@ -613,15 +613,15 @@ export default function WithdrawPage() {
           className={`cursor-pointer rounded-2xl border p-4 text-left transition-all ${
             sourceWallet === "referral"
               ? "paynx-lime-card"
-              : "fintech-card hover:border-[#166534]/40 dark:hover:border-[#b8f22c]/40"
+              : "fintech-card hover:border-royal/40 dark:hover:border-gold/40"
           }`}
         >
           <div className="flex items-center justify-between">
             <span
               className={`text-[11px] font-bold uppercase tracking-wider ${
                 sourceWallet === "referral"
-                  ? "text-[#0d3116]"
-                  : "text-[#166534] dark:text-[#b8f22c]"
+                  ? "text-on-gold"
+                  : "text-royal dark:text-gold"
               }`}
             >
               Referral Wallet · Withdrawable
@@ -629,21 +629,21 @@ export default function WithdrawPage() {
             <Users
               className={`h-4 w-4 ${
                 sourceWallet === "referral"
-                  ? "text-[#091a07]"
-                  : "text-[#166534] dark:text-[#b8f22c]"
+                  ? "text-on-gold"
+                  : "text-royal dark:text-gold"
               }`}
             />
           </div>
           <p
             className={`font-mono-tabular mt-2 text-2xl font-extrabold ${
-              sourceWallet === "referral" ? "text-[#091a07]" : "text-heading"
+              sourceWallet === "referral" ? "text-on-gold" : "text-heading"
             }`}
           >
             {formatUsdt(balances.referralBalance)} USDT
           </p>
           <p
             className={`mt-1 text-[11px] ${
-              sourceWallet === "referral" ? "font-semibold text-[#0d3116]/80" : "text-muted"
+              sourceWallet === "referral" ? "font-semibold text-on-gold/80" : "text-muted"
             }`}
           >
             {sourceWallet === "referral"
@@ -695,7 +695,7 @@ export default function WithdrawPage() {
       {/* ============ PRIVATE CLIENT WITHDRAWAL STATUS TRACKER (NO INTERNAL WALLET EXPOSURE) ============ */}
       {trackedPayout && (
         <Card className="overflow-hidden border border-hairline bg-surface">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+          <div className="h-1.5 w-full bg-gradient-to-r from-royal via-gold-deep to-gold" />
           <CardHeader className="border-b border-hairline pb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -705,7 +705,7 @@ export default function WithdrawPage() {
                   ) : trackedPayout.stage === "rejected" ? (
                     <AlertTriangle className="h-5 w-5 text-red-500" />
                   ) : (
-                    <Loader2 className="h-5 w-5 animate-spin text-[#166534] dark:text-[#b8f22c]" />
+                    <Loader2 className="h-5 w-5 animate-spin text-royal dark:text-gold" />
                   )}
                   <CardTitle>
                     Withdrawal Status · {formatUsdt(trackedPayout.amountUsdt)} USDT
@@ -715,7 +715,7 @@ export default function WithdrawPage() {
                   ) : trackedPayout.stage === "rejected" ? (
                     <StatusBadge status="Rejected" />
                   ) : (
-                    <Badge variant="warning">Auto-Processing · ~1–3 mins</Badge>
+                    <Badge variant="warning">Pending Confirmation · 1–2 hrs</Badge>
                   )}
                 </div>
                 <CardDescription className="mt-1">
@@ -723,14 +723,14 @@ export default function WithdrawPage() {
                     ? "Your USDT (BEP-20) withdrawal has been credited to your beneficiary wallet."
                     : trackedPayout.stage === "rejected"
                     ? "This withdrawal request was declined and funds were returned to your wallet."
-                    : "Your withdrawal is verified and is being transferred automatically to your USDT (BEP-20) wallet."}
+                    : "Your withdrawal is verified and pending Super Admin confirmation. Payouts are processed within 1–2 hours."}
                 </CardDescription>
               </div>
 
               <div className="flex items-center gap-2">
                 {trackedPayout.stage !== "completed" && trackedPayout.stage !== "rejected" && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3 py-1 font-mono-tabular text-xs font-semibold text-heading">
-                    <Clock className="h-3.5 w-3.5 text-[#166534] dark:text-[#b8f22c]" />
+                    <Clock className="h-3.5 w-3.5 text-royal dark:text-gold" />
                     Auto-refresh in {nextPollIn}s
                   </span>
                 )}
@@ -749,16 +749,16 @@ export default function WithdrawPage() {
 
           <CardContent className="space-y-4 pt-5">
             {trackedPayout.stage !== "completed" && trackedPayout.stage !== "rejected" && (
-              <div className="flex items-start gap-3 rounded-xl border border-[#166534]/30 bg-[#e6f8b5]/55 p-3.5 text-xs text-[#0a2310] dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/12 dark:text-[#e6f9b8]">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
+              <div className="flex items-start gap-3 rounded-xl border border-royal/30 bg-gold-soft/55 p-3.5 text-xs text-ink dark:border-gold/35 dark:bg-gold/12 dark:text-gold-soft">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-royal dark:text-gold" />
                 <div>
-                  <p className="font-bold">Automatic On-Chain Transfer (~1–3 Minutes)</p>
+                  <p className="font-bold">Super Admin Confirmation Required (1–2 Hours)</p>
                   <p className="mt-0.5 opacity-90">
                     Your {formatUsdt(trackedPayout.amountUsdt)} USDT withdrawal to{" "}
                     <span className="font-mono-tabular font-semibold">
                       {truncateMiddle(trackedPayout.destinationAddress, 8, 6)}
                     </span>{" "}
-                    is being sent automatically on BNB Smart Chain. You will also receive an email
+                    is queued for Super Admin confirmation and will be sent on BNB Smart Chain within 1–2 hours. You will also receive an email
                     receipt once confirmed on BscScan.
                   </p>
                 </div>
@@ -780,7 +780,7 @@ export default function WithdrawPage() {
                   desc:
                     trackedPayout.stage === "completed" || trackedPayout.txHash
                       ? "Transfer dispatched"
-                      : "Dispatching on BSC (~1–3 mins)",
+                      : "Pending Super Admin confirmation (1–2 hrs)",
                   done: payoutStepIndex >= 2,
                 },
                 {
@@ -800,7 +800,7 @@ export default function WithdrawPage() {
                   key={s.step}
                   className={`rounded-xl border p-3.5 text-xs ${
                     s.done
-                      ? "border-[#166534]/30 bg-[#e6f8b5]/45 dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/10"
+                      ? "border-royal/30 bg-gold-soft/45 dark:border-gold/30 dark:bg-gold/10"
                       : "border-hairline bg-subtle/50"
                   }`}
                 >
@@ -809,7 +809,7 @@ export default function WithdrawPage() {
                       Step {s.step}
                     </span>
                     {s.done ? (
-                      <CheckCircle2 className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+                      <CheckCircle2 className="h-4 w-4 text-royal dark:text-gold" />
                     ) : (
                       <Clock className="h-3.5 w-3.5 text-muted" />
                     )}
@@ -821,7 +821,7 @@ export default function WithdrawPage() {
                       href={s.txUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                      className="mt-1.5 inline-flex items-center gap-1 font-semibold text-royal hover:underline dark:text-gold"
                     >
                       View Receipt <ExternalLink className="h-3 w-3" />
                     </a>
@@ -837,14 +837,14 @@ export default function WithdrawPage() {
                   <span className="font-semibold text-heading">
                     BNB Smart Chain Confirmation Progress
                   </span>
-                  <span className="font-mono-tabular font-bold text-[#166534] dark:text-[#b8f22c]">
+                  <span className="font-mono-tabular font-bold text-royal dark:text-gold">
                     {Math.min(trackedPayout.confirmations, trackedPayout.requiredConfirmations)} /{" "}
                     {trackedPayout.requiredConfirmations} blocks ({confirmPct}%)
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c] transition-all duration-700"
+                    className="h-full rounded-full bg-gradient-to-r from-royal via-gold-deep to-gold transition-all duration-700"
                     style={{ width: `${Math.max(6, confirmPct)}%` }}
                   />
                 </div>
@@ -860,7 +860,7 @@ export default function WithdrawPage() {
                       href={trackedPayout.txExplorerUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                      className="inline-flex items-center gap-1 font-semibold text-royal hover:underline dark:text-gold"
                     >
                       View Receipt on BscScan <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
@@ -878,7 +878,7 @@ export default function WithdrawPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+              <KeyRound className="h-5 w-5 text-royal dark:text-gold" />
               Request USDT (BEP-20) Withdrawal
             </CardTitle>
             <CardDescription>
@@ -911,7 +911,7 @@ export default function WithdrawPage() {
                   <span className="text-muted">
                     Selected: <strong className="text-heading">{selectedWalletLabel}</strong>
                   </span>
-                  <span className="font-mono-tabular font-bold text-[#166534] dark:text-[#b8f22c]">
+                  <span className="font-mono-tabular font-bold text-royal dark:text-gold">
                     {formatUsdt(selectedWalletBalance)} USDT available
                   </span>
                 </div>
@@ -947,7 +947,7 @@ export default function WithdrawPage() {
               </div>
 
               {amount && isAllowedWithdrawalAmount(amount) && (
-                <div className="rounded-xl border border-[#166534]/25 bg-[#e6f8b5]/50 p-3 text-xs text-[#0a2310] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/10 dark:text-[#e6f9b8]">
+                <div className="rounded-xl border border-royal/25 bg-gold-soft/50 p-3 text-xs text-ink dark:border-gold/30 dark:bg-gold/10 dark:text-gold-soft">
                   Withdrawal amount: <strong>{Number(amount).toLocaleString()} USDT</strong> · Fee:{" "}
                   <strong>0%</strong> · You receive:{" "}
                   <strong>
@@ -957,8 +957,8 @@ export default function WithdrawPage() {
                     })}{" "}
                     USDT
                   </strong>
-                  <p className="mt-1.5 text-[11px] font-medium text-[#166534] dark:text-[#b8f22c]">
-                    Automatic payout: dispatched immediately after OTP verification (~1–3 minutes on BSC).
+                  <p className="mt-1.5 text-[11px] font-medium text-royal dark:text-gold">
+                    Processing time: 1–2 hours after Super Admin confirmation on BNB Smart Chain.
                   </p>
                 </div>
               )}
@@ -977,7 +977,7 @@ export default function WithdrawPage() {
                         }}
                         className={`cursor-pointer rounded-full px-2.5 py-0.5 ${
                           addressMode === "saved"
-                            ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                            ? "bg-ink text-gold-light dark:bg-gold dark:text-on-gold"
                             : "text-muted"
                         }`}
                       >
@@ -993,7 +993,7 @@ export default function WithdrawPage() {
                         }}
                         className={`cursor-pointer rounded-full px-2.5 py-0.5 ${
                           addressMode === "new"
-                            ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                            ? "bg-ink text-gold-light dark:bg-gold dark:text-on-gold"
                             : "text-muted"
                         }`}
                       >
@@ -1134,11 +1134,11 @@ export default function WithdrawPage() {
             {otpChallenge && (
               <form
                 onSubmit={handleConfirmOtpWithdrawal}
-                className="space-y-4 rounded-2xl border border-[#166534]/35 bg-[#e6f8b5]/35 p-4 dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/10"
+                className="space-y-4 rounded-2xl border border-royal/35 bg-gold-soft/35 p-4 dark:border-gold/35 dark:bg-gold/10"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+                    <Mail className="h-4 w-4 text-royal dark:text-gold" />
                     <span className="text-xs font-bold uppercase tracking-wider text-heading">
                       Email OTP Verification Required
                     </span>
@@ -1221,7 +1221,7 @@ export default function WithdrawPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+              <ShieldCheck className="h-5 w-5 text-royal dark:text-gold" />
               Saved USDT (BEP-20) Beneficiaries
             </CardTitle>
             <CardDescription>
@@ -1310,7 +1310,7 @@ export default function WithdrawPage() {
                         href={b.explorerUrl || `https://bscscan.com/address/${b.address}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-mono-tabular mt-0.5 inline-flex items-center gap-1 text-muted hover:text-[#166534] hover:underline dark:hover:text-[#b8f22c]"
+                        className="font-mono-tabular mt-0.5 inline-flex items-center gap-1 text-muted hover:text-royal hover:underline dark:hover:text-gold"
                       >
                         {truncateMiddle(b.address, 10, 8)}
                         <ExternalLink className="h-3 w-3" />
@@ -1375,7 +1375,7 @@ export default function WithdrawPage() {
               <TableBody>
                 {withdrawals.map((wd) => (
                   <TableRow key={wd.id}>
-                    <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
+                    <TableCell className="font-mono-tabular text-xs font-semibold text-royal dark:text-gold">
                       {formatUsdt(wd.net_amount)} USDT
                     </TableCell>
                     <TableCell className="font-mono-tabular text-xs">
@@ -1386,7 +1386,7 @@ export default function WithdrawPage() {
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-body hover:text-[#166534] hover:underline dark:hover:text-[#b8f22c]"
+                        className="inline-flex items-center gap-1 text-body hover:text-royal hover:underline dark:hover:text-gold"
                       >
                         {truncateMiddle(wd.destination_address, 8, 6)}
                         <ExternalLink className="h-3 w-3" />
@@ -1398,7 +1398,7 @@ export default function WithdrawPage() {
                           href={wd.explorerTxUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                          className="inline-flex items-center gap-1 font-semibold text-royal hover:underline dark:text-gold"
                         >
                           {truncateMiddle(wd.tx_hash, 8, 6)}
                           <ArrowUpRight className="h-3 w-3" />
@@ -1413,7 +1413,7 @@ export default function WithdrawPage() {
                       <StatusBadge status={wd.status} />
                       {(wd.status === "Pending" || wd.status === "Processing") && (
                         <p className="text-[10px] font-medium text-muted">
-                          Auto-settling (~1–3 mins)
+                          Pending confirmation (1–2 hrs)
                         </p>
                       )}
                       {wd.status === "Rejected" && wd.rejection_reason && (

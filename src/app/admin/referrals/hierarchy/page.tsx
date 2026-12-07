@@ -262,6 +262,14 @@ export default function AdminCompleteHierarchyPage() {
     "overview" | "directs" | "levels" | "rewards" | "financial" | "audit"
   >("overview");
   const [overrideReason, setOverrideReason] = useState("");
+  const [sponsorSearch, setSponsorSearch] = useState("");
+  const [sponsorResults, setSponsorResults] = useState<HierarchyNode[]>([]);
+  const [sponsorSearching, setSponsorSearching] = useState(false);
+  const [selectedNewSponsor, setSelectedNewSponsor] = useState<HierarchyNode | null>(null);
+  const [sponsorChangeReason, setSponsorChangeReason] = useState("");
+  const [sponsorChanging, setSponsorChanging] = useState(false);
+  const [sponsorNotice, setSponsorNotice] = useState<string | null>(null);
+  const [sponsorError, setSponsorError] = useState<string | null>(null);
 
   // VIEW COMPLETE DOWNLINE Subtree Explorer State
   const [downlineRoot, setDownlineRoot] = useState<{
@@ -512,6 +520,86 @@ export default function AdminCompleteHierarchyPage() {
     }
   }
 
+  async function searchSponsors(query: string) {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setSponsorResults([]);
+      return;
+    }
+    setSponsorSearching(true);
+    try {
+      const res = await fetch(
+        `/api/admin/referrals/hierarchy?search=${encodeURIComponent(trimmed)}&page=1&limit=8`
+      );
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.nodes)) {
+        setSponsorResults(
+          data.nodes.filter((n: HierarchyNode) => n.userId !== detail?.profile.userId)
+        );
+      } else {
+        setSponsorResults([]);
+      }
+    } catch {
+      setSponsorResults([]);
+    } finally {
+      setSponsorSearching(false);
+    }
+  }
+
+  async function submitSponsorChange(
+    targetUserId: string,
+    newSponsorUserId: string | null,
+    newSponsorLabel: string
+  ) {
+    const targetName = detail?.profile.fullName || targetUserId;
+    const confirmed = window.confirm(
+      `Move ${targetName} (${detail?.profile.memberId ?? ""}) under ${newSponsorLabel}? This will update the referral hierarchy and recalculate counts.`
+    );
+    if (!confirmed) return;
+
+    setError(null);
+    setSponsorNotice(null);
+    setSponsorError(null);
+    setSponsorChanging(true);
+    try {
+      const reason =
+        sponsorChangeReason.trim().length >= 5
+          ? sponsorChangeReason.trim()
+          : `Sponsor reassigned to ${newSponsorLabel} by Super Admin`;
+      const res = await fetch("/api/admin/referrals/hierarchy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_sponsor",
+          targetUserId,
+          newSponsorUserId,
+          reason,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = data.error || "Failed to change sponsor.";
+        setSponsorError(msg);
+        setError(msg);
+        return;
+      }
+      setSponsorSearch("");
+      setSponsorResults([]);
+      setSelectedNewSponsor(null);
+      setSponsorChangeReason("");
+      setSponsorNotice(`Moved ${targetName} under ${newSponsorLabel}.`);
+      setChildrenMap({});
+      await openUserDetail(targetUserId);
+      await loadHierarchy(page, true);
+    } catch {
+      const msg = "Network error while changing sponsor.";
+      setSponsorError(msg);
+      setError(msg);
+    } finally {
+      setSponsorChanging(false);
+    }
+  }
+
   async function applyMatchingOverride(
     targetUserId: string,
     override: "Under Review" | "Suspended" | null
@@ -565,8 +653,8 @@ export default function AdminCompleteHierarchyPage() {
         <div
           className={`group flex flex-col gap-2 rounded-xl border px-3 py-2.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
             selectedUserId === node.userId
-              ? "border-[#166534] bg-[#edf7d6]/70 dark:border-[#b8f22c] dark:bg-[#16260f]"
-              : "border-slate-200/90 bg-white hover:border-[#166534]/35 hover:bg-subtle/60 dark:border-hairline dark:bg-surface dark:hover:bg-subtle/60"
+              ? "border-royal bg-gold-soft/70 dark:border-gold dark:bg-navy-800"
+              : "border-slate-200/90 bg-white hover:border-royal/35 hover:bg-subtle/60 dark:border-hairline dark:bg-surface dark:hover:bg-subtle/60"
           }`}
           style={{ marginLeft: `${Math.min(visualDepth, 8) * 20}px` }}
         >
@@ -581,7 +669,7 @@ export default function AdminCompleteHierarchyPage() {
               disabled={!node.hasChildren}
               className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs transition-colors ${
                 node.hasChildren
-                  ? "cursor-pointer border-[#166534]/25 bg-[#e6f8b5]/80 text-[#0d3116] hover:bg-[#d9f786] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]"
+                  ? "cursor-pointer border-royal/25 bg-gold-soft/80 text-on-gold hover:bg-gold-light dark:border-gold/30 dark:bg-gold/15 dark:text-gold-light"
                   : "cursor-default border-transparent text-slate-300 dark:text-slate-700"
               }`}
               aria-label={isExpanded ? "Collapse branch" : "Expand branch"}
@@ -603,13 +691,13 @@ export default function AdminCompleteHierarchyPage() {
               {/* Ancestor Path Breadcrumb when Searching */}
               {node.ancestorPath && node.ancestorPath.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted">
-                  <span className="font-semibold uppercase text-[#166534] dark:text-[#b8f22c]">Path:</span>
+                  <span className="font-semibold uppercase text-royal dark:text-gold">Path:</span>
                   {node.ancestorPath.map((anc) => (
                     <span key={anc.userId} className="inline-flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => void openUserDetail(anc.userId)}
-                        className="cursor-pointer font-mono-tabular hover:text-[#166534] dark:hover:text-[#b8f22c] hover:underline"
+                        className="cursor-pointer font-mono-tabular hover:text-royal dark:hover:text-gold hover:underline"
                       >
                         {anc.memberId} ({anc.fullName})
                       </button>
@@ -630,7 +718,7 @@ export default function AdminCompleteHierarchyPage() {
                 <button
                   type="button"
                   onClick={() => void openUserDetail(node.userId)}
-                  className="cursor-pointer text-left text-sm font-bold text-heading hover:text-[#166534] hover:underline dark:hover:text-[#b8f22c]"
+                  className="cursor-pointer text-left text-sm font-bold text-heading hover:text-royal hover:underline dark:hover:text-gold"
                 >
                   {node.fullName}
                 </button>
@@ -674,7 +762,7 @@ export default function AdminCompleteHierarchyPage() {
               </span>
               <span className="text-slate-300">|</span>
               <span>
-                Activity: <strong className="font-mono-tabular text-[#166534] dark:text-[#b8f22c]">{node.eligibleActivityCount}</strong>
+                Activity: <strong className="font-mono-tabular text-royal dark:text-gold">{node.eligibleActivityCount}</strong>
               </span>
               <span className="text-slate-300">|</span>
               <span>
@@ -701,7 +789,7 @@ export default function AdminCompleteHierarchyPage() {
             <Button
               size="sm"
               variant="outline"
-              className="h-7 border-hairline text-[11px] text-[#166534] hover:bg-subtle dark:border-[#b8f22c]/30 dark:text-[#b8f22c]"
+              className="h-7 border-hairline text-[11px] text-royal hover:bg-subtle dark:border-gold/30 dark:text-gold"
               onClick={() => void openUserDetail(node.userId)}
             >
               Inspect
@@ -711,7 +799,7 @@ export default function AdminCompleteHierarchyPage() {
 
         {/* Lazy-Loaded Children Subtree */}
         {isExpanded && branch && (
-          <div className="mt-1.5 space-y-1.5 border-l-2 border-[#166534]/25 pl-2 dark:border-[#b8f22c]/30">
+          <div className="mt-1.5 space-y-1.5 border-l-2 border-royal/25 pl-2 dark:border-gold/30">
             {branch.nodes.map((child) => renderTreeNode(child, visualDepth + 1))}
             {branch.hasMore && (
               <div style={{ marginLeft: `${Math.min(visualDepth + 1, 8) * 20}px` }}>
@@ -737,7 +825,7 @@ export default function AdminCompleteHierarchyPage() {
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/20 bg-[#e6f8b5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0d3116] dark:border-[#b8f22c]/25 dark:bg-[#b8f22c]/12 dark:text-[#ccf852]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-royal/20 bg-gold-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-on-gold dark:border-gold/25 dark:bg-gold/12 dark:text-gold-light">
             <FolderTree className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             Referral Management → Complete Hierarchy
           </div>
@@ -765,7 +853,7 @@ export default function AdminCompleteHierarchyPage() {
               </Button>
               <Button
                 size="sm"
-                className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+                className="bg-ink text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
                 asChild
               >
                 <a href={exportUrl("xlsx")}>
@@ -793,7 +881,7 @@ export default function AdminCompleteHierarchyPage() {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {[
-              { label: "Root Users", val: analytics.totalRootUsers, cls: "text-[#166534] dark:text-[#b8f22c]" },
+              { label: "Root Users", val: analytics.totalRootUsers, cls: "text-royal dark:text-gold" },
               { label: "Total Network", val: analytics.totalNetworkMembers, cls: "text-heading" },
               { label: "Direct Referrals", val: analytics.totalDirectReferrals, cls: "text-emerald-700 dark:text-emerald-400" },
               { label: "Qualified", val: analytics.qualifiedUsers, cls: "text-emerald-700 dark:text-emerald-400" },
@@ -828,7 +916,7 @@ export default function AdminCompleteHierarchyPage() {
                     key={lvl.level}
                     className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-center dark:border-hairline dark:bg-subtle/60"
                   >
-                    <p className="text-[11px] font-bold text-[#166534] dark:text-[#b8f22c]">
+                    <p className="text-[11px] font-bold text-royal dark:text-gold">
                       {lvl.label}
                     </p>
                     <p className="font-mono-tabular mt-1 text-lg font-bold text-heading">
@@ -853,7 +941,7 @@ export default function AdminCompleteHierarchyPage() {
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Search className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+              <Search className="h-4 w-4 text-royal dark:text-gold" />
               Search &amp; Server-Side Hierarchy Filters
             </CardTitle>
             <div className="flex gap-2">
@@ -870,7 +958,7 @@ export default function AdminCompleteHierarchyPage() {
               </Button>
               <Button
                 size="sm"
-                className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+                className="bg-ink text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
                 onClick={() => void loadHierarchy(1, true)}
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Apply
@@ -892,7 +980,7 @@ export default function AdminCompleteHierarchyPage() {
             <Button
               type="button"
               onClick={() => void loadHierarchy(1, false)}
-              className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+              className="bg-ink text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
             >
               <Search className="h-4 w-4" /> Search Network
             </Button>
@@ -993,7 +1081,7 @@ export default function AdminCompleteHierarchyPage() {
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2 text-heading">
-              <GitBranch className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+              <GitBranch className="h-5 w-5 text-royal dark:text-gold" />
               {mode === "search_results"
                 ? `Filtered Hierarchy Results (${total} users)`
                 : `Platform Root Hierarchy Tree (${total} root users)`}
@@ -1045,7 +1133,7 @@ export default function AdminCompleteHierarchyPage() {
       {/* COMPLETE DOWNLINE SUBTREE EXPLORER (Triggered by VIEW COMPLETE DOWNLINE) */}
       {downlineRoot && (
         <Card className="border-hairline bg-surface">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+          <div className="h-1.5 w-full bg-gradient-to-r from-royal via-gold-deep to-gold" />
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-heading">
@@ -1126,7 +1214,7 @@ export default function AdminCompleteHierarchyPage() {
                         <TableCell className="font-mono-tabular text-xs">
                           {m.directReferralCount} / {m.totalDownlineCount}
                         </TableCell>
-                        <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
+                        <TableCell className="font-mono-tabular text-xs font-semibold text-royal dark:text-gold">
                           {m.eligibleActivityCount}
                         </TableCell>
                         <TableCell>
@@ -1186,7 +1274,7 @@ export default function AdminCompleteHierarchyPage() {
           <div className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-hairline bg-white p-6 shadow-2xl dark:border-hairline dark:bg-surface">
             <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#166534] dark:text-[#b8f22c]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-royal dark:text-gold">
                   Individual User Hierarchy Inspection
                 </p>
                 <h2 className="font-display mt-1 text-xl font-bold text-heading">
@@ -1218,7 +1306,7 @@ export default function AdminCompleteHierarchyPage() {
             ) : (
               <div className="mt-5 space-y-5">
                 {/* Action Banner + VIEW COMPLETE DOWNLINE */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-gradient-to-r from-[#edf7d6] via-surface to-[#f5f8f1] p-4 dark:border-[#b8f22c]/25 dark:from-[#15240e] dark:via-surface dark:to-[#111c0b]">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-gradient-to-r from-gold-soft via-surface to-canvas p-4 dark:border-gold/25 dark:from-navy-800 dark:via-surface dark:to-navy-900">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={detail.matchingProgress.matchingQualificationStatus} />
                     <StatusBadge status={detail.profile.kycStatus} />
@@ -1227,7 +1315,7 @@ export default function AdminCompleteHierarchyPage() {
                   {capabilities?.canViewCompleteHierarchy && (
                     <Button
                       size="sm"
-                      className="bg-[#0d2b14] font-semibold text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+                      className="bg-ink font-semibold text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
                       onClick={() => {
                         void loadCompleteDownline(
                           {
@@ -1270,7 +1358,7 @@ export default function AdminCompleteHierarchyPage() {
                       onClick={() => setDetailTab(t.id)}
                       className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                         detailTab === t.id
-                          ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                          ? "bg-ink text-gold-light dark:bg-gold dark:text-on-gold"
                           : "bg-subtle text-body hover:text-heading"
                       }`}
                     >
@@ -1285,7 +1373,7 @@ export default function AdminCompleteHierarchyPage() {
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="rounded-xl border border-hairline bg-subtle/50 p-3.5 text-xs space-y-1.5">
                         <p className="flex items-center gap-1.5 font-bold text-heading">
-                          <User className="h-3.5 w-3.5 text-[#166534] dark:text-[#b8f22c]" /> Personal Information
+                          <User className="h-3.5 w-3.5 text-royal dark:text-gold" /> Personal Information
                         </p>
                         <p>Name: <strong>{detail.profile.fullName}</strong></p>
                         <p>Email: <strong className="font-mono-tabular">{detail.profile.email}</strong></p>
@@ -1308,7 +1396,7 @@ export default function AdminCompleteHierarchyPage() {
                             <button
                               type="button"
                               onClick={() => void openUserDetail(detail.sponsor!.userId)}
-                              className="cursor-pointer font-mono-tabular font-bold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                              className="cursor-pointer font-mono-tabular font-bold text-royal hover:underline dark:text-gold"
                             >
                               {detail.sponsor.memberId} ({detail.sponsor.fullName})
                             </button>
@@ -1322,9 +1410,9 @@ export default function AdminCompleteHierarchyPage() {
                     </div>
 
                     {/* Matching Progress Summary */}
-                    <div className="rounded-xl border border-[#166534]/20 bg-[#edf7d6]/55 p-4 space-y-3 dark:border-[#b8f22c]/25 dark:bg-[#15240e]">
+                    <div className="rounded-xl border border-royal/20 bg-gold-soft/55 p-4 space-y-3 dark:border-gold/25 dark:bg-navy-800">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold uppercase tracking-wider text-[#166534] dark:text-[#b8f22c]">
+                        <p className="text-xs font-bold uppercase tracking-wider text-royal dark:text-gold">
                           Matching Qualification ({detail.matchingProgress.policyMode})
                         </p>
                         <StatusBadge status={detail.matchingProgress.matchingQualificationStatus} />
@@ -1344,7 +1432,7 @@ export default function AdminCompleteHierarchyPage() {
                         </div>
                         <div>
                           <span className="text-muted">Eligible Directs</span>
-                          <p className="font-mono-tabular text-base font-bold text-[#166534] dark:text-[#b8f22c]">
+                          <p className="font-mono-tabular text-base font-bold text-royal dark:text-gold">
                             {detail.matchingProgress.eligibleDirectReferralCount}
                           </p>
                         </div>
@@ -1401,6 +1489,152 @@ export default function AdminCompleteHierarchyPage() {
                               </Button>
                             )}
                           </div>
+                        </div>
+                      )}
+                      {detail.permissions.canManageHierarchyStructure && (
+                        <div className="border-t border-hairline pt-3 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[11px] font-semibold text-muted">
+                              Super Admin: Change Sponsor (Move in Hierarchy)
+                            </p>
+                            <span className="text-[10px] text-muted">
+                              Current:{" "}
+                              <strong className="text-heading">
+                                {detail.sponsor?.fullName
+                                  ? `${detail.sponsor.fullName} (${detail.sponsor.memberId ?? ""})`
+                                  : "ROOT"}
+                              </strong>
+                            </span>
+                          </div>
+
+                          {sponsorNotice && (
+                            <p className="rounded-md bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                              {sponsorNotice}
+                            </p>
+                          )}
+
+                          {sponsorError && (
+                            <p className="rounded-md bg-red-500/10 px-2.5 py-1.5 text-[11px] font-medium text-red-700 dark:text-red-300">
+                              {sponsorError}
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap gap-2">
+                            <Input
+                              value={sponsorSearch}
+                              onChange={(e) => {
+                                setSponsorSearch(e.target.value);
+                                setSelectedNewSponsor(null);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void searchSponsors(sponsorSearch);
+                                }
+                              }}
+                              placeholder="Search new leader by name, email, or SV-ID..."
+                              className="h-8 flex-1 text-xs"
+                            />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 text-[11px]"
+                              disabled={sponsorSearching || !sponsorSearch.trim()}
+                              onClick={() => void searchSponsors(sponsorSearch)}
+                            >
+                              {sponsorSearching ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Search className="h-3.5 w-3.5" />
+                              )}
+                              Find Leader
+                            </Button>
+                            {detail.sponsor?.userId && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 text-[11px]"
+                                disabled={sponsorChanging}
+                                onClick={() =>
+                                  void submitSponsorChange(detail.profile.userId, null, "ROOT")
+                                }
+                              >
+                                Move to ROOT
+                              </Button>
+                            )}
+                          </div>
+
+                          {sponsorResults.length > 0 && (
+                            <div className="max-h-40 overflow-y-auto rounded-lg border border-hairline bg-surface-muted/40 divide-y divide-hairline">
+                              {sponsorResults.map((candidate) => {
+                                const isSelected = selectedNewSponsor?.userId === candidate.userId;
+                                const isCurrent =
+                                  detail.sponsor?.userId === candidate.userId;
+                                return (
+                                  <button
+                                    key={candidate.userId}
+                                    type="button"
+                                    disabled={isCurrent}
+                                    onClick={() => setSelectedNewSponsor(candidate)}
+                                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs transition ${
+                                      isSelected
+                                        ? "bg-royal/10 text-royal dark:bg-gold/15 dark:text-gold font-semibold"
+                                        : isCurrent
+                                          ? "opacity-50 cursor-not-allowed"
+                                          : "hover:bg-surface-muted"
+                                    }`}
+                                  >
+                                    <span className="truncate">
+                                      {candidate.fullName}{" "}
+                                      <span className="font-mono text-[10px] text-muted">
+                                        ({candidate.memberId})
+                                      </span>{" "}
+                                      <span className="text-[10px] text-muted">
+                                        {candidate.email}
+                                      </span>
+                                    </span>
+                                    <span className="shrink-0 text-[10px]">
+                                      {isCurrent
+                                        ? "Current"
+                                        : isSelected
+                                          ? "Selected"
+                                          : "Select"}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {selectedNewSponsor && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-royal/30 bg-royal/5 p-2 dark:border-gold/30 dark:bg-gold/5">
+                              <Input
+                                value={sponsorChangeReason}
+                                onChange={(e) => setSponsorChangeReason(e.target.value)}
+                                placeholder="Reason for reassignment (optional)..."
+                                className="h-8 flex-1 text-xs"
+                              />
+                              <Button
+                                size="sm"
+                                className="h-8 text-[11px]"
+                                disabled={sponsorChanging}
+                                onClick={() =>
+                                  void submitSponsorChange(
+                                    detail.profile.userId,
+                                    selectedNewSponsor.userId,
+                                    `${selectedNewSponsor.fullName} (${selectedNewSponsor.memberId})`
+                                  )
+                                }
+                              >
+                                {sponsorChanging ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <GitBranch className="h-3.5 w-3.5" />
+                                )}
+                                Move under {selectedNewSponsor.fullName}
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
