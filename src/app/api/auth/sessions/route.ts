@@ -63,7 +63,7 @@ export async function GET() {
 const revokeSchema = z.object({ sessionId: z.string().uuid() });
 
 export async function DELETE(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "auth:sessions:revoke", maxRequests: 20 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "auth:sessions:revoke", maxRequests: 20 });
   if (blocked) return blocked;
 
   try {

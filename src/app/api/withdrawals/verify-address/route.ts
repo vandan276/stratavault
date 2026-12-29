@@ -11,7 +11,7 @@ const verifySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "withdrawals:verify-address",
     maxRequests: 30,
     windowMs: 60_000,

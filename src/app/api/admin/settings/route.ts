@@ -49,7 +49,7 @@ const updateSettingSchema = z.object({
 });
 
 export async function PATCH(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:settings:patch", maxRequests: 20 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "admin:settings:patch", maxRequests: 20 });
   if (blocked) return blocked;
 
   try {

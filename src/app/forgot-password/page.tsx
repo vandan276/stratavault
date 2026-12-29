@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, KeyRound } from "lucide-react";
-import { PublicShell } from "@/components/layout/public-shell";
+import { AuthShell } from "@/components/layout/auth-shell";
 import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -72,15 +72,15 @@ function ForgotPasswordInner() {
   }
 
   return (
-    <div className="corp-hero-canvas min-h-[calc(100vh-10rem)] py-16">
-      <div className="corp-grid-bg mx-auto max-w-md px-4 sm:px-6">
+    <div>
+      <div className="mx-auto w-full max-w-md">
         <Card className="overflow-hidden rounded-3xl">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+          
           <CardHeader className="text-center">
             <div className="flex justify-center pb-1">
               <RoyaltyLogo className="h-20 w-auto" />
             </div>
-            <div className="flex items-center justify-center gap-1.5 text-[#166534] dark:text-[#b8f22c]">
+            <div className="flex items-center justify-center gap-1.5 text-royal dark:text-gold">
               <KeyRound className="h-4 w-4" />
               <span className="text-xs font-semibold uppercase tracking-widest">
                 Account Recovery
@@ -166,7 +166,7 @@ function ForgotPasswordInner() {
             <p className="mt-5 text-center text-xs text-muted">
               <Link
                 href="/login"
-                className="font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                className="font-semibold text-royal hover:underline dark:text-gold"
               >
                 Return to Sign In
               </Link>
@@ -180,10 +180,10 @@ function ForgotPasswordInner() {
 
 export default function ForgotPasswordPage() {
   return (
-    <PublicShell>
+    <AuthShell>
       <Suspense fallback={<div className="p-16 text-center text-sm text-muted">Loading...</div>}>
         <ForgotPasswordInner />
       </Suspense>
-    </PublicShell>
+    </AuthShell>
   );
 }

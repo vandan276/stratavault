@@ -47,7 +47,7 @@ export default function HowItWorksPage() {
             <Card key={s.num} className="fintech-card-hover">
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-3">
-                  <span className="font-mono-tabular rounded-full border border-[#166534]/25 bg-[#e6f8b5] px-3 py-1 text-xs font-bold text-[#0a2310] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]">
+                  <span className="font-mono-tabular rounded-full border border-royal/25 bg-gold-soft px-3 py-1 text-xs font-bold text-ink dark:border-gold/30 dark:bg-gold/15 dark:text-gold-light">
                     STEP {s.num}
                   </span>
                   <CardTitle className="text-lg">{s.title}</CardTitle>
@@ -63,19 +63,19 @@ export default function HowItWorksPage() {
         <div className="paynx-lime-card rounded-3xl p-6 sm:p-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0d2b14]" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
               <div>
-                <h3 className="font-display text-lg font-bold text-[#091a07]">
+                <h3 className="font-display text-lg font-bold text-on-gold">
                   Ready to Activate Your Portal?
                 </h3>
-                <p className="text-sm text-[#0d3116]/80">
+                <p className="text-sm text-on-gold/80">
                   Open your client account now and access your segregated ROI and Referral wallets.
                 </p>
               </div>
             </div>
             <Link
               href="/register"
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#0a1d08] px-6 text-sm font-semibold text-[#d5fa69] transition-colors hover:bg-[#143310]"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-gold-light transition-colors hover:bg-navy-800"
             >
               Open Client Account <ArrowRight className="h-4 w-4" />
             </Link>

@@ -223,7 +223,7 @@ export default function AdminSettingsPage() {
                     <TableRow key={l.id}>
                       <TableCell className="text-xs">{l.actor_email ?? "Anonymous/System"}</TableCell>
                       <TableCell className="text-xs">{l.actor_role}</TableCell>
-                      <TableCell className="font-mono-tabular text-xs text-[#166534] dark:text-[#b8f22c]">
+                      <TableCell className="font-mono-tabular text-xs text-royal dark:text-gold">
                         {l.event_type}
                       </TableCell>
                       <TableCell className="text-xs">{l.resource_type}</TableCell>

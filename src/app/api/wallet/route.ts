@@ -44,10 +44,7 @@ export async function GET() {
       };
 
       const total = add(
-        add(
-          add(w.available_balance, w.pending_balance),
-          add(w.restricted_balance, w.invested_balance)
-        ),
+        add(w.available_balance, w.invested_balance),
         add(w.roi_balance, w.referral_balance)
       );
 

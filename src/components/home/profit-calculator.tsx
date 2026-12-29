@@ -41,7 +41,7 @@ export function ProfitCalculator({
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-subtle/70 px-5 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0d2b14] text-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-gold dark:bg-gold dark:text-on-gold">
             <Calculator className="h-4 w-4" />
           </div>
           <div>
@@ -58,7 +58,7 @@ export function ProfitCalculator({
             onClick={() => setTab("roi")}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-all ${
               tab === "roi"
-                ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                ? "bg-ink text-gold-light dark:bg-gold dark:text-on-gold"
                 : "text-muted hover:text-heading"
             }`}
           >
@@ -70,7 +70,7 @@ export function ProfitCalculator({
             onClick={() => setTab("team")}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-all ${
               tab === "team"
-                ? "bg-[#0d2b14] text-[#d5fa69] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                ? "bg-ink text-gold-light dark:bg-gold dark:text-on-gold"
                 : "text-muted hover:text-heading"
             }`}
           >
@@ -112,8 +112,8 @@ export function ProfitCalculator({
                     onClick={() => setAmount(val)}
                     className={`cursor-pointer rounded-full border px-3 py-1 font-mono-tabular text-xs font-semibold transition-all ${
                       amount === val
-                        ? "border-[#0d2b14] bg-[#0d2b14] text-[#d5fa69] dark:border-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]"
-                        : "border-hairline bg-subtle text-body hover:border-[#166534]/40 hover:text-heading dark:hover:border-[#b8f22c]/40"
+                        ? "border-ink bg-ink text-gold-light dark:border-gold dark:bg-gold dark:text-on-gold"
+                        : "border-hairline bg-subtle text-body hover:border-royal/40 hover:text-heading dark:hover:border-gold/40"
                     }`}
                   >
                     ${val.toLocaleString()}
@@ -123,7 +123,7 @@ export function ProfitCalculator({
                   value={ratePct}
                   onChange={(e) => setRatePct(Number(e.target.value))}
                   aria-label="Illustrative daily rate"
-                  className="ml-auto cursor-pointer rounded-full border border-hairline bg-subtle px-3 py-1 font-mono-tabular text-xs font-semibold text-heading focus:outline-none focus:ring-2 focus:ring-[#84cc16]/50"
+                  className="ml-auto cursor-pointer rounded-full border border-hairline bg-subtle px-3 py-1 font-mono-tabular text-xs font-semibold text-heading focus:outline-none focus:ring-2 focus:ring-royal/30 dark:focus:ring-gold/40"
                 >
                   <option value={3}>3% Daily Sample</option>
                   <option value={5}>5% Daily Sample</option>
@@ -141,7 +141,7 @@ export function ProfitCalculator({
                 <p className="font-mono-tabular mt-1.5 text-xl font-bold text-heading">
                   +{dailyRoi.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium text-[#166534] dark:text-[#b8f22c]">
+                <p className="mt-0.5 text-[11px] font-medium text-royal dark:text-gold">
                   USDT / day
                 </p>
               </div>
@@ -153,19 +153,19 @@ export function ProfitCalculator({
                 <p className="font-mono-tabular mt-1.5 text-xl font-bold text-heading">
                   +{weeklyRoi.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium text-[#166534] dark:text-[#b8f22c]">
+                <p className="mt-0.5 text-[11px] font-medium text-royal dark:text-gold">
                   USDT / week
                 </p>
               </div>
 
               <div className="paynx-lime-card rounded-2xl p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#0d3116]/75">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-on-gold/75">
                   20 Weekdays
                 </p>
-                <p className="font-mono-tabular mt-1.5 text-xl font-extrabold text-[#091a07]">
+                <p className="font-mono-tabular mt-1.5 text-xl font-extrabold text-on-gold">
                   +{total20Weekdays.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
-                <p className="mt-0.5 text-[11px] font-semibold text-[#0d3116]/80">
+                <p className="mt-0.5 text-[11px] font-semibold text-on-gold/80">
                   USDT projected
                 </p>
               </div>
@@ -174,7 +174,7 @@ export function ProfitCalculator({
             {/* Mon-Fri Schedule Strip */}
             <div className="space-y-2.5">
               <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
-                <CalendarDays className="h-3.5 w-3.5 text-[#166534] dark:text-[#b8f22c]" />
+                <CalendarDays className="h-3.5 w-3.5 text-royal dark:text-gold" />
                 Monday – Friday Automated Distribution Calendar
               </p>
               <div className="grid grid-cols-7 gap-1.5 text-center">
@@ -183,7 +183,7 @@ export function ProfitCalculator({
                     key={d.label}
                     className={`rounded-xl border py-2 text-[10px] font-semibold sm:text-xs ${
                       d.active
-                        ? "border-[#166534]/25 bg-[#e6f8b5] text-[#0a2310] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#d5fa69]"
+                        ? "border-royal/25 bg-gold-soft text-ink dark:border-gold/30 dark:bg-gold/15 dark:text-gold-light"
                         : "border-dashed border-hairline bg-subtle/40 text-muted"
                     }`}
                   >
@@ -201,7 +201,7 @@ export function ProfitCalculator({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
-                  <Users className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+                  <Users className="h-4 w-4 text-royal dark:text-gold" />
                   Direct Level-1 Referrals
                 </span>
                 <span className="font-mono-tabular rounded-xl border border-hairline bg-subtle px-3 py-1 text-base font-bold text-heading">
@@ -221,13 +221,13 @@ export function ProfitCalculator({
             </div>
 
             <div className="paynx-obsidian-card rounded-2xl p-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#b8f22c]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gold">
                 Illustrative Level-1 Commission ({l1Pct}% at $500 avg allocation)
               </p>
               <p className="font-mono-tabular mt-2 text-3xl font-extrabold text-white">
                 +{estTeamBonus.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDT
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-[#a8bd9b]">
+              <p className="mt-2 text-xs leading-relaxed text-slate">
                 Additional commissions across Levels 2 through 7 are tracked and credited
                 automatically into your segregated Referral Wallet.
               </p>

@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import { requirePermission } from "@/lib/auth/session";
 import { withSystemContext } from "@/lib/db/pool";
 import { recordAuditLog } from "@/lib/audit/logger";
+import { toCsvCell } from "@/lib/reports/csv";
 import { handleApiError } from "@/lib/security/http";
 
 type ReportKind =
@@ -14,13 +15,6 @@ type ReportKind =
   | "withdrawals"
   | "financial"
   | "referrals";
-
-function toCsvCell(val: unknown): string {
-  const s = val === null || val === undefined ? "" : String(val);
-  // Mitigate CSV formula injection
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
 
 export async function GET(req: NextRequest) {
   try {

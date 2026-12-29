@@ -7,7 +7,7 @@ import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 const verifySchema = z.object({ code: z.string().trim().length(6) });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "auth:mfa:verify", maxRequests: 15 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "auth:mfa:verify", maxRequests: 15 });
   if (blocked) return blocked;
 
   try {

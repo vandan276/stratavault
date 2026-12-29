@@ -71,7 +71,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "v1:bep20:generate-session",
     maxRequests: 20,
     windowMs: 60_000,

@@ -59,7 +59,7 @@ export default function ContactPage() {
           <div className="space-y-4">
             <Card className="fintech-card-hover">
               <CardHeader>
-                <div className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+                <div className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-subtle text-royal dark:text-gold">
                   <Mail className="h-5 w-5" />
                 </div>
                 <CardTitle className="text-sm">Client Operations</CardTitle>
@@ -71,7 +71,7 @@ export default function ContactPage() {
             </Card>
             <Card className="fintech-card-hover">
               <CardHeader>
-                <div className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+                <div className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-subtle text-royal dark:text-gold">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <CardTitle className="text-sm">Security Notice</CardTitle>

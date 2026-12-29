@@ -165,11 +165,9 @@ export async function getUserDashboardData(userId: string, role: string) {
       [userId]
     );
 
+    const activeInvestmentTotal = activeInvestmentsRes.rows[0]?.total ?? "0";
     const totalWalletBalance = add(
-      add(
-        add(w.available_balance, w.pending_balance),
-        add(w.restricted_balance, w.invested_balance)
-      ),
+      add(w.available_balance, activeInvestmentTotal),
       add(w.roi_balance, w.referral_balance)
     );
 

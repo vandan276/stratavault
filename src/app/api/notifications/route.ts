@@ -41,7 +41,7 @@ const markReadSchema = z.object({
 });
 
 export async function PATCH(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "notifications:patch", maxRequests: 40 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "notifications:patch", maxRequests: 40 });
   if (blocked) return blocked;
 
   try {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { PublicShell } from "@/components/layout/public-shell";
+import { AuthShell } from "@/components/layout/auth-shell";
 import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,17 +46,17 @@ function VerifyEmailInner() {
   }, [token]);
 
   return (
-    <div className="corp-hero-canvas min-h-[calc(100vh-10rem)] py-20">
-      <div className="corp-grid-bg mx-auto max-w-md px-4">
+    <div>
+      <div className="mx-auto w-full max-w-md">
         <Card className="overflow-hidden rounded-3xl text-center">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+          
           <CardHeader>
             <div className="flex justify-center pb-2">
               <RoyaltyLogo className="h-20 w-auto" />
             </div>
             <CardTitle className="flex flex-col items-center gap-3">
               {status === "verified" && (
-                <CheckCircle2 className="h-10 w-10 text-[#166534] dark:text-[#b8f22c]" />
+                <CheckCircle2 className="h-10 w-10 text-royal dark:text-gold" />
               )}
               {status === "error" && (
                 <XCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
@@ -78,10 +78,10 @@ function VerifyEmailInner() {
 
 export default function VerifyEmailPage() {
   return (
-    <PublicShell>
+    <AuthShell>
       <Suspense fallback={<div className="p-16 text-center text-sm text-muted">Verifying...</div>}>
         <VerifyEmailInner />
       </Suspense>
-    </PublicShell>
+    </AuthShell>
   );
 }

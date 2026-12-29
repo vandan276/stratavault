@@ -106,7 +106,7 @@ const refActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:referrals:post", maxRequests: 25 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "admin:referrals:post", maxRequests: 25 });
   if (blocked) return blocked;
 
   try {

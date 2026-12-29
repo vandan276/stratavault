@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+.env
+.env*
+!.env.example
+/storage/
+.DS_Store
+supabase/.temp/
+.vercel
+reels/
+banners/
+royalty7-hostinger.zip
+Untitled design.svg
+HOSTINGER_SETUP.md
+server.js

@@ -20,7 +20,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const current = mounted ? theme : "dark";
 
   const base =
-    "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-all cursor-pointer";
+    "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition-all cursor-pointer";
 
   return (
     <div
@@ -39,12 +39,12 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           base,
           current === "light"
-            ? "bg-[#0d2b14] text-[#d5fa69] shadow-xs"
+            ? "bg-surface text-royal shadow-[0_1px_3px_rgba(10,16,48,0.15)]"
             : "text-muted hover:text-heading"
         )}
       >
         <Sun className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Light</span>
+        <span className="sr-only">Light</span>
       </button>
       <button
         type="button"
@@ -54,12 +54,12 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           base,
           current === "dark"
-            ? "bg-[#b8f22c] text-[#091a07] shadow-xs"
+            ? "bg-white/10 text-gold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
             : "text-muted hover:text-heading"
         )}
       >
         <Moon className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Dark</span>
+        <span className="sr-only">Dark</span>
       </button>
     </div>
   );

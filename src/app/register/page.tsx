@@ -1,10 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { PublicShell } from "@/components/layout/public-shell";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  MailCheck,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
+import { AuthShell } from "@/components/layout/auth-shell";
 import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,6 +39,13 @@ const COUNTRIES = [
   { code: "IR", name: "Iran (Restricted)" },
 ];
 
+interface OtpStepState {
+  otpChallengeId: string;
+  maskedEmail: string;
+  expiresInMinutes: number;
+  devOtpCode?: string;
+}
+
 function RegisterFormContent() {
   const searchParams = useSearchParams();
   const [fullName, setFullName] = useState("");
@@ -44,8 +60,15 @@ function RegisterFormContent() {
     () => searchParams.get("ref")?.toUpperCase() ?? ""
   );
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+
+  const [otpStep, setOtpStep] = useState<OtpStepState | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [created, setCreated] = useState<{
     userId: string;
     email: string;
@@ -54,33 +77,50 @@ function RegisterFormContent() {
     welcomeEmailStatus?: "sent" | "skipped" | "failed";
   } | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
+
+  function validateRegistrationFields(): string | null {
     if (!referralCode.trim()) {
-      setError("A valid referral code is required to create an account.");
-      return;
+      return "A valid referral code is required to create an account.";
     }
     if (password.length < 10) {
-      setError("Password must be at least 10 characters long.");
-      return;
+      return "Password must be at least 10 characters long.";
     }
     if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
-      setError("Password must include an uppercase letter, a lowercase letter, and a number.");
-      return;
+      return "Password must include an uppercase letter, a lowercase letter, and a number.";
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match. Please check both password fields.");
-      return;
+      return "Passwords do not match. Please check both password fields.";
     }
     if (!acceptedPolicies) {
-      setError("You must acknowledge the Risk Disclosure, Terms, and Privacy Policy.");
+      return "You must acknowledge the Risk Disclosure, Terms, and Privacy Policy.";
+    }
+    return null;
+  }
+
+  async function requestOtp(isResend = false) {
+    const validationError = validateRegistrationFields();
+    if (validationError) {
+      setError(validationError);
       return;
     }
-    setLoading(true);
+
+    if (isResend) {
+      setResending(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
+    setNotice(null);
 
     try {
-      const res = await fetch("/api/auth/register", {
+      const res = await fetch("/api/auth/register/otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -95,7 +135,69 @@ function RegisterFormContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Registration failed.");
+        setError(data.error || "Unable to send verification code.");
+        return;
+      }
+
+      setOtpStep({
+        otpChallengeId: data.otpChallengeId,
+        maskedEmail: data.maskedEmail || email,
+        expiresInMinutes: data.expiresInMinutes ?? 10,
+        devOtpCode: data.devOtpCode,
+      });
+      setOtpCode("");
+      setResendCooldown(data.resendCooldownSeconds ?? 45);
+      setNotice(
+        isResend
+          ? `A fresh 6-digit verification code has been emailed to ${data.maskedEmail || email}.`
+          : `We emailed a 6-digit verification code to ${data.maskedEmail || email}. Please check your inbox (and spam folder).`
+      );
+    } catch {
+      setError("Network error while sending verification email.");
+    } finally {
+      setLoading(false);
+      setResending(false);
+    }
+  }
+
+  async function handleRequestOtpSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await requestOtp(false);
+  }
+
+  async function handleVerifyAndCreate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!otpStep) return;
+
+    const cleanCode = otpCode.replace(/\D/g, "");
+    if (cleanCode.length !== 6) {
+      setError("Please enter the 6-digit verification code sent to your email.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName,
+          email,
+          phoneNumber,
+          country,
+          password,
+          confirmPassword,
+          referralCode,
+          otpChallengeId: otpStep.otpChallengeId,
+          otpCode: cleanCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Verification failed. Please check the code and try again.");
         return;
       }
       setCreated(data);
@@ -107,24 +209,36 @@ function RegisterFormContent() {
   }
 
   return (
-    <div className="corp-hero-canvas min-h-[calc(100vh-10rem)] py-14">
-      <div className="corp-grid-bg mx-auto max-w-xl px-4 sm:px-6">
+    <div>
+      <div className="mx-auto w-full max-w-xl">
         <Card className="overflow-hidden rounded-3xl">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
           <CardHeader className="text-center">
             <div className="flex justify-center pb-1">
               <RoyaltyLogo priority className="h-20 w-auto" />
             </div>
-            <div className="flex items-center justify-center gap-1.5 text-[#166534] dark:text-[#b8f22c]">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="flex items-center justify-center gap-1.5 text-royal dark:text-gold">
+              {otpStep && !created ? (
+                <MailCheck className="h-4 w-4" />
+              ) : (
+                <ShieldCheck className="h-4 w-4" />
+              )}
               <span className="text-xs font-semibold uppercase tracking-widest">
-                Client Onboarding
+                {otpStep && !created ? "Email OTP Verification" : "Client Onboarding"}
               </span>
             </div>
-            <CardTitle className="text-2xl">Open Your Client Account</CardTitle>
+            <CardTitle className="text-2xl">
+              {created
+                ? "Account Created"
+                : otpStep
+                ? "Verify Your Email Address"
+                : "Open Your Client Account"}
+            </CardTitle>
             <CardDescription>
-              Invite-only registration — enter your sponsor&apos;s referral code to provision your
-              Member ID, personal partner link, and dedicated ROI &amp; Referral USDT wallets.
+              {created
+                ? "Your email has been verified and your Royalty 7 account is ready."
+                : otpStep
+                ? `Enter the 6-digit security code sent to ${otpStep.maskedEmail} to complete registration.`
+                : "Invite-only registration — enter your sponsor's referral code and verify your email via OTP to provision your account."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -136,10 +250,10 @@ function RegisterFormContent() {
                   </AlertTitle>
                   <AlertDescription className="mt-1 space-y-2">
                     <p>
-                      Registered <span className="font-semibold">{created.email}</span>. Your
-                      account is active immediately — no verification required.
+                      Verified and registered <span className="font-semibold">{created.email}</span>.
+                      Your account is active and ready to sign in.
                       {created.welcomeEmailStatus === "sent" && (
-                        <> We&apos;ve emailed your Login ID, Password, and Referral Code to your inbox.</>
+                        <> We&apos;ve also emailed your Login ID and Referral Code to your inbox.</>
                       )}
                     </p>
                     <div className="space-y-1 rounded-xl border border-hairline bg-surface p-3 font-mono-tabular text-xs text-heading">
@@ -153,6 +267,98 @@ function RegisterFormContent() {
                   <Link href="/login">Proceed to Sign In</Link>
                 </Button>
               </div>
+            ) : otpStep ? (
+              <div className="space-y-4">
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                {notice && (
+                  <Alert variant="verified">
+                    <AlertDescription>{notice}</AlertDescription>
+                  </Alert>
+                )}
+                {otpStep.devOtpCode && (
+                  <Alert variant="warning">
+                    <AlertDescription className="font-mono-tabular text-xs">
+                      Local Dev OTP Code: <strong>{otpStep.devOtpCode}</strong>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <form onSubmit={handleVerifyAndCreate} className="space-y-4">
+                  <div className="space-y-2 text-center">
+                    <Label htmlFor="otpCode" className="text-xs uppercase tracking-wider text-muted">
+                      6-Digit Email Verification Code
+                    </Label>
+                    <Input
+                      id="otpCode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      autoFocus
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="000000"
+                      className="h-14 text-center font-mono-tabular text-2xl font-bold tracking-[0.45em]"
+                      required
+                    />
+                    <p className="text-xs text-muted">
+                      Code sent to <span className="font-semibold text-heading">{otpStep.maskedEmail}</span> · Expires in{" "}
+                      {otpStep.expiresInMinutes} minutes
+                    </p>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    disabled={loading || otpCode.length !== 6}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" /> Verifying &amp; Creating Account...
+                      </>
+                    ) : (
+                      "Verify Code & Create Account"
+                    )}
+                  </Button>
+                </form>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={loading || resending}
+                    onClick={() => {
+                      setOtpStep(null);
+                      setOtpCode("");
+                      setError(null);
+                      setNotice(null);
+                    }}
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Edit Email / Details
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={loading || resending || resendCooldown > 0}
+                    onClick={() => void requestOtp(true)}
+                  >
+                    {resending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend Code"}
+                  </Button>
+                </div>
+              </div>
             ) : (
               <>
                 {error && (
@@ -161,7 +367,7 @@ function RegisterFormContent() {
                   </Alert>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleRequestOtpSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="fullName">Full Legal Name</Label>
                     <Input
@@ -286,34 +492,34 @@ function RegisterFormContent() {
                       type="checkbox"
                       checked={acceptedPolicies}
                       onChange={(e) => setAcceptedPolicies(e.target.checked)}
-                      className="mt-0.5 rounded border-hairline accent-[#166534] dark:accent-[#b8f22c]"
+                      className="mt-0.5 rounded border-hairline accent-royal dark:accent-gold"
                     />
                     <span>
                       I acknowledge the{" "}
                       <Link
                         href="/risk-disclosure"
-                        className="font-medium text-[#166534] hover:underline dark:text-[#b8f22c]"
+                        className="font-medium text-royal hover:underline dark:text-gold"
                       >
                         Risk Disclosure
                       </Link>
                       ,{" "}
                       <Link
                         href="/terms"
-                        className="font-medium text-[#166534] hover:underline dark:text-[#b8f22c]"
+                        className="font-medium text-royal hover:underline dark:text-gold"
                       >
                         Terms &amp; Conditions
                       </Link>
                       ,{" "}
                       <Link
                         href="/privacy"
-                        className="font-medium text-[#166534] hover:underline dark:text-[#b8f22c]"
+                        className="font-medium text-royal hover:underline dark:text-gold"
                       >
                         Privacy Policy
                       </Link>
                       , and{" "}
                       <Link
                         href="/aml-kyc-policy"
-                        className="font-medium text-[#166534] hover:underline dark:text-[#b8f22c]"
+                        className="font-medium text-royal hover:underline dark:text-gold"
                       >
                         AML/KYC Policy
                       </Link>
@@ -322,7 +528,13 @@ function RegisterFormContent() {
                   </label>
 
                   <Button type="submit" size="lg" className="w-full" disabled={loading}>
-                    {loading ? "Creating Account..." : "Create Client Account"}
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" /> Sending Verification Code...
+                      </>
+                    ) : (
+                      "Send Email Verification Code"
+                    )}
                   </Button>
                 </form>
 
@@ -330,7 +542,7 @@ function RegisterFormContent() {
                   Already registered?{" "}
                   <Link
                     href="/login"
-                    className="font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                    className="font-semibold text-royal hover:underline dark:text-gold"
                   >
                     Sign In
                   </Link>
@@ -346,10 +558,10 @@ function RegisterFormContent() {
 
 export default function RegisterPage() {
   return (
-    <PublicShell>
+    <AuthShell>
       <Suspense fallback={<div className="p-16 text-center text-sm text-muted">Loading registration...</div>}>
         <RegisterFormContent />
       </Suspense>
-    </PublicShell>
+    </AuthShell>
   );
 }

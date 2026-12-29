@@ -9,7 +9,7 @@ import {
 } from "@/lib/security/http";
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "auth:login",
     maxRequests: 25,
     windowMs: 60_000,

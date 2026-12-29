@@ -26,7 +26,7 @@ function isMigrationMissingError(err: unknown): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "withdrawals:otp:request",
     maxRequests: 8,
     windowMs: 60_000,

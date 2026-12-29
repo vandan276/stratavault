@@ -9,40 +9,28 @@ export function BrandMark({
 }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-1 transition-colors ${
-          inverted
-            ? "border-[#b8f22c]/30 bg-[#121f0c]"
-            : "border-hairline bg-surface shadow-2xs dark:bg-[#13200c]"
-        }`}
-      >
-        <Image
-          src="/royalty7-mark.png"
-          alt="Royalty 7 Emblem"
-          width={658}
-          height={658}
-          priority
-          className="h-8 w-8 object-contain"
-        />
-      </div>
-      <div className="flex flex-col leading-tight">
+      <Image
+        src="/royalty7-mark.png"
+        alt="Royalty 7 crest"
+        width={658}
+        height={658}
+        priority
+        className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(47,76,240,0.25)]"
+      />
+      <div className="flex flex-col leading-none">
         <span
-          className={`font-display text-base font-bold leading-none tracking-tight sm:text-lg ${
-            inverted ? "text-[#f2f8ea]" : "text-heading"
+          className={`font-display text-[17px] font-semibold tracking-[-0.03em] ${
+            inverted ? "text-snow" : "text-heading"
           }`}
         >
           Royalty
-          <span
-            className={`ml-0.5 ${
-              inverted ? "text-[#b8f22c]" : "text-[#166534] dark:text-[#b8f22c]"
-            }`}
-          >
+          <span className="ml-1 font-serif-display text-[20px] italic text-royal dark:text-gold">
             7
           </span>
         </span>
         <span
-          className={`mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
-            inverted ? "text-[#9cb48e]" : "text-muted"
+          className={`mt-0.5 font-mono-tabular text-[9.5px] font-medium uppercase tracking-[0.18em] ${
+            inverted ? "text-slate" : "text-muted"
           }`}
         >
           {subtitle}

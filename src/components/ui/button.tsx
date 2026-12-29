@@ -4,24 +4,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#84cc16]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal/50 dark:focus-visible:ring-gold/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-[#0d2b14] text-[#e2fb8a] shadow-xs hover:bg-[#143d1d] active:scale-[0.99] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]",
+          "lux-shine bg-ink text-gold-light shadow-[0_1px_2px_rgba(0,0,0,0.2),0_8px_20px_-8px_rgba(10,16,48,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-ink-2 active:scale-[0.98] dark:bg-gold dark:text-on-gold dark:shadow-[0_0_0_1px_rgba(227,185,85,0.4),0_8px_28px_-6px_rgba(227,185,85,0.45),inset_0_1px_0_rgba(255,255,255,0.5)] dark:hover:bg-gold-bright dark:hover:shadow-[0_0_0_1px_rgba(240,205,115,0.6),0_10px_36px_-6px_rgba(227,185,85,0.6),inset_0_1px_0_rgba(255,255,255,0.5)]",
         gold:
-          "bg-[#b8f22c] text-[#091a07] shadow-xs hover:bg-[#c8fa4e] active:scale-[0.99]",
+          "lux-shine bg-gold text-on-gold shadow-[0_8px_28px_-6px_rgba(227,185,85,0.45),inset_0_1px_0_rgba(255,255,255,0.5)] hover:bg-gold-bright active:scale-[0.98]",
         secondary:
-          "border border-hairline bg-subtle text-heading hover:bg-subtle/80 hover:border-[#166534]/30 dark:hover:border-[#b8f22c]/35",
+          "border border-hairline bg-subtle text-heading hover:bg-subtle/80 hover:border-royal/30 dark:hover:border-gold/35",
         outline:
-          "border border-hairline bg-surface text-heading hover:bg-subtle hover:border-[#166534]/35 dark:hover:border-[#b8f22c]/35",
+          "border border-hairline bg-surface/70 text-heading shadow-[inset_0_1px_0_var(--sv-card-highlight)] backdrop-blur-md hover:bg-subtle hover:border-royal/35 active:scale-[0.98] dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:hover:border-white/20",
         ghost:
           "text-body hover:bg-subtle hover:text-heading",
         destructive:
           "bg-red-600 text-white shadow-xs hover:bg-red-700 dark:bg-red-600/90 dark:hover:bg-red-500",
         success:
-          "bg-[#15803d] text-white shadow-xs hover:bg-[#166534] dark:bg-emerald-500 dark:text-[#06180c] dark:hover:bg-emerald-400",
+          "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-navy-950 dark:hover:bg-emerald-400",
       },
       size: {
         default: "h-10 px-5 py-2",

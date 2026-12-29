@@ -36,7 +36,7 @@ export function SplashScreen() {
       role="status"
       aria-label="Loading Royalty 7"
       onClick={() => setPhase("hidden")}
-      className={`fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-[#f5f8f1] transition-all duration-500 dark:bg-[#080e05] ${
+      className={`fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-canvas transition-all duration-500 dark:bg-navy-950 ${
         phase === "fading" ? "pointer-events-none scale-[1.01] opacity-0" : "opacity-100"
       }`}
     >
@@ -45,7 +45,7 @@ export function SplashScreen() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(620px circle at 50% 42%, rgba(184, 242, 44, 0.22), transparent 65%), radial-gradient(400px circle at 50% 56%, rgba(22, 101, 52, 0.16), transparent 70%)",
+            "radial-gradient(620px circle at 50% 42%, rgba(227,185,85, 0.22), transparent 65%), radial-gradient(400px circle at 50% 56%, rgba(22, 101, 52, 0.16), transparent 70%)",
         }}
       />
 
@@ -53,7 +53,7 @@ export function SplashScreen() {
         <div className="r7-splash-pop relative flex items-center justify-center">
           <div
             aria-hidden="true"
-            className="absolute -inset-6 rounded-full bg-[#b8f22c]/20 blur-2xl"
+            className="absolute -inset-6 rounded-full bg-gold/20 blur-2xl"
           />
           <Image
             src="/royalty7-logo.png"
@@ -75,7 +75,7 @@ export function SplashScreen() {
         </div>
 
         <div className="w-48 overflow-hidden rounded-full bg-hairline p-0.5 sm:w-56">
-          <div className="r7-splash-bar h-1.5 rounded-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+          <div className="r7-splash-bar h-1.5 rounded-full bg-gradient-to-r from-royal via-gold-deep to-gold" />
         </div>
 
         <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-muted">

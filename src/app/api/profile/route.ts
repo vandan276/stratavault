@@ -19,7 +19,7 @@ const updateProfileSchema = z.object({
 });
 
 export async function PATCH(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "profile:update", maxRequests: 20 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "profile:update", maxRequests: 20 });
   if (blocked) return blocked;
 
   try {

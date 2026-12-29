@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "auth:verify-email", maxRequests: 20 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "auth:verify-email", maxRequests: 20 });
   if (blocked) return blocked;
   try {
     const body = await req.json();

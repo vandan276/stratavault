@@ -236,7 +236,7 @@ const wdActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "admin:withdrawals:post",
     maxRequests: 25,
   });

@@ -80,7 +80,7 @@ export default function NotificationsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" /> Inbox
+            <Bell className="h-5 w-5 text-royal dark:text-gold" /> Inbox
           </CardTitle>
           <CardDescription>{items.length} recent notifications</CardDescription>
         </CardHeader>
@@ -94,7 +94,7 @@ export default function NotificationsPage() {
                 className={`rounded-xl border p-4 transition-colors ${
                   n.is_read
                     ? "border-hairline bg-subtle/40"
-                    : "border-[#166534]/25 bg-[#e6f8b5]/45 dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/8"
+                    : "border-royal/25 bg-gold-soft/45 dark:border-gold/30 dark:bg-gold/8"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">

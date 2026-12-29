@@ -24,7 +24,7 @@ export default async function ReferralProgrammePage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Award className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" /> Active Multi-Level
+                <Award className="h-5 w-5 text-royal dark:text-gold" /> Active Multi-Level
                 Reward Schedule
               </CardTitle>
               <CardDescription>
@@ -41,7 +41,7 @@ export default async function ReferralProgrammePage() {
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                       Level {lvl.level}
                     </p>
-                    <p className="font-mono-tabular mt-1.5 text-xl font-extrabold text-[#166534] dark:text-[#b8f22c]">
+                    <p className="font-mono-tabular mt-1.5 text-xl font-extrabold text-royal dark:text-gold">
                       {Number(lvl.approved_percentage)}%
                     </p>
                   </div>
@@ -71,7 +71,7 @@ export default async function ReferralProgrammePage() {
           ].map((card) => (
             <Card key={card.title} className="fintech-card-hover">
               <CardHeader>
-                <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+                <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-subtle text-royal dark:text-gold">
                   <card.icon className="h-5 w-5" />
                 </div>
                 <CardTitle className="text-base">{card.title}</CardTitle>

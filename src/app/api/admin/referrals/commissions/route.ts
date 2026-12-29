@@ -98,7 +98,7 @@ const commissionActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "admin:referrals:commissions:post",
     maxRequests: 25,
   });

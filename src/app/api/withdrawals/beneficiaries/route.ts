@@ -22,7 +22,7 @@ function isMigrationMissingError(err: unknown): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "withdrawals:beneficiaries:post",
     maxRequests: 15,
     windowMs: 60_000,
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "withdrawals:beneficiaries:delete",
     maxRequests: 20,
     windowMs: 60_000,

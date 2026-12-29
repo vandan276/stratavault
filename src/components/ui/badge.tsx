@@ -8,7 +8,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-[#166534]/20 bg-[#e6f8b5] text-[#0d3116] dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]",
+          "border-gold-deep/25 bg-gold-soft text-on-gold dark:border-gold/30 dark:bg-gold/15 dark:text-gold-light",
         secondary:
           "border-hairline bg-subtle text-body",
         verified:
@@ -18,7 +18,7 @@ const badgeVariants = cva(
         warning:
           "border-amber-600/25 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300",
         violet:
-          "border-[#166534]/25 bg-[#0d2b14] text-[#d5fa69] dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]",
+          "border-royal/25 bg-royal-soft text-royal-deep dark:border-gold/35 dark:bg-gold/15 dark:text-gold-light",
         outline:
           "border-hairline bg-transparent text-heading",
       },

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { KeyRound, Lock, ShieldCheck } from "lucide-react";
-import { PublicShell } from "@/components/layout/public-shell";
+import { AuthShell } from "@/components/layout/auth-shell";
 import { RoyaltyLogo } from "@/components/layout/brand-mark";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -61,16 +61,16 @@ export default function LoginPage() {
   }
 
   return (
-    <PublicShell>
-      <div className="corp-hero-canvas min-h-[calc(100vh-10rem)] py-16">
-        <div className="corp-grid-bg mx-auto flex max-w-md flex-col justify-center px-4 sm:px-6">
+    <AuthShell>
+      <div>
+        <div className="mx-auto w-full max-w-md">
           <Card className="overflow-hidden rounded-3xl">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+            
             <CardHeader className="space-y-2 text-center">
               <div className="flex justify-center pb-1">
                 <RoyaltyLogo priority className="h-20 w-auto" />
               </div>
-              <div className="flex items-center justify-center gap-1.5 text-[#166534] dark:text-[#b8f22c]">
+              <div className="flex items-center justify-center gap-1.5 text-royal dark:text-gold">
                 <ShieldCheck className="h-4 w-4" />
                 <span className="text-xs font-semibold uppercase tracking-widest">
                   Client Portal Access
@@ -119,7 +119,7 @@ export default function LoginPage() {
                     <Label htmlFor="password">Password</Label>
                     <Link
                       href="/forgot-password"
-                      className="text-xs font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                      className="text-xs font-semibold text-royal hover:underline dark:text-gold"
                     >
                       Forgot password?
                     </Link>
@@ -163,7 +163,7 @@ export default function LoginPage() {
                 New to Royalty 7?{" "}
                 <Link
                   href="/register"
-                  className="font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                  className="font-semibold text-royal hover:underline dark:text-gold"
                 >
                   Open a Client Account
                 </Link>
@@ -172,6 +172,6 @@ export default function LoginPage() {
           </Card>
         </div>
       </div>
-    </PublicShell>
+    </AuthShell>
   );
 }

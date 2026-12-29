@@ -257,12 +257,12 @@ export function Bep20AutoDepositPanel({
 
   return (
     <Card className="overflow-hidden border border-hairline bg-surface">
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-royal via-gold-deep to-gold" />
       <CardHeader className="border-b border-hairline pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+              <Sparkles className="h-5 w-5 text-royal dark:text-gold" />
               <CardTitle>Instant USDT (BEP-20) Auto-Deposit</CardTitle>
               <Badge variant="default">
                 10-Min Unique HD Address
@@ -406,7 +406,7 @@ export function Bep20AutoDepositPanel({
 
                 {session.status === "DETECTED" && (
                   <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/30 bg-[#e6f8b5] px-3 py-1 text-sm font-semibold text-[#0d3116] dark:border-[#b8f22c]/35 dark:bg-[#b8f22c]/15 dark:text-[#ccf852]">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-royal/30 bg-gold-soft px-3 py-1 text-sm font-semibold text-on-gold dark:border-gold/35 dark:bg-gold/15 dark:text-gold-light">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Payment Detected — Confirming on BSC ({session.confirmations}/
                       {session.requiredConfirmations} blocks)...
@@ -455,7 +455,7 @@ export function Bep20AutoDepositPanel({
                     className={`font-mono-tabular text-3xl font-black tracking-tight ${
                       isUrgent
                         ? "text-rose-600 dark:text-rose-400"
-                        : "text-[#166534] dark:text-[#b8f22c]"
+                        : "text-royal dark:text-gold"
                     }`}
                   >
                     {formatCountdown(secondsLeft)}
@@ -463,7 +463,7 @@ export function Bep20AutoDepositPanel({
                   <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
                     <div
                       className={`h-full transition-all duration-1000 ${
-                        isUrgent ? "bg-rose-500" : "bg-[#166534] dark:bg-[#b8f22c]"
+                        isUrgent ? "bg-rose-500" : "bg-royal dark:bg-gold"
                       }`}
                       style={{ width: `${timerPct}%` }}
                     />
@@ -538,7 +538,7 @@ export function Bep20AutoDepositPanel({
                         href={session.explorerAddressUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[#166534] hover:underline dark:text-[#b8f22c]"
+                        className="inline-flex items-center gap-1 font-medium text-royal hover:underline dark:text-gold"
                       >
                         View on BscScan <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
@@ -546,8 +546,8 @@ export function Bep20AutoDepositPanel({
                   </div>
 
                   {session.status === "DETECTED" && session.txHash && (
-                    <div className="rounded-xl border border-[#166534]/25 bg-[#edf7d6]/60 dark:border-[#b8f22c]/30 dark:bg-[#b8f22c]/10 p-3.5 text-xs">
-                      <div className="font-bold text-[#166534] dark:text-[#b8f22c]">
+                    <div className="rounded-xl border border-royal/25 bg-gold-soft/60 dark:border-gold/30 dark:bg-gold/10 p-3.5 text-xs">
+                      <div className="font-bold text-royal dark:text-gold">
                         Detected {formatUsdt(session.amountDetected)} USDT on BSC
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-muted">
@@ -559,7 +559,7 @@ export function Bep20AutoDepositPanel({
                             href={session.explorerTxUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                            className="inline-flex items-center gap-1 font-semibold text-royal hover:underline dark:text-gold"
                           >
                             BscScan <ArrowUpRight className="h-3 w-3" />
                           </a>
@@ -589,7 +589,7 @@ export function Bep20AutoDepositPanel({
                       href={session.explorerTxUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono-tabular font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                      className="inline-flex items-center gap-1 font-mono-tabular font-semibold text-royal hover:underline dark:text-gold"
                     >
                       {session.txHash} <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>

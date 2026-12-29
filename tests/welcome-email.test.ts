@@ -35,12 +35,11 @@ describe("Welcome Credentials Email (Resend API)", () => {
     vi.restoreAllMocks();
   });
 
-  it("builds HTML and plain-text welcome email with escaped Login ID, Password, and Referral Code", () => {
+  it("builds HTML and plain-text welcome email with escaped Login ID and Referral Code, and no password", () => {
     const email = buildWelcomeCredentialsEmail({
       to: "alice@example.com",
       fullName: "Alice <VIP> & Co",
       email: "alice@example.com",
-      password: "My<Pass>&\"123\"",
       referralCode: "SV1234ABCD",
       referralUrl: "https://royalty7.online/register?ref=SV1234ABCD",
       loginUrl: "https://royalty7.online/login",
@@ -48,14 +47,13 @@ describe("Welcome Credentials Email (Resend API)", () => {
 
     expect(email.subject).toContain("Royalty 7");
     expect(email.text).toContain("Login ID (Email): alice@example.com");
-    expect(email.text).toContain('Password: My<Pass>&"123"');
+    expect(email.text).not.toMatch(/^Password:/m);
     expect(email.text).toContain("SV1234ABCD");
     expect(email.text).toContain("https://royalty7.online/login");
 
-    // HTML escapes special characters safely without breaking password readability
+    // HTML escapes special characters safely in names
     expect(email.html).toContain("Alice &lt;VIP&gt; &amp; Co");
-    expect(email.html).toContain("My&lt;Pass&gt;&amp;&quot;123&quot;");
-    expect(email.html).not.toContain("<Pass>");
+    expect(email.html).not.toContain("Password:</td>");
     expect(email.html).toContain("alice@example.com");
     expect(email.html).toContain("SV1234ABCD");
   });
@@ -65,7 +63,6 @@ describe("Welcome Credentials Email (Resend API)", () => {
       to: "alice@example.com",
       fullName: "Alice",
       email: "alice@example.com",
-      password: "StrongPassword123",
       referralCode: "SV1234ABCD",
       referralUrl: "https://royalty7.online/register?ref=SV1234ABCD",
       loginUrl: "https://royalty7.online/login",
@@ -88,7 +85,6 @@ describe("Welcome Credentials Email (Resend API)", () => {
       to: "alice@example.com",
       fullName: "Alice",
       email: "alice@example.com",
-      password: "StrongPassword123",
       referralCode: "SV1234ABCD",
       referralUrl: "https://royalty7.online/register?ref=SV1234ABCD",
       loginUrl: "https://royalty7.online/login",
@@ -103,8 +99,9 @@ describe("Welcome Credentials Email (Resend API)", () => {
     const body = JSON.parse(init.body as string);
     expect(body.from).toBe("Royalty 7 <noreply@royalty7.online>");
     expect(body.to).toEqual(["alice@example.com"]);
-    expect(body.text).toContain("StrongPassword123");
-    expect(body.html).toContain("StrongPassword123");
+    expect(body.text).toContain("SV1234ABCD");
+    expect(body.text).not.toMatch(/^Password:/m);
+    expect(body.html).not.toContain("Password:</td>");
   });
 
   it("returns 'failed' without throwing when Resend returns an error", async () => {
@@ -121,7 +118,6 @@ describe("Welcome Credentials Email (Resend API)", () => {
       to: "alice@example.com",
       fullName: "Alice",
       email: "alice@example.com",
-      password: "StrongPassword123",
       referralCode: "SV1234ABCD",
       referralUrl: "https://royalty7.online/register?ref=SV1234ABCD",
       loginUrl: "https://royalty7.online/login",
@@ -152,7 +148,7 @@ describe("Welcome Credentials Email (Resend API)", () => {
     expect(deposit.html).toContain("Vandan &lt;VIP&gt;");
     expect(deposit.html).toContain(`https://bscscan.com/tx/${txHash}`);
     expect(deposit.html).toContain("https://royalty7.online/dashboard/investments");
-    expect(deposit.html).toContain("#b8f22c");
+    expect(deposit.html).toContain("#e3b955");
 
     const genericHtml = buildNotificationHtmlEmail({
       fullName: "Vandan",

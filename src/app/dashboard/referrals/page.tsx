@@ -182,7 +182,7 @@ export default function ReferralsPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/20 bg-[#e6f8b5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0d3116] dark:border-[#b8f22c]/25 dark:bg-[#b8f22c]/12 dark:text-[#ccf852]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-royal/20 bg-gold-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-on-gold dark:border-gold/25 dark:bg-gold/12 dark:text-gold-light">
             <Award className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             Royalty 7 · 7-Level Network &amp; Matching Engine
           </div>
@@ -205,7 +205,7 @@ export default function ReferralsPage() {
           )}
           {matching && (
             <>
-              <Badge variant="outline" className="border-[#166534]/30 text-[#0d3116] dark:border-[#b8f22c]/35 dark:text-[#ccf852]">
+              <Badge variant="outline" className="border-royal/30 text-on-gold dark:border-gold/35 dark:text-gold-light">
                 Policy: {matching.policyMode === "cumulative" ? "Cumulative Matching" : "Per-Level Matching"}
               </Badge>
               <StatusBadge status={matching.matchingQualificationStatus} />
@@ -235,7 +235,7 @@ export default function ReferralsPage() {
       {data && !data.programActive && (
         <Alert variant="info">
           <AlertTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" /> Referral Commission Governance Notice
+            <ShieldAlert className="h-4 w-4 text-royal dark:text-gold" /> Referral Commission Governance Notice
           </AlertTitle>
           <AlertDescription>
             Proposed 7-level commission rates (5%, 3%, 2%, 1%, 1%, 0.50%, 0.50%) remain inactive
@@ -247,7 +247,7 @@ export default function ReferralsPage() {
 
       {/* Personal Referral Link Card */}
       <Card className="border-hairline bg-surface">
-        <CardHeader className="border-b border-hairline bg-gradient-to-r from-[#edf7d6] via-surface to-[#f5f8f1] dark:from-[#15240e] dark:via-surface dark:to-[#111c0b]">
+        <CardHeader className="border-b border-hairline bg-gradient-to-r from-gold-soft via-surface to-canvas dark:from-navy-800 dark:via-surface dark:to-navy-900">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="text-heading">Your Personal Referral Link</CardTitle>
@@ -258,7 +258,7 @@ export default function ReferralsPage() {
             <Button
               size="sm"
               onClick={copyLink}
-              className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+              className="bg-ink text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
             >
               {copied ? <Check className="h-4 w-4 text-amber-300" /> : <Copy className="h-4 w-4" />}
               {copied ? "Copied Link" : "Copy Referral URL"}
@@ -272,7 +272,7 @@ export default function ReferralsPage() {
               {data?.referralCode || "Loading..."}
             </span>
           </p>
-          <p className="font-mono-tabular break-all text-xs text-[#166534] dark:text-[#b8f22c]">
+          <p className="font-mono-tabular break-all text-xs text-royal dark:text-gold">
             {data?.referralUrl || "—"}
           </p>
         </CardContent>
@@ -286,7 +286,7 @@ export default function ReferralsPage() {
             value: String(matching?.totalDirectReferrals ?? data?.directReferrals ?? 0),
             sub: "Level 1 direct signups",
             icon: Users,
-            accent: "text-[#166534] dark:text-[#b8f22c]",
+            accent: "text-royal dark:text-gold",
           },
           {
             label: "Eligible Direct Referrals",
@@ -296,7 +296,7 @@ export default function ReferralsPage() {
                 ? "Additional qualifying directs"
                 : "Active qualifying directs",
             icon: UserCheck,
-            accent: "text-[#166534] dark:text-[#b8f22c]",
+            accent: "text-royal dark:text-gold",
           },
           {
             label: "Total Downline Members",
@@ -334,7 +334,7 @@ export default function ReferralsPage() {
                 ? "Evaluated per level (L1–L7)"
                 : "Cumulative across L1–L7",
             icon: ShieldCheck,
-            accent: "text-[#166534] dark:text-[#b8f22c]",
+            accent: "text-royal dark:text-gold",
           },
           {
             label: "Approved Rewards",
@@ -382,12 +382,12 @@ export default function ReferralsPage() {
 
       {/* Visual Matching Progress Component */}
       <Card className="overflow-hidden border-hairline bg-surface">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+        <div className="h-1.5 w-full bg-gradient-to-r from-royal via-gold-deep to-gold" />
         <CardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-heading">
-                <Target className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+                <Target className="h-5 w-5 text-royal dark:text-gold" />
                 Referral Matching Qualification Progress
               </CardTitle>
               <CardDescription>
@@ -407,11 +407,11 @@ export default function ReferralsPage() {
                 {matching?.eligibleDownlineActivity ?? 0}
               </p>
             </div>
-            <div className="rounded-xl border border-[#166534]/20 bg-[#edf7d6]/65 p-4 dark:border-[#b8f22c]/25 dark:bg-[#15240e]">
-              <p className="text-xs font-medium text-[#166534] dark:text-[#b8f22c]">
+            <div className="rounded-xl border border-royal/20 bg-gold-soft/65 p-4 dark:border-gold/25 dark:bg-navy-800">
+              <p className="text-xs font-medium text-royal dark:text-gold">
                 Required Direct Referrals
               </p>
-              <p className="font-mono-tabular mt-1 text-2xl font-bold text-[#0d3116] dark:text-[#ccf852]">
+              <p className="font-mono-tabular mt-1 text-2xl font-bold text-on-gold dark:text-gold-light">
                 {matching?.matchingRequirement ?? 0}
               </p>
             </div>
@@ -430,7 +430,7 @@ export default function ReferralsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="font-semibold text-heading">
                 Matching progress:{" "}
-                <span className="font-mono-tabular text-[#166534] dark:text-[#b8f22c]">
+                <span className="font-mono-tabular text-royal dark:text-gold">
                   {matching?.eligibleDirectReferrals ?? 0} / {matching?.matchingRequirement ?? 0}
                 </span>
               </span>
@@ -440,7 +440,7 @@ export default function ReferralsPage() {
             </div>
             <div className="h-3.5 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-hairline dark:bg-subtle">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c] transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-royal via-gold-deep to-gold transition-all duration-500"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -488,7 +488,7 @@ export default function ReferralsPage() {
             onClick={() => setActiveTab(t.id)}
             className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
               activeTab === t.id
-                ? "border-[#0d2b14] bg-[#0d2b14] text-[#d5fa69] shadow-sm dark:border-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]"
+                ? "border-ink bg-ink text-gold-light shadow-sm dark:border-gold dark:bg-gold dark:text-on-gold"
                 : "border-hairline bg-white text-body hover:bg-slate-50 dark:bg-surface dark:hover:bg-subtle"
             }`}
           >
@@ -503,7 +503,7 @@ export default function ReferralsPage() {
         <Card className="bg-white dark:bg-surface">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+              <GitBranch className="h-5 w-5 text-royal dark:text-gold" />
               7-Level Referral Tree &amp; Level-Wise Breakdown
             </CardTitle>
             <CardDescription>
@@ -564,7 +564,7 @@ export default function ReferralsPage() {
                               [lvl.level]: !prev[lvl.level],
                             }))
                           }
-                          className="cursor-pointer text-[11px] font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                          className="cursor-pointer text-[11px] font-semibold text-royal hover:underline dark:text-gold"
                         >
                           {isOpen ? "Hide members" : `Show ${nodes.length} members`}
                         </button>
@@ -622,7 +622,7 @@ export default function ReferralsPage() {
                 <TableBody>
                   {data.directReferralList.map((d) => (
                     <TableRow key={d.memberIdentifier + d.joinedAt}>
-                      <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-royal dark:text-gold">
                         {d.memberIdentifier}
                       </TableCell>
                       <TableCell className="text-xs text-muted">
@@ -735,7 +735,7 @@ export default function ReferralsPage() {
                 <TableBody>
                   {data.rewardsHistory.map((rw) => (
                     <TableRow key={rw.id}>
-                      <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-royal dark:text-gold">
                         L{rw.level}
                       </TableCell>
                       <TableCell className="text-xs">

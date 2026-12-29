@@ -305,7 +305,7 @@ export default function AdminCryptoPaymentsPage() {
           { label: "Pending Deposits", val: kpis?.pending_deposits ?? "0", cls: "text-amber-700 dark:text-amber-300" },
           { label: "Failed Deposits", val: kpis?.failed_deposits ?? "0", cls: "text-red-700 dark:text-red-400" },
           { label: "Total USDT Received", val: `${formatUsdt(kpis?.total_usdt_received ?? "0")} USDT`, cls: "text-emerald-700 dark:text-emerald-400" },
-          { label: "BEP20 Volume", val: `${formatUsdt(kpis?.bep20_volume ?? "0")} USDT`, cls: "text-[#166534] dark:text-[#b8f22c]" },
+          { label: "BEP20 Volume", val: `${formatUsdt(kpis?.bep20_volume ?? "0")} USDT`, cls: "text-royal dark:text-gold" },
           { label: "Suspicious Transactions", val: kpis?.suspicious_transactions ?? "0", cls: "text-red-700 dark:text-red-400" },
         ].map((kpi) => (
           <Card key={kpi.label}>
@@ -453,7 +453,7 @@ export default function AdminCryptoPaymentsPage() {
                         href={row.explorerTxUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#166534] hover:underline dark:text-[#b8f22c]"
+                        className="inline-flex items-center gap-1 text-royal hover:underline dark:text-gold"
                       >
                         {truncateMiddle(row.tx_hash, 6, 6)}
                         <ExternalLink className="h-3 w-3" />

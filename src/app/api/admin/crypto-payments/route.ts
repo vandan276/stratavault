@@ -204,7 +204,7 @@ const adminActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:crypto-payments", maxRequests: 30 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "admin:crypto-payments", maxRequests: 30 });
   if (blocked) return blocked;
 
   try {

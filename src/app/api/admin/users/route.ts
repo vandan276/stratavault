@@ -16,54 +16,131 @@ import { enforceApiSecurity, handleApiError, AppError } from "@/lib/security/htt
  */
 export async function GET(req: NextRequest) {
   try {
-    await requirePermission("users.read");
+    const session = await requirePermission("users.read");
     const q = req.nextUrl.searchParams.get("q")?.trim() ?? "";
+    const filterParam = req.nextUrl.searchParams.get("filter")?.trim() ?? "real";
+    const filter = ["real", "funded", "all", "spam"].includes(filterParam)
+      ? filterParam
+      : "real";
+    const page = Math.max(1, Number.parseInt(req.nextUrl.searchParams.get("page") ?? "1", 10) || 1);
+    const pageSize = Math.min(
+      200,
+      Math.max(10, Number.parseInt(req.nextUrl.searchParams.get("pageSize") ?? "50", 10) || 50)
+    );
+    const offset = (page - 1) * pageSize;
 
     const data = await withSystemContext(async (client) => {
       const pattern = `%${q}%`;
-      const res = await client.query<{
-        id: string;
-        member_id: string;
-        email: string;
-        status: string;
-        email_verified: boolean;
-        mfa_enabled: boolean;
-        full_name: string;
-        phone_number: string;
-        country_code: string;
-        kyc_status: string;
-        available_balance: string;
-        invested_balance: string;
-        roi_balance: string;
-        referral_balance: string;
-        roles: string[];
-        created_at: string;
-      }>(
-        `SELECT
-          u.id, u.member_id, u.email, u.status, u.email_verified, u.mfa_enabled,
-          p.full_name, p.phone_number, p.country_code, p.kyc_status,
-          COALESCE(w.available_balance, 0)::text AS available_balance,
-          COALESCE(w.invested_balance, 0)::text AS invested_balance,
-          COALESCE(w.roi_balance, 0)::text AS roi_balance,
-          COALESCE(w.referral_balance, 0)::text AS referral_balance,
-          COALESCE(
-            ARRAY_AGG(r.code) FILTER (WHERE r.code IS NOT NULL),
-            ARRAY['user']::text[]
-          ) AS roles,
-          u.created_at::text
-         FROM public.users u
-         JOIN public.user_profiles p ON p.user_id = u.id
-         LEFT JOIN public.wallets w ON w.user_id = u.id AND w.currency = 'USDT'
-         LEFT JOIN public.user_roles ur ON ur.user_id = u.id
-         LEFT JOIN public.roles r ON r.id = ur.role_id
-         WHERE ($1 = '' OR u.id::text ILIKE $2 OR u.member_id ILIKE $2 OR u.email ILIKE $2 OR p.full_name ILIKE $2)
-         GROUP BY u.id, p.full_name, p.phone_number, p.country_code, p.kyc_status, w.available_balance, w.invested_balance, w.roi_balance, w.referral_balance
-         ORDER BY u.created_at DESC
-         LIMIT 100`,
-        [q, pattern]
-      );
 
-      return { users: res.rows };
+      const spamPredicate = `(
+        LOWER(TRIM(p.full_name)) = 'enum p'
+        AND COALESCE(w.available_balance, 0) = 0
+        AND COALESCE(w.invested_balance, 0) = 0
+        AND COALESCE(w.roi_balance, 0) = 0
+        AND COALESCE(w.referral_balance, 0) = 0
+      )`;
+
+      const fundedPredicate = `(
+        COALESCE(w.available_balance, 0) > 0
+        OR COALESCE(w.invested_balance, 0) > 0
+        OR COALESCE(w.roi_balance, 0) > 0
+        OR COALESCE(w.referral_balance, 0) > 0
+      )`;
+
+      const filterClause =
+        filter === "funded"
+          ? `AND ${fundedPredicate}`
+          : filter === "spam"
+          ? `AND ${spamPredicate}`
+          : filter === "real"
+          ? `AND NOT ${spamPredicate}`
+          : "";
+
+      const [countsRes, res] = await Promise.all([
+        client.query<{
+          total_all: string;
+          total_funded: string;
+          total_spam: string;
+          total_matching: string;
+        }>(
+          `SELECT
+            COUNT(*)::text AS total_all,
+            COUNT(*) FILTER (WHERE ${fundedPredicate})::text AS total_funded,
+            COUNT(*) FILTER (WHERE ${spamPredicate})::text AS total_spam,
+            COUNT(*) FILTER (
+              WHERE ($1 = '' OR u.id::text ILIKE $2 OR u.member_id ILIKE $2 OR u.email ILIKE $2 OR p.full_name ILIKE $2)
+              ${filterClause}
+            )::text AS total_matching
+           FROM public.users u
+           JOIN public.user_profiles p ON p.user_id = u.id
+           LEFT JOIN public.wallets w ON w.user_id = u.id AND w.currency = 'USDT'`,
+          [q, pattern]
+        ),
+        client.query<{
+          id: string;
+          member_id: string;
+          email: string;
+          status: string;
+          email_verified: boolean;
+          mfa_enabled: boolean;
+          full_name: string;
+          phone_number: string;
+          country_code: string;
+          kyc_status: string;
+          available_balance: string;
+          invested_balance: string;
+          roi_balance: string;
+          referral_balance: string;
+          roles: string[];
+          created_at: string;
+        }>(
+          `SELECT
+            u.id, u.member_id, u.email, u.status, u.email_verified, u.mfa_enabled,
+            p.full_name, p.phone_number, p.country_code, p.kyc_status,
+            COALESCE(w.available_balance, 0)::text AS available_balance,
+            COALESCE(w.invested_balance, 0)::text AS invested_balance,
+            COALESCE(w.roi_balance, 0)::text AS roi_balance,
+            COALESCE(w.referral_balance, 0)::text AS referral_balance,
+            COALESCE(
+              ARRAY_AGG(r.code) FILTER (WHERE r.code IS NOT NULL),
+              ARRAY['user']::text[]
+            ) AS roles,
+            u.created_at::text
+           FROM public.users u
+           JOIN public.user_profiles p ON p.user_id = u.id
+           LEFT JOIN public.wallets w ON w.user_id = u.id AND w.currency = 'USDT'
+           LEFT JOIN public.user_roles ur ON ur.user_id = u.id
+           LEFT JOIN public.roles r ON r.id = ur.role_id
+           WHERE ($1 = '' OR u.id::text ILIKE $2 OR u.member_id ILIKE $2 OR u.email ILIKE $2 OR p.full_name ILIKE $2)
+           ${filterClause}
+           GROUP BY u.id, p.full_name, p.phone_number, p.country_code, p.kyc_status, w.available_balance, w.invested_balance, w.roi_balance, w.referral_balance
+           ORDER BY u.created_at DESC
+           LIMIT $3 OFFSET $4`,
+          [q, pattern, pageSize, offset]
+        ),
+      ]);
+
+      const totalAll = Number(countsRes.rows[0]?.total_all ?? 0);
+      const totalFunded = Number(countsRes.rows[0]?.total_funded ?? 0);
+      const totalSpam = Number(countsRes.rows[0]?.total_spam ?? 0);
+      const totalMatching = Number(countsRes.rows[0]?.total_matching ?? 0);
+
+      return {
+        users: res.rows,
+        isSuperAdmin: session.roles.includes("super_admin"),
+        pagination: {
+          page,
+          pageSize,
+          totalMatching,
+          totalPages: Math.max(1, Math.ceil(totalMatching / pageSize)),
+        },
+        counts: {
+          all: totalAll,
+          real: Math.max(0, totalAll - totalSpam),
+          funded: totalFunded,
+          spam: totalSpam,
+        },
+      };
     });
 
     return NextResponse.json(data);
@@ -124,10 +201,13 @@ const userActionSchema = z.discriminatedUnion("action", [
     reason: z.string().trim().min(3),
     triggerReferralCommission: z.boolean().optional(),
   }),
+  z.object({
+    action: z.literal("purge_enum_spam"),
+  }),
 ]);
 
 export async function PATCH(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:users:patch", maxRequests: 30 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "admin:users:patch", maxRequests: 30 });
   if (blocked) return blocked;
 
   try {
@@ -363,6 +443,107 @@ export async function PATCH(req: NextRequest) {
         adjusted: true,
         commission: commissionResult,
         message: `${baseMsg}${commNote}`,
+      });
+    }
+
+    if (parsed.action === "purge_enum_spam") {
+      const session = await requirePermission("users.suspend");
+      if (!session.roles.includes("super_admin")) {
+        throw new AppError("Only Super Admin can purge spam accounts.", 403, "SUPER_ADMIN_REQUIRED");
+      }
+
+      const deletedCount = await withSystemContext(async (client) => {
+        // Strictly select ONLY zero-balance, zero-activity, non-admin 'Enum P' bot accounts
+        const targetsRes = await client.query<{ id: string }>(
+          `SELECT u.id
+           FROM public.users u
+           JOIN public.user_profiles p ON p.user_id = u.id
+           LEFT JOIN public.wallets w ON w.user_id = u.id AND w.currency = 'USDT'
+           WHERE LOWER(TRIM(p.full_name)) = 'enum p'
+             AND COALESCE(w.available_balance, 0) = 0
+             AND COALESCE(w.invested_balance, 0) = 0
+             AND COALESCE(w.roi_balance, 0) = 0
+             AND COALESCE(w.referral_balance, 0) = 0
+             AND NOT EXISTS (
+               SELECT 1 FROM public.user_roles ur
+               JOIN public.roles r ON r.id = ur.role_id
+               WHERE ur.user_id = u.id AND r.code <> 'user'
+             )
+             AND NOT EXISTS (SELECT 1 FROM public.ledger_entries le WHERE le.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.ledger_transactions lt WHERE lt.user_id = u.id OR lt.created_by = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.crypto_deposits cd WHERE cd.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.crypto_withdrawals cw WHERE cw.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.investment_positions ip WHERE ip.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.deposit_sessions ds WHERE ds.user_id = u.id AND ds.amount_detected > 0)
+             AND NOT EXISTS (SELECT 1 FROM public.admin_actions aa WHERE aa.admin_user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.referral_activity ra WHERE ra.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.referral_reward_approvals rra WHERE rra.beneficiary_user_id = u.id OR rra.decided_by = u.id)
+             AND NOT EXISTS (SELECT 1 FROM public.distributions yd WHERE yd.user_id = u.id)`
+        );
+
+        const ids = targetsRes.rows.map((r) => r.id);
+        if (ids.length === 0) return 0;
+
+        // Allow ON DELETE SET NULL on audit tables strictly during this authorized purge transaction
+        await client.query(`
+          CREATE OR REPLACE FUNCTION public.prevent_audit_mutation()
+          RETURNS TRIGGER AS $$
+          BEGIN
+            IF current_setting('app.allow_superadmin_spam_purge', true) = 'true' THEN
+              IF TG_LEVEL = 'STATEMENT' THEN RETURN NULL; END IF;
+              IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+            END IF;
+            RAISE EXCEPTION 'Audit and admin action logs are strictly append-only.';
+          END;
+          $$ LANGUAGE plpgsql;
+        `);
+        await client.query(`
+          CREATE OR REPLACE FUNCTION public.prevent_payment_audit_mutation()
+          RETURNS TRIGGER AS $$
+          BEGIN
+            IF current_setting('app.allow_superadmin_spam_purge', true) = 'true' THEN
+              IF TG_LEVEL = 'STATEMENT' THEN RETURN NULL; END IF;
+              IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+            END IF;
+            RAISE EXCEPTION 'Payment audit logs are append-only and immutable.';
+          END;
+          $$ LANGUAGE plpgsql;
+        `);
+        await client.query(`SET LOCAL app.allow_superadmin_spam_purge = 'true'`);
+        await client.query(`SET LOCAL app.allow_sponsor_change = 'true'`);
+
+        // Remove empty ledger accounts belonging strictly to these zero-activity spam users
+        await client.query(
+          `DELETE FROM public.ledger_accounts la
+           WHERE la.user_id = ANY($1::uuid[])
+             AND NOT EXISTS (SELECT 1 FROM public.ledger_entries le WHERE le.account_id = la.id)`,
+          [ids]
+        );
+
+        const delRes = await client.query<{ id: string }>(
+          `DELETE FROM public.users WHERE id = ANY($1::uuid[]) RETURNING id`,
+          [ids]
+        );
+
+        await recordAdminAction(client, {
+          adminUserId: session.userId,
+          actionType: "enum_spam_accounts_purged",
+          targetType: "user_batch",
+          targetId: `count:${delRes.rowCount ?? 0}`,
+          reason: "Purged automated Enum P zero-balance spam registration accounts",
+          newState: { deletedCount: delRes.rowCount ?? 0 },
+        });
+
+        return delRes.rowCount ?? 0;
+      });
+
+      return NextResponse.json({
+        purged: true,
+        deletedCount,
+        message:
+          deletedCount > 0
+            ? `Successfully purged ${deletedCount} fake 'Enum P' zero-balance spam account(s).`
+            : "No zero-balance 'Enum P' spam accounts found to purge.",
       });
     }
 

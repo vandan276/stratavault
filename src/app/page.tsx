@@ -1,21 +1,24 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowDownToLine,
   ArrowRight,
   ArrowUpFromLine,
   ArrowUpRight,
-  BarChart3,
+  Bell,
   CalendarClock,
   CandlestickChart,
   CheckCircle2,
   ChevronDown,
+  FolderTree,
   Globe2,
+  History,
   Layers,
+  LayoutDashboard,
   Lock,
   QrCode,
   ShieldCheck,
   TrendingUp,
-  Users,
   Wallet,
   Zap,
 } from "lucide-react";
@@ -53,78 +56,563 @@ const FAQS = [
 ];
 
 const KEY_METRICS = [
-  { value: "10 USDT", label: "Minimum Investment & Withdrawal" },
-  { value: "12:00 AM", label: "Automated Mon–Fri IST Credits" },
-  { value: "7 Levels", label: "Segregated Referral Ledger" },
-  { value: "BEP-20", label: "BNB Smart Chain Verification" },
+  { value: "10", unit: "USDT", label: "Minimum investment & withdrawal" },
+  { value: "Mon–Fri", unit: "", label: "Automated 12:00 AM IST credits" },
+  { value: "7", unit: "levels", label: "Segregated referral ledger" },
+  { value: "15", unit: "blocks", label: "BEP-20 on-chain confirmations" },
 ];
+
+const MARKETS = [
+  "USDT · BEP-20",
+  "BTC",
+  "ETH",
+  "BNB",
+  "SOL",
+  "XRP",
+  "GOLD",
+  "SILVER",
+  "CRUDE OIL",
+  "NATURAL GAS",
+  "BSC MAINNET",
+];
+
+const PREVIEW_NAV = [
+  { label: "Overview", icon: LayoutDashboard, active: true },
+  { label: "Wallets", icon: Wallet },
+  { label: "Deposit", icon: ArrowDownToLine },
+  { label: "Withdraw", icon: ArrowUpFromLine },
+  { label: "Plans", icon: TrendingUp },
+  { label: "Team", icon: FolderTree },
+  { label: "Ledger", icon: History },
+];
+
+const PREVIEW_BARS = [38, 52, 46, 64, 58, 0, 0, 44, 61, 55, 72, 68, 0, 0, 57, 74, 66, 81, 77];
+
+const PREVIEW_ACTIVITY: Array<[string, string, string, boolean]> = [
+  ["ROI distribution", "12:00 AM IST", "+$175.00", true],
+  ["Level-1 referral", "Referral Wallet", "+$45.00", true],
+  ["BEP-20 payout", "Confirmed", "-$450.00", false],
+];
+
+const ICON_TILE =
+  "flex h-11 w-11 items-center justify-center rounded-xl bg-royal-soft text-royal dark:bg-gold/10 dark:text-gold";
+
+function SectionHeading({
+  eyebrow,
+  title,
+  accent,
+  copy,
+  align = "center",
+}: {
+  eyebrow: string;
+  title: string;
+  accent?: string;
+  copy?: string;
+  align?: "center" | "left";
+}) {
+  return (
+    <div
+      className={
+        align === "center" ? "mx-auto max-w-3xl space-y-4 text-center" : "max-w-xl space-y-4"
+      }
+    >
+      <span className="lux-eyebrow">{eyebrow}</span>
+      <h2 className="lux-reveal font-display text-[2.15rem] font-semibold leading-[1.05] tracking-[-0.045em] text-heading sm:text-5xl lg:text-[3.5rem]">
+        {title} {accent && <span className="corp-accent-text">{accent}</span>}
+      </h2>
+      {copy && <p className="text-base leading-relaxed text-body sm:text-lg">{copy}</p>}
+    </div>
+  );
+}
 
 export default async function HomePage() {
   const { approvedProducts, networks, activeReferralLevels } = await getPublicSiteData();
 
   return (
     <PublicShell>
-      {/* ============ 1. CORPORATE PAYNX-INSPIRED HERO ============ */}
-      <section className="corp-hero-canvas overflow-x-clip border-b border-hairline">
+      {/* ============ 1. HERO ============ */}
+      <section className="corp-hero-canvas -mt-[76px] overflow-x-clip">
+        <div className="lux-aurora" aria-hidden="true">
+          <span className="left-[8%] top-[-12%] h-[460px] w-[460px] bg-royal/50" />
+          <span
+            className="right-[4%] top-[6%] h-[380px] w-[380px] bg-gold/40"
+            style={{ animationDelay: "-7s" }}
+          />
+        </div>
         <div className="corp-grid-bg">
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pt-20 lg:pb-24">
-            {/* Left Copy Column */}
-            <div className="min-w-0 space-y-6 lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="corp-pill">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#15803d] dark:bg-[#b8f22c]" />
-                  Institutional USDT Platform
+          <div className="mx-auto max-w-7xl px-4 pt-32 sm:px-6 sm:pt-40 lg:px-8 lg:pt-44">
+            <div className="mx-auto max-w-4xl text-center">
+              <div className="lux-rise inline-flex items-center gap-2.5 rounded-full border border-hairline bg-surface/70 py-1 pr-4 pl-1 text-xs font-medium text-body shadow-[inset_0_1px_0_var(--sv-card-highlight)] backdrop-blur-md">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-gold-light dark:bg-gold dark:text-on-gold">
+                  <span className="lux-live h-1.5 w-1.5 rounded-full bg-gold dark:bg-on-gold" />
+                  Live
                 </span>
-                <span className="inline-flex items-center rounded-full border border-hairline bg-surface/80 px-3 py-1 font-mono-tabular text-[11px] font-semibold text-body backdrop-blur-xs">
-                  BEP-20 · BSC Mainnet
-                </span>
+                USDT settlement on BNB Smart Chain
               </div>
 
-              <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-heading sm:text-5xl lg:text-[3.75rem]">
-                Structured USDT Capital,{" "}
-                <span className="corp-accent-text">Engineered for Clarity.</span>
+              <h1
+                className="lux-rise mt-8 font-display text-[2.75rem] font-semibold leading-[0.98] tracking-[-0.05em] sm:text-7xl lg:text-[5.75rem]"
+                style={{ animationDelay: "80ms" }}
+              >
+                <span className="lux-headline">Structured USDT capital,</span>
+                <br className="hidden sm:block" />{" "}
+                <span className="corp-accent-text text-[1.08em]">engineered for clarity.</span>
               </h1>
 
-              <p className="max-w-xl text-base leading-relaxed text-body sm:text-lg">
-                Deposit USDT via BEP-20, activate structured trading plans immediately, and track
-                automated Monday–Friday distributions in your segregated{" "}
-                <strong className="font-semibold text-heading">ROI Wallet</strong> alongside
-                7-level network commissions in your{" "}
-                <strong className="font-semibold text-heading">Referral Wallet</strong>.
+              <p
+                className="lux-rise mx-auto mt-7 max-w-2xl text-base leading-relaxed text-body sm:text-xl"
+                style={{ animationDelay: "160ms" }}
+              >
+                Deposit USDT via BEP-20, activate structured plans in seconds, and follow automated
+                Monday–Friday distributions in a segregated ROI Wallet — with 7-level network
+                commissions kept in a separate Referral Wallet.
               </p>
 
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
-                <Button size="lg" className="w-full sm:w-auto" asChild>
+              <div
+                className="lux-rise mt-10 flex flex-col justify-center gap-3 sm:flex-row sm:items-center"
+                style={{ animationDelay: "240ms" }}
+              >
+                <Button size="lg" className="h-13 w-full px-8 sm:w-auto" asChild>
                   <Link href="/register">
-                    Open Client Account <ArrowUpRight className="h-4 w-4" />
+                    Open client account <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </Button>
-                <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
+                <Button size="lg" variant="outline" className="h-13 w-full px-8 sm:w-auto" asChild>
                   <Link href="/products">
-                    Explore Investment Plans <ArrowRight className="h-4 w-4" />
+                    Explore plans <ArrowRight className="h-4 w-4" />
                   </Link>
-                </Button>
-                <Button size="lg" variant="ghost" className="w-full sm:w-auto" asChild>
-                  <a href="#explainer">Watch Video &amp; Plan PDF</a>
                 </Button>
               </div>
 
-              {/* Clean Institutional Trust Highlights */}
-              <ul className="flex flex-wrap gap-x-6 gap-y-2.5 pt-1 text-sm font-medium text-body">
-                {[
-                  "Start from 10 USDT",
-                  "Crypto & Global Commodities Desk",
-                  "Automated Mon–Fri Credits",
-                ].map((item) => (
-                  <li key={item} className="inline-flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
-                    <span>{item}</span>
-                  </li>
-                ))}
+              <ul
+                className="lux-rise mt-8 flex flex-wrap justify-center gap-x-7 gap-y-2.5 text-sm text-muted"
+                style={{ animationDelay: "320ms" }}
+              >
+                {["Start from 10 USDT", "Crypto & commodities desk", "Mon–Fri automated credits"].map(
+                  (item) => (
+                    <li key={item} className="inline-flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" />
+                      {item}
+                    </li>
+                  )
+                )}
               </ul>
+            </div>
 
-              {/* Verified BEP-20 Contract Bar */}
-              <div className="min-w-0 pt-2">
+            {/* ---- Product shot: illustrative client portal ---- */}
+            <div
+              className="lux-rise relative mx-auto mt-16 max-w-6xl sm:mt-20"
+              style={{ animationDelay: "420ms" }}
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-10 -top-10 h-64 rounded-full bg-[radial-gradient(closest-side,rgba(47,76,240,0.45),transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,rgba(84,112,255,0.4),transparent)]"
+              />
+              <div className="lux-tilt">
+                <div className="lux-glow-border relative rounded-[1.75rem] border border-white/10 bg-navy-950/80 p-2 shadow-[0_60px_140px_-40px_rgba(4,6,15,0.85)] backdrop-blur-xl sm:p-2.5">
+                  <div className="overflow-hidden rounded-[1.35rem] border border-white/[0.06] bg-[#070a17]">
+                    {/* window chrome */}
+                    <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">
+                      <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                      <div className="mx-auto hidden items-center gap-2 rounded-md bg-white/[0.04] px-3 py-1 font-mono-tabular text-[11px] text-slate sm:flex">
+                        <Lock className="h-3 w-3" /> royalty7 · client portal
+                      </div>
+                      <span className="ml-auto rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate sm:ml-0">
+                        Illustrative UI
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-12">
+                      {/* sidebar */}
+                      <aside className="col-span-3 hidden border-r border-white/[0.06] p-4 lg:block">
+                        <div className="flex items-center gap-2.5 px-1">
+                          <Image
+                            src="/royalty7-mark.png"
+                            alt=""
+                            width={28}
+                            height={28}
+                            className="h-7 w-7 object-contain"
+                          />
+                          <span className="text-sm font-semibold text-snow">Royalty 7</span>
+                        </div>
+                        <div className="mt-6 space-y-1">
+                          {PREVIEW_NAV.map((n) => (
+                            <div
+                              key={n.label}
+                              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs ${
+                                n.active ? "bg-white/[0.07] font-medium text-snow" : "text-slate"
+                              }`}
+                            >
+                              <n.icon className={`h-3.5 w-3.5 ${n.active ? "text-gold" : ""}`} />
+                              {n.label}
+                            </div>
+                          ))}
+                        </div>
+                      </aside>
+
+                      {/* main */}
+                      <div className="col-span-12 space-y-4 p-4 sm:p-6 lg:col-span-9">
+                        <div className="flex items-center justify-between">
+                          <div className="text-left">
+                            <p className="text-[11px] text-slate">Welcome back</p>
+                            <p className="text-base font-semibold text-snow sm:text-lg">
+                              Portfolio overview
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="hidden items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 font-mono-tabular text-[10px] text-slate sm:inline-flex">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> BEP-20
+                              live
+                            </span>
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate">
+                              <Bell className="h-3.5 w-3.5" />
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-3 text-left sm:grid-cols-3">
+                          <div className="paynx-lime-card rounded-2xl p-4">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-on-gold/70">
+                                Total portfolio
+                              </span>
+                              <Image
+                                src="/royalty7-mark.png"
+                                alt=""
+                                width={22}
+                                height={22}
+                                className="h-5 w-5 object-contain"
+                              />
+                            </div>
+                            <p className="mt-3 font-mono-tabular text-2xl font-semibold tracking-tight text-on-gold">
+                              $23,590<span className="text-base opacity-60">.73</span>
+                            </p>
+                            <p className="mt-6 font-mono-tabular text-[10px] tracking-[0.2em] text-on-gold/60">
+                              R7 •••• 0007
+                            </p>
+                          </div>
+                          {[
+                            { label: "ROI Wallet", value: "$4,820.00", sub: "Mon–Fri credits" },
+                            { label: "Referral Wallet", value: "$1,640.73", sub: "7-level rewards" },
+                          ].map((w) => (
+                            <div
+                              key={w.label}
+                              className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4"
+                            >
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate">
+                                {w.label}
+                              </p>
+                              <p className="mt-3 font-mono-tabular text-xl font-semibold text-snow">
+                                {w.value}
+                              </p>
+                              <p className="mt-1 text-[11px] text-gold">{w.sub}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="hidden gap-3 text-left sm:grid sm:grid-cols-5">
+                          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:col-span-3">
+                            <div className="flex items-center justify-between">
+                              <p className="text-xs font-medium text-snow">Weekday distributions</p>
+                              <span className="font-mono-tabular text-[10px] text-slate">
+                                Sat/Sun · no accrual
+                              </span>
+                            </div>
+                            <div className="mt-4 flex h-28 items-end gap-1.5">
+                              {PREVIEW_BARS.map((h, i) => {
+                                const last = i === PREVIEW_BARS.length - 1;
+                                return (
+                                  <div
+                                    key={i}
+                                    className={`lux-grow flex-1 rounded-t-[3px] ${
+                                      h === 0
+                                        ? "h-1 bg-white/[0.06]"
+                                        : last
+                                          ? "bg-gradient-to-t from-gold-deep to-gold-light"
+                                          : "bg-gradient-to-t from-royal-deep to-royal-bright"
+                                    }`}
+                                    style={{
+                                      height: h === 0 ? undefined : `${h}%`,
+                                      animationDelay: `${600 + i * 40}ms`,
+                                    }}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:col-span-2">
+                            <p className="text-xs font-medium text-snow">Recent activity</p>
+                            <div className="mt-3 space-y-3">
+                              {PREVIEW_ACTIVITY.map(([t, m, a, pos]) => (
+                                <div key={t} className="flex items-center gap-2.5">
+                                  <span
+                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                                      pos ? "bg-gold/15 text-gold" : "bg-white/[0.06] text-slate"
+                                    }`}
+                                  >
+                                    {pos ? (
+                                      <ArrowDownToLine className="h-3.5 w-3.5" />
+                                    ) : (
+                                      <ArrowUpFromLine className="h-3.5 w-3.5" />
+                                    )}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[11px] font-medium text-snow">{t}</p>
+                                    <p className="truncate text-[10px] text-slate">{m}</p>
+                                  </div>
+                                  <span
+                                    className={`font-mono-tabular text-[11px] font-semibold ${
+                                      pos ? "text-gold" : "text-slate"
+                                    }`}
+                                  >
+                                    {a}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 -bottom-px h-40 bg-gradient-to-t from-canvas to-transparent"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ 2. MARKETS MARQUEE ============ */}
+      <section className="border-y border-hairline py-7">
+        <p className="mb-5 text-center font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-muted">
+          Capital deployed across liquid global markets
+        </p>
+        <div className="lux-marquee overflow-hidden">
+          <div className="lux-marquee-track">
+            {[0, 1].map((dup) => (
+              <div
+                key={dup}
+                className="flex shrink-0 items-center gap-14 pr-14"
+                aria-hidden={dup === 1}
+              >
+                {MARKETS.map((t) => (
+                  <span
+                    key={t}
+                    className="inline-flex items-center gap-3 whitespace-nowrap font-display text-lg font-semibold tracking-tight text-heading/55"
+                  >
+                    <span className="h-1.5 w-1.5 rotate-45 bg-gold" />
+                    {t}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ 3. KEY METRICS ============ */}
+      <section className="bg-canvas">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
+          {KEY_METRICS.map((m, i) => (
+            <div
+              key={m.label}
+              className={`lux-reveal border-hairline px-3 py-10 sm:px-6 sm:py-14 ${
+                i % 2 === 1 ? "border-l" : ""
+              } ${i >= 2 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}
+            >
+              <p className="font-display text-4xl font-semibold tracking-[-0.05em] text-heading sm:text-6xl">
+                {m.value}
+                {m.unit && (
+                  <span className="ml-1.5 font-serif-display text-2xl italic text-accent sm:text-3xl">
+                    {m.unit}
+                  </span>
+                )}
+              </p>
+              <p className="mt-3 text-sm text-muted">{m.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ 4. HOW IT WORKS ============ */}
+      <section className="corp-section-tint border-y border-hairline py-24 sm:py-32">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <SectionHeading
+            eyebrow="How it works"
+            title="From deposit to distribution"
+            accent="in three steps."
+          />
+
+          <div className="relative mt-16 grid gap-12 lg:grid-cols-3 lg:gap-6">
+            <div
+              aria-hidden="true"
+              className="absolute top-7 right-[16%] left-[16%] hidden h-px bg-gradient-to-r from-royal/0 via-royal/40 to-gold/0 lg:block dark:via-gold/40"
+            />
+            {[
+              {
+                icon: QrCode,
+                title: "Deposit USDT via BEP-20",
+                desc: "Generate a dedicated BNB Smart Chain address with a live QR code. Confirmed transfers credit your Main Wallet automatically.",
+              },
+              {
+                icon: Zap,
+                title: "Activate a plan instantly",
+                desc: "Choose an open plan, review its disclosure terms, and deploy capital immediately with self-service activation.",
+              },
+              {
+                icon: CalendarClock,
+                title: "Receive weekday credits",
+                desc: "Net distributions settle Monday–Friday at 12:00 AM IST into your ROI Wallet, ready to withdraw from 10 USDT.",
+              },
+            ].map((s, i) => (
+              <div key={s.title} className="lux-reveal relative text-center">
+                <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-hairline bg-surface shadow-[var(--sv-card-shadow)]">
+                  <s.icon className="h-6 w-6 text-accent" />
+                  <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink font-mono-tabular text-[10px] font-semibold text-gold-light dark:bg-gold dark:text-on-gold">
+                    {i + 1}
+                  </span>
+                </div>
+                <h3 className="mt-6 font-display text-xl font-semibold text-heading">{s.title}</h3>
+                <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-body">{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ 5. PLATFORM BENTO ============ */}
+      <section className="bg-canvas py-24 sm:py-32">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <SectionHeading
+            eyebrow="Platform"
+            title="Institutional controls,"
+            accent="effortless visibility."
+            copy="Every deposit, activation, credit and payout is recorded in a double-entry ledger — with your profits and network rewards kept in separate wallets."
+          />
+
+          <div className="mt-16 grid gap-5 md:grid-cols-6">
+            {/* Dual wallet */}
+            <div className="lux-reveal fintech-card fintech-card-hover overflow-hidden rounded-[1.75rem] p-7 sm:p-9 md:col-span-4">
+              <div className="grid items-center gap-8 sm:grid-cols-2">
+                <div>
+                  <span className="lux-eyebrow">Segregated accounting</span>
+                  <h3 className="mt-4 font-display text-2xl font-semibold text-heading sm:text-3xl">
+                    ROI Wallet &amp; Referral Wallet
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-body">
+                    Distributions and commissions never mix. Request BEP-20 withdrawals from either
+                    wallet with full transaction auditability.
+                  </p>
+                </div>
+                <div className="relative h-60 sm:h-64">
+                  <div className="paynx-obsidian-card absolute top-0 right-8 left-0 rotate-[-6deg] rounded-2xl p-5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate">
+                      Referral Wallet
+                    </p>
+                    <p className="mt-3 font-mono-tabular text-xl font-semibold text-snow">
+                      7 tiers
+                    </p>
+                    <p className="mt-6 font-mono-tabular text-[10px] tracking-[0.2em] text-slate">
+                      R7 •••• 0002
+                    </p>
+                  </div>
+                  <div className="paynx-lime-card absolute top-16 right-0 left-8 rotate-[3deg] rounded-2xl p-5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-on-gold/70">
+                      ROI Wallet
+                    </p>
+                    <p className="mt-3 font-mono-tabular text-xl font-semibold text-on-gold">
+                      Mon–Fri
+                    </p>
+                    <p className="mt-6 font-mono-tabular text-[10px] tracking-[0.2em] text-on-gold/60">
+                      R7 •••• 0001
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 7-level */}
+            <div className="lux-reveal paynx-obsidian-card flex flex-col justify-between rounded-[1.75rem] p-7 sm:p-9 md:col-span-2">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
+                  7-level hierarchy
+                </span>
+                <h3 className="mt-3 font-display text-2xl font-semibold text-snow">
+                  Structured network growth
+                </h3>
+              </div>
+              <div className="mt-8 flex h-36 items-end gap-1.5">
+                {[1, 2, 3, 4, 5, 6, 7].map((lvl) => {
+                  const found = activeReferralLevels.find((a) => a.level === lvl);
+                  return (
+                    <div key={lvl} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                      <span className="font-mono-tabular text-[10px] font-semibold text-gold-light">
+                        {found ? `${Number(found.approved_percentage)}%` : ""}
+                      </span>
+                      <div
+                        className="lux-grow w-full rounded-t-md bg-gradient-to-t from-royal-deep via-royal to-gold"
+                        style={{
+                          height: `${88 - (lvl - 1) * 11}%`,
+                          animationDelay: `${lvl * 80}ms`,
+                        }}
+                      />
+                      <span className="font-mono-tabular text-[10px] text-slate">L{lvl}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Markets */}
+            <div className="lux-reveal fintech-card fintech-card-hover rounded-[1.75rem] p-7 md:col-span-3">
+              <div className="flex items-center gap-3">
+                <span className={ICON_TILE}>
+                  <CandlestickChart className="h-5 w-5" />
+                </span>
+                <span className={ICON_TILE}>
+                  <Globe2 className="h-5 w-5" />
+                </span>
+              </div>
+              <h3 className="mt-5 font-display text-xl font-semibold text-heading">
+                Digital assets &amp; international commodities
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-body">
+                Desk strategies across high-volume digital assets, balanced with precious metals and
+                energy benchmarks for macro-linked liquidity.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-1.5">
+                {["BTC", "ETH", "BNB", "SOL", "XRP", "GOLD", "SILVER", "CRUDE", "NAT GAS"].map(
+                  (t) => (
+                    <span
+                      key={t}
+                      className="rounded-md border border-hairline bg-subtle px-2 py-0.5 font-mono-tabular text-[11px] font-medium text-heading"
+                    >
+                      {t}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+
+            {/* Gateway */}
+            <div className="lux-reveal fintech-card fintech-card-hover min-w-0 rounded-[1.75rem] p-7 md:col-span-3">
+              <span className={ICON_TILE}>
+                <QrCode className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 font-display text-xl font-semibold text-heading">
+                Automated BEP-20 payment gateway
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-body">
+                Unique deposit sessions with scannable QR codes, real-time confirmation tracking,
+                and direct BscScan verification.
+              </p>
+              <div className="mt-5 min-w-0">
                 <NetworkBar
                   bep20Contract={
                     networks?.BEP20.contract ?? "0x55d398326f99059fF775485246999027B3197955"
@@ -134,506 +622,133 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Right Column: Paynx-Inspired Portfolio App Showcase */}
-            <div className="relative mx-auto w-full max-w-[400px] min-w-0 lg:col-span-5 lg:max-w-[430px]">
-              {/* Subtle Ambient Glow */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-[#b8f22c]/20 blur-3xl dark:bg-[#b8f22c]/12"
-              />
+            {/* Ledger */}
+            <div className="lux-reveal fintech-card fintech-card-hover rounded-[1.75rem] p-7 md:col-span-2">
+              <span className={ICON_TILE}>
+                <Layers className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 font-display text-lg font-semibold text-heading">
+                Immutable double-entry ledger
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-body">
+                Every movement is recorded permanently with auditable reference IDs.
+              </p>
+            </div>
 
-              {/* Device / Executive Dashboard Card Frame */}
-              <div className="paynx-obsidian-card relative overflow-hidden rounded-[2rem] p-3.5 sm:p-4">
-                {/* Signature Paynx Luminous Lime Portfolio Card */}
-                <div className="paynx-lime-card rounded-[1.5rem] p-5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0c1a08] text-xs font-bold text-[#c8fa4e]">
-                        R7
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-[#091a07]">Royalty 7 Client</p>
-                        <p className="font-mono-tabular text-[10px] font-medium text-[#0d3116]/75">
-                          BEP-20 Treasury
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0d2b14] px-2.5 py-1 text-[10px] font-semibold text-[#d5fa69]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#b8f22c]" />
-                      Active Ledger
-                    </span>
-                  </div>
+            {/* Allowlist */}
+            <div className="lux-reveal fintech-card fintech-card-hover rounded-[1.75rem] p-7 md:col-span-2">
+              <span className={ICON_TILE}>
+                <ShieldCheck className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 font-display text-lg font-semibold text-heading">
+                Allowlisted withdrawals
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-body">
+                Payouts route only to verified BEP-20 addresses with cooling-off safeguards.
+              </p>
+            </div>
 
-                  <div className="mt-5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d3116]/75">
-                      Total Portfolio Value
-                    </p>
-                    <p className="font-display font-mono-tabular mt-1 text-3xl font-extrabold tracking-tight text-[#091a07] sm:text-4xl">
-                      $23,590<span className="text-xl font-bold opacity-65">.73</span>
-                    </p>
-                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#14532d] px-2.5 py-0.5 text-[11px] font-semibold text-[#e2fb8a]">
-                      <TrendingUp className="h-3 w-3" />
-                      Mon–Fri Automated Settlement
-                    </div>
-                  </div>
-
-                  {/* Paynx-Style 4 Dark Squircle Quick Action Tiles */}
-                  <div className="mt-5 grid grid-cols-4 gap-2">
-                    {[
-                      { label: "Deposit", icon: ArrowDownToLine, href: "/dashboard/deposit" },
-                      { label: "Invest", icon: TrendingUp, href: "/dashboard/investments" },
-                      { label: "Withdraw", icon: ArrowUpFromLine, href: "/dashboard/withdraw" },
-                      { label: "Team", icon: Users, href: "/dashboard/referrals" },
-                    ].map((action) => (
-                      <Link
-                        key={action.label}
-                        href={action.href}
-                        className="group flex flex-col items-center gap-1.5 rounded-xl py-1 transition-transform hover:-translate-y-0.5"
-                      >
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0e1b09] text-[#c8fa4e] shadow-sm transition-colors group-hover:bg-[#162a0f]">
-                          <action.icon className="h-4 w-4" />
-                        </span>
-                        <span className="text-[11px] font-semibold text-[#0a2310]">
-                          {action.label}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Lower Obsidian Wallet Split + Recent Activity Feed */}
-                <div className="mt-3.5 space-y-3 px-1 pb-1">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-2xl border border-[#b8f22c]/14 bg-[#14220d] p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#90a882]">
-                        ROI Wallet
-                      </p>
-                      <p className="font-mono-tabular mt-1 text-base font-bold text-[#f2f8ea]">
-                        $4,820.00
-                      </p>
-                      <p className="text-[10px] font-medium text-[#b8f22c]">Mon–Fri Profits</p>
-                    </div>
-                    <div className="rounded-2xl border border-[#b8f22c]/14 bg-[#14220d] p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#90a882]">
-                        Referral Wallet
-                      </p>
-                      <p className="font-mono-tabular mt-1 text-base font-bold text-[#f2f8ea]">
-                        $1,640.73
-                      </p>
-                      <p className="text-[10px] font-medium text-[#86efac]">7-Level Rewards</p>
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-[#b8f22c]/10 bg-[#101c0a] p-3">
-                    <div className="mb-2.5 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#e6f0de]">
-                        Recent Ledger Activity
-                      </span>
-                      <span className="text-[10px] font-medium text-[#8ea580]">
-                        Illustrative UI
-                      </span>
-                    </div>
-                    <div className="space-y-2.5">
-                      {[
-                        {
-                          title: "Midnight ROI Distribution",
-                          meta: "12:00 AM IST · ROI Wallet",
-                          amount: "+$175.00",
-                          positive: true,
-                        },
-                        {
-                          title: "Level-1 Referral Credit",
-                          meta: "Team Network · Referral Wallet",
-                          amount: "+$45.00",
-                          positive: true,
-                        },
-                        {
-                          title: "BEP-20 Settlement Payout",
-                          meta: "Confirmed · BSC Mainnet",
-                          amount: "-$450.00",
-                          positive: false,
-                        },
-                      ].map((row) => (
-                        <div
-                          key={row.title}
-                          className="flex items-center justify-between gap-2 border-t border-[#b8f22c]/8 pt-2.5 first:border-0 first:pt-0"
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#182910] text-[#b8f22c]">
-                              {row.positive ? (
-                                <ArrowDownToLine className="h-3.5 w-3.5" />
-                              ) : (
-                                <ArrowUpFromLine className="h-3.5 w-3.5 text-[#f2f8ea]" />
-                              )}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-[#f2f8ea]">
-                                {row.title}
-                              </p>
-                              <p className="truncate text-[10px] text-[#7f9471]">{row.meta}</p>
-                            </div>
-                          </div>
-                          <span
-                            className={`font-mono-tabular shrink-0 text-xs font-bold ${
-                              row.positive ? "text-[#b8f22c]" : "text-[#e58478]"
-                            }`}
-                          >
-                            {row.amount}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+            {/* Schedule */}
+            <div className="lux-reveal fintech-card fintech-card-hover rounded-[1.75rem] p-7 md:col-span-2">
+              <span className={ICON_TILE}>
+                <CalendarClock className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 font-display text-lg font-semibold text-heading">
+                Weekday settlement calendar
+              </h3>
+              <div className="mt-4 grid grid-cols-7 gap-1">
+                {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+                  <span
+                    key={i}
+                    className={`flex h-8 items-center justify-center rounded-md font-mono-tabular text-[11px] font-semibold ${
+                      i < 5
+                        ? "bg-ink text-gold-light dark:bg-gold dark:text-on-gold"
+                        : "bg-subtle text-muted"
+                    }`}
+                  >
+                    {d}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ============ 2. INSTITUTIONAL METRIC STRIP ============ */}
-      <section className="border-b border-hairline bg-surface">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 divide-y divide-hairline sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          {KEY_METRICS.map((item) => (
-            <div key={item.label} className="px-5 py-6 sm:px-7 sm:py-7">
-              <p className="font-display font-mono-tabular text-2xl font-extrabold text-heading sm:text-3xl">
-                {item.value}
-              </p>
-              <p className="mt-1 text-xs font-medium text-muted sm:text-sm">{item.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ============ 2B. EXPLAINER VIDEO & OFFICIAL PLAN PDF ============ */}
+      {/* ============ 6. EXPLAINER VIDEO & PLAN PDF ============ */}
       <ExplainerMediaSection />
 
-      {/* ============ 3. INTERACTIVE ESTIMATOR & CAPITAL FLOW ============ */}
-      <section id="calculator" className="bg-canvas py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <span className="corp-pill">Capital Modeling</span>
-            <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl lg:text-[2.75rem]">
-              Transparent Allocation &amp;{" "}
-              <span className="corp-accent-text">Settlement Flow</span>
-            </h2>
-            <p className="text-sm leading-relaxed text-body sm:text-base">
-              Model illustrative weekday payouts and Level-1 referral commissions, and see how
-              capital moves cleanly from BEP-20 deposit to segregated profit wallets.
-            </p>
-          </div>
-
-          <div className="mt-10 grid items-start gap-8 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-7">
-              <ProfitCalculator activeLevels={activeReferralLevels} />
-            </div>
-
-            {/* Structured 3-Step Capital Architecture */}
-            <div className="min-w-0 space-y-4 lg:col-span-5">
+      {/* ============ 7. CALCULATOR ============ */}
+      <section id="calculator" className="bg-canvas py-24 sm:py-32">
+        <div className="mx-auto grid max-w-7xl items-start gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="lg:sticky lg:top-28 lg:col-span-5">
+            <SectionHeading
+              align="left"
+              eyebrow="Capital modeling"
+              title="Model your allocation"
+              accent="before you commit."
+              copy="Estimate illustrative weekday payouts and Level-1 referral commissions, then see exactly how capital flows into your segregated wallets."
+            />
+            <ul className="mt-8 space-y-3 text-sm text-body">
               {[
-                {
-                  step: "01",
-                  icon: QrCode,
-                  title: "Deposit USDT via BEP-20",
-                  desc: "Generate a dedicated BNB Smart Chain address with a live QR code. On-chain confirmations credit automatically to your Main Wallet.",
-                },
-                {
-                  step: "02",
-                  icon: Zap,
-                  title: "Immediate Self-Service Activation",
-                  desc: "Select an open USDT plan, review its disclosure terms, and deploy capital immediately with zero manual approval bottlenecks.",
-                },
-              ].map((item) => (
-                <div key={item.step} className="fintech-card fintech-card-hover rounded-2xl p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono-tabular rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-bold text-[#166534] dark:text-[#b8f22c]">
-                      STEP {item.step}
-                    </span>
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-subtle text-heading">
-                      <item.icon className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
-                    </div>
-                  </div>
-                  <h3 className="font-display mt-3 text-lg font-bold text-heading">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-body">{item.desc}</p>
-                </div>
+                "Illustrative projections only — never a guarantee",
+                "Saturday & Sunday accrue no distributions",
+                "Withdraw from 10 USDT in round-step denominations",
+              ].map((t) => (
+                <li key={t} className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                  {t}
+                </li>
               ))}
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="paynx-lime-card rounded-2xl p-5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e1b09] text-[#c8fa4e]">
-                    <Wallet className="h-4 w-4" />
-                  </div>
-                  <p className="font-display mt-3 text-base font-bold text-[#091a07]">
-                    ROI Wallet
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-[#0d3116]/80">
-                    Mon–Fri 12:00 AM IST credits
-                  </p>
-                </div>
-                <div className="paynx-obsidian-card rounded-2xl p-5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1c2f13] text-[#b8f22c]">
-                    <Users className="h-4 w-4" />
-                  </div>
-                  <p className="font-display mt-3 text-base font-bold text-[#f2f8ea]">
-                    Referral Wallet
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-[#9cb48e]">
-                    7-level team commissions
-                  </p>
-                </div>
-              </div>
-            </div>
+            </ul>
+          </div>
+          <div className="min-w-0 lg:col-span-7">
+            <ProfitCalculator activeLevels={activeReferralLevels} />
           </div>
         </div>
       </section>
 
-      {/* ============ 4. INSTITUTIONAL TRADING DESK & MARKETS ============ */}
-      <section className="corp-section-tint border-y border-hairline py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl space-y-3 text-center">
-            <span className="corp-pill">Market Execution</span>
-            <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl lg:text-[2.75rem]">
-              Capital Deployed Across{" "}
-              <span className="corp-accent-text">Liquid Global Markets</span>
+      {/* ============ 8. OPERATING TERMS (always-dark band) ============ */}
+      <section className="relative overflow-hidden bg-navy-950 py-24 text-snow sm:py-32">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_400px_at_15%_0%,rgba(47,76,240,0.28),transparent_70%),radial-gradient(700px_400px_at_100%_100%,rgba(227,185,85,0.12),transparent_70%)]"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl space-y-4">
+            <span className="lux-eyebrow !text-gold">Governance &amp; rules</span>
+            <h2 className="font-display text-[2.15rem] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-5xl">
+              Key operating terms,{" "}
+              <span className="font-serif-display italic text-gold">stated plainly.</span>
             </h2>
-            <p className="text-sm leading-relaxed text-body sm:text-base">
-              Allocated capital is managed across high-liquidity cryptocurrency pairs and
-              international commodity instruments. Realized trading desk performance funds weekday
-              client distributions.
-            </p>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            <div className="fintech-card fintech-card-hover min-w-0 rounded-3xl p-6 sm:p-8">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0d2b14] text-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]">
-                <CandlestickChart className="h-6 w-6" />
-              </div>
-              <h3 className="font-display mt-5 text-2xl font-bold text-heading">
-                Digital Asset Markets
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-body">
-                Active desk strategies spanning major high-volume digital assets including Bitcoin,
-                Ethereum, BNB, and top-tier Layer-1 liquidity pools operating 24/7.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {["BTC", "ETH", "BNB", "SOL", "XRP"].map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-hairline bg-subtle px-3 py-1 font-mono-tabular text-xs font-semibold text-heading"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="fintech-card fintech-card-hover min-w-0 rounded-3xl p-6 sm:p-8">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0d2b14] text-[#b8f22c] dark:bg-[#b8f22c] dark:text-[#091a07]">
-                <Globe2 className="h-6 w-6" />
-              </div>
-              <h3 className="font-display mt-5 text-2xl font-bold text-heading">
-                International Commodities
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-body">
-                Diversified exposure across global precious metals and energy benchmarks — helping
-                counterbalance digital asset volatility with macro-linked liquidity.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {["GOLD", "SILVER", "CRUDE OIL", "NATURAL GAS"].map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-hairline bg-subtle px-3 py-1 font-mono-tabular text-xs font-semibold text-heading"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          <div className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 lg:grid-cols-4">
             {[
-              ["01", "Allocate USDT", "Begin from 10 USDT via automated BEP-20 settlement."],
-              ["02", "Active Desk Execution", "Diversified across crypto & international commodities."],
-              ["03", "Weekday Settlements", "Net distributions credit Mon–Fri into your ROI Wallet."],
-            ].map(([n, title, desc]) => (
-              <div key={n} className="fintech-card min-w-0 rounded-2xl p-5">
-                <span className="font-mono-tabular text-xs font-bold text-[#166534] dark:text-[#b8f22c]">
-                  PHASE {n}
-                </span>
-                <p className="font-display mt-2 text-base font-bold text-heading">{title}</p>
-                <p className="mt-1 text-sm text-body">{desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-6 text-center text-xs text-muted">
-            Market participation entails volatility risk. Distributions depend on trading
-            performance and are never guaranteed.
-          </p>
-        </div>
-      </section>
-
-      {/* ============ 5. DUAL-WALLET & 7-LEVEL ARCHITECTURE BENTO ============ */}
-      <section className="bg-canvas py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <span className="corp-pill">Platform Architecture</span>
-            <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl lg:text-[2.75rem]">
-              Institutional Controls,{" "}
-              <span className="corp-accent-text">Effortless Visibility</span>
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-6 md:grid-cols-12">
-            {/* Dual Wallet Bento */}
-            <div className="fintech-card min-w-0 rounded-3xl p-6 sm:p-8 md:col-span-7">
-              <span className="corp-pill">Segregated Accounting</span>
-              <h3 className="font-display mt-4 text-2xl font-bold text-heading sm:text-3xl">
-                ROI Wallet &amp; Referral Wallet
-              </h3>
-              <p className="mt-2 max-w-lg text-sm leading-relaxed text-body">
-                Keep investment distributions and network commissions cleanly separated inside a
-                double-entry ledger. Request BEP-20 withdrawals from either wallet with full
-                transaction auditability.
-              </p>
-              <div className="mt-6 grid grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-hairline bg-subtle p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#166534] dark:text-[#b8f22c]">
-                    ROI Wallet
-                  </p>
-                  <p className="font-display font-mono-tabular mt-1.5 text-2xl font-bold text-heading">
-                    Mon–Fri
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">Automated weekday returns</p>
-                </div>
-                <div className="rounded-2xl border border-hairline bg-subtle p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#166534] dark:text-[#b8f22c]">
-                    Referral Wallet
-                  </p>
-                  <p className="font-display font-mono-tabular mt-1.5 text-2xl font-bold text-heading">
-                    7 Tiers
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">Multi-level team rewards</p>
-                </div>
-              </div>
-            </div>
-
-            {/* 7-Level Staircase Card (Paynx Obsidian + Lime Bars) */}
-            <div className="paynx-obsidian-card flex min-w-0 flex-col justify-between rounded-3xl p-6 sm:p-8 md:col-span-5">
-              <div>
-                <span className="inline-flex items-center rounded-full bg-[#b8f22c]/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#c8fa4e]">
-                  7-Level Hierarchy
-                </span>
-                <h3 className="font-display mt-4 text-2xl font-bold text-white sm:text-3xl">
-                  Structured Network Growth
-                </h3>
-                <p className="mt-2 text-sm text-[#9cb48e]">
-                  Invite partners with your unique link and track multi-level commissions transparently.
-                </p>
-              </div>
-              <div className="mt-8 flex items-end justify-between gap-2">
-                {[1, 2, 3, 4, 5, 6, 7].map((lvl) => {
-                  const found = activeReferralLevels.find((a) => a.level === lvl);
-                  const heights = ["h-28", "h-24", "h-20", "h-16", "h-14", "h-12", "h-10"];
-                  return (
-                    <div key={lvl} className="flex flex-1 flex-col items-center gap-1.5">
-                      <span className="font-mono-tabular text-[11px] font-bold text-[#c8fa4e]">
-                        {found ? `${Number(found.approved_percentage)}%` : `L${lvl}`}
-                      </span>
-                      <div
-                        className={`w-full rounded-t-lg bg-gradient-to-t from-[#3f7d20] to-[#b8f22c] ${heights[lvl - 1]}`}
-                      />
-                      <span className="font-mono-tabular text-[10px] font-semibold text-[#9cb48e]">
-                        L{lvl}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Bottom 2 Feature Cards */}
-            <div className="fintech-card fintech-card-hover min-w-0 rounded-2xl p-6 md:col-span-6">
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
-                  <Layers className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-display text-lg font-bold text-heading">
-                    Immutable Double-Entry Ledger
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-body">
-                    Every deposit, plan activation, daily credit, referral reward, and payout is
-                    recorded permanently with auditable reference IDs.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="fintech-card fintech-card-hover min-w-0 rounded-2xl p-6 md:col-span-6">
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
-                  <BarChart3 className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-display text-lg font-bold text-heading">
-                    Automated BEP-20 Payment Gateway
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-body">
-                    Unique HD-derived deposit sessions with scannable QR codes, real-time block
-                    confirmation tracking, and direct BscScan verification links.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ 6. KEY OPERATING TERMS & RULES ============ */}
-      <section className="corp-section-tint border-y border-hairline py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <span className="corp-pill">Governance &amp; Rules</span>
-            <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl lg:text-[2.75rem]">
-              Key Operating Terms
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { icon: Wallet, label: "Minimum Investment", val: "10 USDT" },
-              { icon: ArrowUpFromLine, label: "Minimum Withdrawal", val: "10 USDT" },
-              { icon: Layers, label: "Withdrawal Steps", val: "Round Tens" },
-              { icon: CalendarClock, label: "Daily ROI Settlement", val: "12:00 AM IST" },
+              { icon: Wallet, label: "Minimum investment", val: "10 USDT" },
+              { icon: ArrowUpFromLine, label: "Minimum withdrawal", val: "10 USDT" },
+              { icon: Layers, label: "Withdrawal steps", val: "Round tens" },
+              { icon: CalendarClock, label: "Daily ROI settlement", val: "12:00 AM IST" },
             ].map((item) => (
-              <div key={item.label} className="fintech-card min-w-0 rounded-2xl p-5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
-                  <item.icon className="h-5 w-5" />
-                </div>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">
-                  {item.label}
-                </p>
-                <p className="font-display font-mono-tabular mt-1 text-2xl font-extrabold text-heading">
+              <div key={item.label} className="bg-navy-950 p-6 sm:p-8">
+                <item.icon className="h-5 w-5 text-gold" />
+                <p className="mt-6 text-xs uppercase tracking-[0.14em] text-slate">{item.label}</p>
+                <p className="mt-1.5 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
                   {item.val}
                 </p>
               </div>
             ))}
           </div>
 
-          {/* Non-Refundable Principal Notice */}
-          <div className="paynx-obsidian-card mt-6 flex flex-col gap-4 rounded-2xl p-6 sm:flex-row sm:items-center sm:gap-5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#b8f22c] text-[#091a07]">
+          <div className="mt-5 flex flex-col gap-4 rounded-3xl border border-gold/25 bg-gold/[0.06] p-6 sm:flex-row sm:items-center sm:gap-5 sm:p-7">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold text-on-gold">
               <Lock className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-display text-lg font-bold text-white">
-                Principal Commitment Policy — Deposits Are Non-Refundable
+            </span>
+            <div>
+              <p className="font-display text-lg font-semibold">
+                Principal commitment policy — deposits are non-refundable
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-[#a8bd9b]">
+              <p className="mt-1 text-sm leading-relaxed text-slate">
                 Deposited capital is committed to active trading operations and cannot be withdrawn
                 as principal. Only profits credited to your ROI Wallet and approved commissions in
                 your Referral Wallet are eligible for withdrawal.
@@ -641,15 +756,15 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <div className="fintech-card min-w-0 rounded-2xl p-6">
-              <h3 className="font-display text-lg font-bold text-heading">
-                Permitted Withdrawal Denominations
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
+              <h3 className="font-display text-lg font-semibold">
+                Permitted withdrawal denominations
               </h3>
-              <p className="mt-1 text-sm text-body">
+              <p className="mt-1 text-sm text-slate">
                 Withdrawals execute exclusively in standardized round-step increments:
               </p>
-              <div className="mt-4 space-y-2 font-mono-tabular text-xs font-semibold">
+              <div className="mt-5 space-y-2 font-mono-tabular text-xs">
                 {[
                   [10, 20, 30, 40, 50, 60, 70, 80, 90],
                   [100, 200, 300, 400, 500, 600, 700, 800, 900],
@@ -659,55 +774,47 @@ export default async function HomePage() {
                     {row.map((v) => (
                       <span
                         key={v}
-                        className="rounded-lg border border-hairline bg-subtle px-2.5 py-1 text-heading"
+                        className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-snow"
                       >
                         {v.toLocaleString()}
                       </span>
                     ))}
                   </div>
                 ))}
-                <p className="pt-1 text-muted">…continuing in 10,000, 20,000 increments.</p>
+                <p className="pt-1 text-slate">…continuing in 10,000, 20,000 increments.</p>
               </div>
             </div>
 
-            <div className="fintech-card min-w-0 rounded-2xl p-6">
-              <h3 className="font-display text-lg font-bold text-heading">
-                Automated Settlement Governance
-              </h3>
-              <ul className="mt-4 space-y-3 text-sm text-body">
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
-                  <span>
-                    <strong className="font-semibold text-heading">
-                      Automated 12:00 AM IST credits:
-                    </strong>{" "}
-                    Weekday Mon–Fri ROI distributions settle automatically into your ROI Wallet.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
-                  <span>
-                    <strong className="font-semibold text-heading">100% Net Payout:</strong>{" "}
-                    Request any eligible denomination from your ROI or Referral Wallet for direct
-                    BEP-20 settlement.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
-                  <span>
-                    <strong className="font-semibold text-heading">
-                      Allowlisted Destination Security:
-                    </strong>{" "}
-                    Withdrawals route exclusively to user-verified BEP-20 addresses protected by
-                    cooling-off safeguards.
-                  </span>
-                </li>
+            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
+              <h3 className="font-display text-lg font-semibold">Automated settlement governance</h3>
+              <ul className="mt-5 space-y-4 text-sm text-slate">
+                {[
+                  [
+                    "Automated 12:00 AM IST credits:",
+                    "Weekday Mon–Fri ROI distributions settle automatically into your ROI Wallet.",
+                  ],
+                  [
+                    "100% net payout:",
+                    "Request any eligible denomination from your ROI or Referral Wallet for direct BEP-20 settlement.",
+                  ],
+                  [
+                    "Allowlisted destination security:",
+                    "Withdrawals route exclusively to user-verified BEP-20 addresses protected by cooling-off safeguards.",
+                  ],
+                ].map(([b, t]) => (
+                  <li key={b} className="flex items-start gap-3">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                    <span>
+                      <strong className="font-semibold text-snow">{b}</strong> {t}
+                    </span>
+                  </li>
+                ))}
               </ul>
-              <p className="mt-4 text-xs text-muted">
+              <p className="mt-6 text-xs text-slate">
                 Review complete specifications in our{" "}
                 <Link
                   href="/terms"
-                  className="font-semibold text-[#166534] underline-offset-4 hover:underline dark:text-[#b8f22c]"
+                  className="font-semibold text-gold underline-offset-4 hover:underline"
                 >
                   Terms &amp; Conditions
                 </Link>
@@ -715,33 +822,38 @@ export default async function HomePage() {
               </p>
             </div>
           </div>
+
+          <p className="mt-8 text-center text-xs text-slate">
+            Market participation entails volatility risk. Distributions depend on trading
+            performance and are never guaranteed.
+          </p>
         </div>
       </section>
 
-      {/* ============ 7. ACTIVE INVESTMENT PLANS ============ */}
-      <section className="bg-canvas py-16 sm:py-24">
+      {/* ============ 9. PLANS ============ */}
+      <section className="bg-canvas py-24 sm:py-32">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="space-y-2.5">
-              <span className="corp-pill">Structured Products</span>
-              <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl lg:text-[2.75rem]">
-                Active USDT Investment Plans
-              </h2>
-            </div>
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+            <SectionHeading
+              align="left"
+              eyebrow="Structured products"
+              title="Active USDT"
+              accent="investment plans."
+            />
             <Button variant="outline" asChild>
               <Link href="/products">
-                View All Plans <ArrowRight className="h-4 w-4" />
+                View all plans <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
           </div>
 
-          <div className="mt-10">
+          <div className="mt-14">
             {approvedProducts.length === 0 ? (
-              <div className="fintech-card flex flex-col items-start justify-between gap-6 rounded-3xl p-7 sm:flex-row sm:items-center sm:p-10">
+              <div className="lux-reveal fintech-card flex flex-col items-start justify-between gap-6 rounded-[1.75rem] p-8 sm:flex-row sm:items-center sm:p-12">
                 <div className="max-w-xl">
-                  <span className="corp-pill">Upcoming Release</span>
-                  <h3 className="font-display mt-3 text-2xl font-bold text-heading sm:text-3xl">
-                    New Structured Plans Opening Soon
+                  <span className="corp-pill">Upcoming release</span>
+                  <h3 className="mt-4 font-display text-2xl font-semibold text-heading sm:text-3xl">
+                    New structured plans opening soon
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-body sm:text-base">
                     Open your client account now so your BEP-20 deposit address, Member ID, and
@@ -750,113 +862,175 @@ export default async function HomePage() {
                 </div>
                 <Button size="lg" className="w-full shrink-0 sm:w-auto" asChild>
                   <Link href="/register">
-                    Register Early Access <ArrowRight className="h-4 w-4" />
+                    Register early access <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
               </div>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {approvedProducts.map((p) => (
-                  <div
-                    key={p.id}
-                    className="fintech-card fintech-card-hover flex min-w-0 flex-col overflow-hidden rounded-3xl"
-                  >
-                    <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
-                    <div className="border-b border-hairline p-6">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="corp-pill">Open · Instant Start</span>
-                        <ShieldCheck className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {approvedProducts.map((p, idx) => {
+                  const featured = idx === 0;
+                  return (
+                    <div
+                      key={p.id}
+                      className={`lux-reveal flex min-w-0 flex-col rounded-[1.75rem] ${
+                        featured
+                          ? "paynx-obsidian-card lux-glow-border"
+                          : "fintech-card fintech-card-hover"
+                      }`}
+                    >
+                      <div className="p-7">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`rounded-full px-2.5 py-1 font-mono-tabular text-[10px] font-medium uppercase tracking-[0.12em] ${
+                              featured
+                                ? "bg-gold text-on-gold"
+                                : "bg-royal-soft text-royal dark:bg-gold/10 dark:text-gold"
+                            }`}
+                          >
+                            {featured ? "Featured · Open" : "Open · Instant start"}
+                          </span>
+                          <ShieldCheck
+                            className={`h-4 w-4 ${featured ? "text-gold" : "text-accent"}`}
+                          />
+                        </div>
+                        <h3
+                          className={`mt-6 font-display text-2xl font-semibold tracking-tight ${
+                            featured ? "text-snow" : "text-heading"
+                          }`}
+                        >
+                          {p.name}
+                        </h3>
+                        <p
+                          className={`mt-1 font-mono-tabular text-sm ${
+                            featured ? "text-slate" : "text-muted"
+                          }`}
+                        >
+                          {formatUsdt(p.minimum_investment)} – {formatUsdt(p.maximum_investment)}{" "}
+                          USDT
+                        </p>
                       </div>
-                      <h3 className="font-display mt-4 text-xl font-bold text-heading">
-                        {p.name}
-                      </h3>
-                    </div>
-                    <div className="flex flex-1 flex-col justify-between gap-6 p-6">
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        {[
-                          ["Minimum", `${formatUsdt(p.minimum_investment)} USDT`],
-                          ["Maximum", `${formatUsdt(p.maximum_investment)} USDT`],
-                          ["Duration", `${p.duration_days} Days`],
-                          ["Schedule", "Mon–Fri"],
-                        ].map(([k, v]) => (
-                          <div key={k} className="rounded-xl border border-hairline bg-subtle p-3">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                              {k}
-                            </p>
-                            <p className="font-mono-tabular mt-0.5 text-sm font-bold text-heading">
-                              {v}
-                            </p>
-                          </div>
-                        ))}
+                      <div
+                        className={`mt-auto space-y-5 border-t p-7 ${
+                          featured ? "border-white/10" : "border-hairline"
+                        }`}
+                      >
+                        <dl className="grid grid-cols-2 gap-4 text-sm">
+                          {[
+                            ["Duration", `${p.duration_days} days`],
+                            ["Schedule", "Mon–Fri"],
+                          ].map(([k, v]) => (
+                            <div key={k}>
+                              <dt
+                                className={`text-[11px] uppercase tracking-[0.14em] ${
+                                  featured ? "text-slate" : "text-muted"
+                                }`}
+                              >
+                                {k}
+                              </dt>
+                              <dd
+                                className={`mt-1 font-mono-tabular font-semibold ${
+                                  featured ? "text-snow" : "text-heading"
+                                }`}
+                              >
+                                {v}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <Button
+                          size="lg"
+                          variant={featured ? "gold" : "default"}
+                          className="w-full"
+                          asChild
+                        >
+                          <Link href="/dashboard/investments">
+                            Allocate in portal <ArrowRight className="h-4 w-4" />
+                          </Link>
+                        </Button>
                       </div>
-                      <Button size="lg" className="w-full" asChild>
-                        <Link href="/dashboard/investments">
-                          Allocate in Portal <ArrowRight className="h-4 w-4" />
-                        </Link>
-                      </Button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
       </section>
 
-      {/* ============ 8. FAQ ============ */}
-      <section className="corp-section-tint border-t border-hairline py-16 sm:py-24">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <div className="space-y-3 text-center">
-            <span className="corp-pill">Documentation</span>
-            <h2 className="font-display text-3xl font-extrabold text-heading sm:text-4xl">
-              Frequently Asked Questions
-            </h2>
+      {/* ============ 10. FAQ ============ */}
+      <section className="corp-section-tint border-t border-hairline py-24 sm:py-32">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="lg:col-span-4">
+            <SectionHeading
+              align="left"
+              eyebrow="Questions"
+              title="Everything you"
+              accent="need to know."
+            />
+            <p className="mt-5 text-sm text-body">
+              Still unsure?{" "}
+              <Link href="/contact" className="font-semibold text-accent hover:underline">
+                Contact client support
+              </Link>
+              .
+            </p>
           </div>
-          <div className="mt-10 space-y-3.5">
+          <div className="divide-y divide-hairline border-y border-hairline lg:col-span-8">
             {FAQS.map((f, i) => (
-              <details
-                key={f.q}
-                open={i === 0}
-                className="fintech-card group rounded-2xl p-5"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-bold text-heading">
+              <details key={f.q} open={i === 0} className="group py-6">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-lg font-medium text-heading">
                   {f.q}
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline transition-colors group-open:border-transparent group-open:bg-ink group-open:text-gold-light dark:group-open:bg-gold dark:group-open:text-on-gold">
+                    <ChevronDown className="h-4 w-4 transition-transform duration-300 group-open:rotate-180" />
+                  </span>
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed text-body">{f.a}</p>
+                <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-body">{f.a}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ============ 9. SIGNATURE PAYNX LIME EXECUTIVE CTA ============ */}
-      <section className="bg-canvas py-16 sm:py-24">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="paynx-lime-card relative overflow-hidden rounded-[2rem] p-8 text-center sm:p-14">
-            <div className="mx-auto max-w-2xl">
-              <span className="inline-flex items-center rounded-full bg-[#0d2b14] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#d5fa69]">
-                Client Onboarding
-              </span>
-              <h2 className="font-display mt-4 text-3xl font-extrabold tracking-tight text-[#091a07] sm:text-5xl">
-                Begin Managing Your USDT Portfolio Today.
+      {/* ============ 11. CTA ============ */}
+      <section className="bg-canvas py-24 sm:py-32">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="lux-reveal lux-glow-border relative overflow-hidden rounded-[2.5rem] bg-navy-950 px-6 py-16 text-center shadow-[0_50px_120px_-40px_rgba(4,6,15,0.7)] sm:px-14 sm:py-24">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 -bottom-1/2 mx-auto h-[140%] max-w-4xl rounded-full bg-[radial-gradient(closest-side,rgba(47,76,240,0.45),transparent)]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_100%,#000,transparent)]"
+            />
+            <div className="relative mx-auto max-w-2xl">
+              <Image
+                src="/royalty7-mark.png"
+                alt="Royalty 7"
+                width={88}
+                height={88}
+                className="mx-auto h-20 w-20 object-contain drop-shadow-[0_10px_30px_rgba(227,185,85,0.35)]"
+              />
+              <h2 className="mt-6 font-display text-4xl font-semibold tracking-[-0.045em] text-snow sm:text-6xl sm:leading-[1.02]">
+                Begin managing your USDT portfolio{" "}
+                <span className="font-serif-display italic text-gold">today.</span>
               </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm font-medium leading-relaxed text-[#0d3116]/85 sm:text-base">
+              <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-slate sm:text-lg">
                 Open your client account in under a minute to access automated BEP-20 deposits,
                 weekday ROI settlements, and 7-level referral tracking.
               </p>
-              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row sm:items-center">
-                <Link
-                  href="/register"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a1d08] px-7 text-sm font-semibold text-[#d5fa69] shadow-sm transition-all hover:bg-[#132f0f] sm:text-base"
-                >
-                  Open Free Client Account <ArrowUpRight className="h-4 w-4" />
-                </Link>
+              <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row sm:items-center">
+                <Button size="lg" variant="gold" className="h-13 px-8" asChild>
+                  <Link href="/register">
+                    Open free client account <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                </Button>
                 <Link
                   href="/login"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#0a1d08]/25 bg-white/75 px-7 text-sm font-semibold text-[#091a07] transition-all hover:bg-white sm:text-base"
+                  className="inline-flex h-13 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-8 text-sm font-semibold text-snow backdrop-blur-md transition-all hover:bg-white/[0.08] sm:text-base"
                 >
-                  Client Sign In
+                  Client sign in
                 </Link>
               </div>
             </div>
@@ -866,15 +1040,15 @@ export default async function HomePage() {
 
       {/* Sticky mobile CTA */}
       <div className="h-20 sm:hidden" aria-hidden="true" />
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface/95 px-4 py-3 backdrop-blur-xl sm:hidden">
+      <div className="lux-glass fixed inset-x-0 bottom-0 z-40 border-t border-hairline px-4 py-3 sm:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold text-heading">Start from 10 USDT</p>
+            <p className="font-display text-sm font-semibold text-heading">Start from 10 USDT</p>
             <p className="text-[11px] text-muted">Mon–Fri credits · 7-level ledger</p>
           </div>
           <Button size="sm" asChild>
             <Link href="/register">
-              Open Account <ArrowUpRight className="h-3.5 w-3.5" />
+              Open account <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </Button>
         </div>

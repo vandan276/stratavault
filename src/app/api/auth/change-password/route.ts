@@ -22,7 +22,7 @@ const schema = z
   });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "auth:change-password", maxRequests: 10 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "auth:change-password", maxRequests: 10 });
   if (blocked) return blocked;
 
   try {

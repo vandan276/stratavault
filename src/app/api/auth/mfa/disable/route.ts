@@ -10,7 +10,7 @@ const disableSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "auth:mfa:disable", maxRequests: 10 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "auth:mfa:disable", maxRequests: 10 });
   if (blocked) return blocked;
 
   try {

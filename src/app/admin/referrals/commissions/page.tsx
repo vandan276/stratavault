@@ -285,7 +285,7 @@ export default function AdminCommissionManagementPage() {
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/20 bg-[#e6f8b5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0d3116] dark:border-[#b8f22c]/25 dark:bg-[#b8f22c]/12 dark:text-[#ccf852]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-royal/20 bg-gold-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-on-gold dark:border-gold/25 dark:bg-gold/12 dark:text-gold-light">
             <Coins className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             Referral Management → Commission Management
           </div>
@@ -305,7 +305,7 @@ export default function AdminCommissionManagementPage() {
           </Button>
           <Button
             size="sm"
-            className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+            className="bg-ink text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
             asChild
           >
             <Link href="/admin/referrals/hierarchy">
@@ -332,12 +332,12 @@ export default function AdminCommissionManagementPage() {
           {
             label: "Total Proposed",
             val: `${data?.summary.totalProposedAmount ?? "0.00"} USDT`,
-            cls: "text-[#166534] dark:text-[#b8f22c]",
+            cls: "text-royal dark:text-gold",
           },
           {
             label: "Eligible Rewards",
             val: `${data?.summary.eligibleRewardsAmount ?? "0.00"} USDT`,
-            cls: "text-[#166534] dark:text-[#b8f22c]",
+            cls: "text-royal dark:text-gold",
           },
           {
             label: "Pending Rewards",
@@ -381,12 +381,12 @@ export default function AdminCommissionManagementPage() {
       {/* Super Admin Matching Policy Configurator */}
       {policyForm && (
         <Card className="border-hairline bg-surface">
-          <div className="h-1 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+          <div className="h-1 w-full bg-gradient-to-r from-royal via-gold-deep to-gold" />
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base text-heading">
-                  <Settings2 className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+                  <Settings2 className="h-4 w-4 text-royal dark:text-gold" />
                   Matching Qualification Policy Configuration
                 </CardTitle>
                 <CardDescription>
@@ -516,7 +516,7 @@ export default function AdminCommissionManagementPage() {
               {data?.capabilities.canManageMatchingRules && (
                 <Button
                   size="sm"
-                  className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+                  className="bg-ink text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
                   onClick={() =>
                     void postAction(
                       {
@@ -681,7 +681,7 @@ export default function AdminCommissionManagementPage() {
                   {data.rewards.map((rw) => (
                     <TableRow key={rw.id}>
                       <TableCell className="text-xs">
-                        <p className="font-mono-tabular font-bold text-[#166534] dark:text-[#b8f22c]">
+                        <p className="font-mono-tabular font-bold text-royal dark:text-gold">
                           {rw.memberId}
                         </p>
                         <p className="text-[11px] text-muted">{rw.userEmail}</p>
@@ -801,7 +801,7 @@ export default function AdminCommissionManagementPage() {
         <Card className="bg-white dark:bg-surface">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <History className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+              <History className="h-4 w-4 text-royal dark:text-gold" />
               Immutable Financial Approval Trail
             </CardTitle>
           </CardHeader>

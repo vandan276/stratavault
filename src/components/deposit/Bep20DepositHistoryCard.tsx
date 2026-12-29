@@ -175,7 +175,7 @@ export function Bep20DepositHistoryCard() {
                           href={row.explorerTxUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[#166534] hover:underline dark:text-[#b8f22c]"
+                          className="inline-flex items-center gap-1 text-royal hover:underline dark:text-gold"
                         >
                           {truncateMiddle(row.txHash, 10, 6)}
                           <ArrowUpRight className="h-3 w-3" />

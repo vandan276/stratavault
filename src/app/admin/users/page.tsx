@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { KeyRound, Pencil, Search, ShieldAlert, UserCheck, Wallet } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  KeyRound,
+  Pencil,
+  Search,
+  ShieldAlert,
+  Trash2,
+  UserCheck,
+  Wallet,
+} from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,9 +58,17 @@ interface AdminUserRow {
   created_at: string;
 }
 
+type UserFilter = "real" | "funded" | "all" | "spam";
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<UserFilter>("real");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalMatching, setTotalMatching] = useState(0);
+  const [counts, setCounts] = useState({ all: 0, real: 0, funded: 0, spam: 0 });
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [roleChoice, setRoleChoice] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,33 +96,33 @@ export default function AdminUsersPage() {
     triggerReferralCommission: true,
   });
 
-  async function load(q = "") {
-    const res = await fetch(`/api/admin/users?q=${encodeURIComponent(q)}`);
+  const load = useCallback(async (q: string, f: UserFilter, p: number) => {
+    const params = new URLSearchParams({
+      q,
+      filter: f,
+      page: String(p),
+      pageSize: "50",
+    });
+    const res = await fetch(`/api/admin/users?${params.toString()}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      setUsers(data.users);
+      setUsers(data.users ?? []);
+      setIsSuperAdmin(Boolean(data.isSuperAdmin));
+      if (data.counts) setCounts(data.counts);
+      if (data.pagination) {
+        setTotalPages(data.pagination.totalPages ?? 1);
+        setTotalMatching(data.pagination.totalMatching ?? (data.users?.length ?? 0));
+      }
     } else {
       const err = await res.json().catch(() => ({}));
       setError(err.error || "Unable to load users.");
     }
-  }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/admin/users").then(async (res) => {
-      if (!active) return;
-      if (res.ok) {
-        const data = await res.json();
-        setUsers(data.users);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        setError(err.error || "Unable to load users.");
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void load(query, filter, page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter, page, load]);
 
   async function runAction(payload: Record<string, unknown>) {
     setBusy(true);
@@ -121,7 +140,7 @@ export default function AdminUsersPage() {
         return false;
       }
       setNotice(data.message || "User action completed and logged.");
-      await load(query);
+      await load(query, filter, page);
       return true;
     } finally {
       setBusy(false);
@@ -199,7 +218,8 @@ export default function AdminUsersPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void load(query);
+            setPage(1);
+            void load(query, filter, 1);
           }}
           className="flex gap-2"
         >
@@ -215,6 +235,52 @@ export default function AdminUsersPage() {
         </form>
       </div>
 
+      {counts.spam > 0 && (
+        <Alert variant="warning">
+          <AlertTitle className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4" /> {counts.spam} Automated Fake &ldquo;Enum P&rdquo;
+            Bot Account{counts.spam === 1 ? "" : "s"} Hidden
+          </AlertTitle>
+          <AlertDescription className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Zero-balance bot/enumeration accounts (&ldquo;Enum P&rdquo;) are automatically hidden
+              from the Real Accounts view so your actual clients stay visible.
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {isSuperAdmin && (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Permanently delete all ${counts.spam} zero-balance 'Enum P' bot spam accounts? Real accounts and any account with deposits, balances, or admin roles will NEVER be touched.`
+                      )
+                    ) {
+                      void runAction({ action: "purge_enum_spam" });
+                    }
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Purge {counts.spam} Fake &ldquo;Enum P&rdquo;
+                  Accounts
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setFilter(filter === "spam" ? "real" : "spam");
+                  setPage(1);
+                }}
+              >
+                {filter === "spam" ? "Back to Real Accounts" : "Inspect Fake Accounts"}
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
@@ -227,9 +293,37 @@ export default function AdminUsersPage() {
       )}
 
       <Card>
-        <CardHeader>
-          <CardTitle>Client &amp; Admin Directory</CardTitle>
-          <CardDescription>{users.length} accounts shown</CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>Client &amp; Admin Directory</CardTitle>
+            <CardDescription>
+              Showing {users.length} of {totalMatching} matching accounts (Page {page} of{" "}
+              {totalPages})
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["real", `Real Accounts (${counts.real})`],
+                ["funded", `Funded (${counts.funded})`],
+                ["all", `All (${counts.all})`],
+                ...(counts.spam > 0 ? [["spam", `Fake Spam (${counts.spam})`]] : []),
+              ] as Array<[UserFilter, string]>
+            ).map(([key, label]) => (
+              <Button
+                key={key}
+                size="sm"
+                variant={filter === key ? "default" : "outline"}
+                className="h-7 text-xs"
+                onClick={() => {
+                  setFilter(key);
+                  setPage(1);
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
@@ -264,7 +358,7 @@ export default function AdminUsersPage() {
                     <p className="font-medium text-emerald-700 dark:text-emerald-400">
                       ROI: {formatUsdt(u.roi_balance)} USDT
                     </p>
-                    <p className="font-medium text-[#166534] dark:text-[#b8f22c]">
+                    <p className="font-medium text-royal dark:text-gold">
                       Ref: {formatUsdt(u.referral_balance)} USDT
                     </p>
                   </TableCell>
@@ -386,6 +480,31 @@ export default function AdminUsersPage() {
               ))}
             </TableBody>
           </Table>
+          {totalPages > 1 && (
+            <div className="mt-4 flex items-center justify-between border-t border-hairline pt-4 text-xs text-muted">
+              <span>
+                Page {page} of {totalPages} · {totalMatching} accounts
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-4 w-4" /> Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -503,10 +622,10 @@ export default function AdminUsersPage() {
                   </p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#166534] dark:text-[#b8f22c]">
+                  <span className="text-[10px] text-royal dark:text-gold">
                     Referral Wallet
                   </span>
-                  <p className="font-mono-tabular font-semibold text-[#166534] dark:text-[#b8f22c]">
+                  <p className="font-mono-tabular font-semibold text-royal dark:text-gold">
                     {formatUsdt(fundsUser.referral_balance)}
                   </p>
                 </div>

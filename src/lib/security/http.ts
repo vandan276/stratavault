@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { validateCsrfOrigin } from "@/lib/security/csrf";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkSharedRateLimit } from "@/lib/security/rate-limit";
 
 export class AppError extends Error {
   public readonly statusCode: number;
@@ -55,10 +55,10 @@ export function getUserAgent(req: NextRequest): string {
   return req.headers.get("user-agent")?.slice(0, 512) ?? "unknown";
 }
 
-export function enforceApiSecurity(
+export async function enforceApiSecurity(
   req: NextRequest,
   options?: { rateLimitKey?: string; maxRequests?: number; windowMs?: number; skipCsrf?: boolean }
-): NextResponse | null {
+): Promise<NextResponse | null> {
   if (!options?.skipCsrf) {
     const csrf = validateCsrfOrigin(req);
     if (!csrf.ok) {
@@ -71,7 +71,7 @@ export function enforceApiSecurity(
 
   const ip = getClientIp(req);
   const key = `${options?.rateLimitKey ?? req.nextUrl.pathname}:${ip}`;
-  const rl = checkRateLimit(key, options?.maxRequests ?? 60, options?.windowMs ?? 60_000);
+  const rl = await checkSharedRateLimit(key, options?.maxRequests ?? 60, options?.windowMs ?? 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       {

@@ -4,7 +4,7 @@ import { beginTotpSetup } from "@/lib/auth/service";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "auth:mfa:setup", maxRequests: 10 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "auth:mfa:setup", maxRequests: 10 });
   if (blocked) return blocked;
 
   try {

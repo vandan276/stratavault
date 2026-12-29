@@ -99,6 +99,42 @@ export async function registerUser(
   const env = getEnv();
 
   const outcome = await withSystemContext(async (client) => {
+    // 0. Database-backed anti-bot / anti-enumeration guard (survives serverless cold starts)
+    if (env.NODE_ENV !== "test") {
+      if (meta.ipAddress && meta.ipAddress !== "127.0.0.1" && meta.ipAddress !== "::1") {
+        const ipCountRes = await client.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+           FROM public.audit_logs
+           WHERE event_type = 'auth.user_registered'
+             AND ip_address = $1::inet
+             AND created_at > NOW() - INTERVAL '1 hour'`,
+          [meta.ipAddress]
+        );
+        if (Number(ipCountRes.rows[0]?.cnt ?? 0) >= 3) {
+          throw new AppError(
+            "Too many accounts created from this network. Please try again later.",
+            429,
+            "RATE_LIMITED"
+          );
+        }
+      }
+
+      const nameBurstRes = await client.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt
+         FROM public.user_profiles
+         WHERE LOWER(TRIM(full_name)) = LOWER(TRIM($1))
+           AND created_at > NOW() - INTERVAL '15 minutes'`,
+        [input.fullName]
+      );
+      if (Number(nameBurstRes.rows[0]?.cnt ?? 0) >= 5) {
+        throw new AppError(
+          "Registration temporarily throttled due to automated activity.",
+          429,
+          "REGISTRATION_BURST_BLOCKED"
+        );
+      }
+    }
+
     // 1. Jurisdiction restriction check
     const settingRes = await client.query<{ setting_value: { restrictedCountries?: string[] } }>(
       `SELECT setting_value FROM public.platform_settings WHERE setting_key = 'compliance.jurisdictions'`
@@ -273,7 +309,7 @@ export async function registerUser(
     throw outcome.error;
   }
 
-  // Send branded welcome email with Login ID, Password & Referral Code outside DB transaction
+  // Send branded welcome email with Login ID & Referral Code (never the password) outside DB transaction
   // (never persisted in DB notifications or audit logs; failures never block account creation).
   const appBaseUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
   const welcomeEmailStatus =
@@ -283,7 +319,6 @@ export async function registerUser(
           to: outcome.data.email,
           fullName: input.fullName,
           email: outcome.data.email,
-          password: input.password,
           referralCode: outcome.data.referralCode,
           referralUrl: outcome.data.referralUrl,
           loginUrl: `${appBaseUrl}/login`,

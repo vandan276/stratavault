@@ -166,17 +166,17 @@ export default function InvestmentsPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="paynx-lime-card rounded-2xl p-6">
           <div className="flex items-center justify-between pb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#0d3116]">
+            <span className="text-xs font-bold uppercase tracking-wider text-on-gold">
               ROI Wallet Balance
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0c1a08] text-[#c8fa4e]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-gold-bright">
               <Wallet className="h-4 w-4" />
             </div>
           </div>
-          <p className="font-mono-tabular text-2xl font-extrabold text-[#091a07]">
+          <p className="font-mono-tabular text-2xl font-extrabold text-on-gold">
             {formatUsdt(roiSummary.roiWalletBalance)} USDT
           </p>
-          <p className="mt-1 text-[11px] font-medium text-[#0d3116]/80">
+          <p className="mt-1 text-[11px] font-medium text-on-gold/80">
             Total ROI earned: {formatUsdt(roiSummary.totalProfitPaid)} USDT
           </p>
         </div>
@@ -186,12 +186,12 @@ export default function InvestmentsPage() {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">
               Today&apos;s ROI Profit
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle text-royal dark:text-gold">
               <Award className="h-4 w-4" />
             </div>
           </CardHeader>
           <CardContent>
-            <p className="font-mono-tabular text-2xl font-bold text-[#166534] dark:text-[#b8f22c]">
+            <p className="font-mono-tabular text-2xl font-bold text-royal dark:text-gold">
               +{formatUsdt(roiSummary.todayProfit)} USDT
             </p>
             <p className="mt-1 text-[11px] text-muted">
@@ -205,7 +205,7 @@ export default function InvestmentsPage() {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">
               Next Midnight Payout
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle text-royal dark:text-gold">
               <Clock className="h-4 w-4" />
             </div>
           </CardHeader>

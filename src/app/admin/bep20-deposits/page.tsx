@@ -411,7 +411,7 @@ export default function AdminBep20DepositsPage() {
             <CardDescription className="text-xs font-bold uppercase tracking-wider">
               Total Swept to Master
             </CardDescription>
-            <ShieldCheck className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+            <ShieldCheck className="h-4 w-4 text-royal dark:text-gold" />
           </CardHeader>
           <CardContent>
             <div className="font-mono-tabular text-2xl font-black text-heading">
@@ -441,7 +441,7 @@ export default function AdminBep20DepositsPage() {
             <CardDescription className="text-xs font-bold uppercase tracking-wider">
               Unique HD Addresses
             </CardDescription>
-            <KeyRound className="h-4 w-4 text-[#166534] dark:text-[#b8f22c]" />
+            <KeyRound className="h-4 w-4 text-royal dark:text-gold" />
           </CardHeader>
           <CardContent>
             <div className="font-mono-tabular text-2xl font-black text-heading">
@@ -557,7 +557,7 @@ export default function AdminBep20DepositsPage() {
                           href={r.explorerAddressUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-0.5 inline-flex items-center gap-1 font-mono-tabular font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                          className="mt-0.5 inline-flex items-center gap-1 font-mono-tabular font-semibold text-royal hover:underline dark:text-gold"
                         >
                           {truncateMiddle(r.depositAddress, 8, 6)}
                           <ArrowUpRight className="h-3 w-3" />
@@ -605,7 +605,7 @@ export default function AdminBep20DepositsPage() {
                               href={r.explorerTxUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-mono-tabular font-semibold text-[#166534] hover:underline dark:text-[#b8f22c]"
+                              className="inline-flex items-center gap-1 font-mono-tabular font-semibold text-royal hover:underline dark:text-gold"
                             >
                               {truncateMiddle(r.txHash, 8, 6)}
                               <ArrowUpRight className="h-3 w-3" />
@@ -677,7 +677,7 @@ export default function AdminBep20DepositsPage() {
                                   href={r.bnbReclaimExplorerUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-0.5 font-mono-tabular text-[#166534] hover:underline dark:text-[#b8f22c]"
+                                  className="inline-flex items-center gap-0.5 font-mono-tabular text-royal hover:underline dark:text-gold"
                                 >
                                   {truncateMiddle(r.bnbReclaimTxHash, 6, 4)}
                                   <ArrowUpRight className="h-3 w-3" />
@@ -692,7 +692,7 @@ export default function AdminBep20DepositsPage() {
                               href={r.bnbReclaimExplorerUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-0.5 font-mono-tabular text-[#166534] hover:underline dark:text-[#b8f22c]"
+                              className="inline-flex items-center gap-0.5 font-mono-tabular text-royal hover:underline dark:text-gold"
                             >
                               {truncateMiddle(r.bnbReclaimTxHash, 6, 4)}
                               <ArrowUpRight className="h-3 w-3" />

@@ -296,7 +296,7 @@ const withdrawSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "withdrawals:create",
     maxRequests: 10,
   });

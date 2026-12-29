@@ -41,7 +41,7 @@ export default function AboutPage() {
           ].map((c) => (
             <Card key={c.title} className="fintech-card-hover">
               <CardHeader>
-                <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-subtle text-[#166534] dark:text-[#b8f22c]">
+                <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-subtle text-royal dark:text-gold">
                   <c.icon className="h-5 w-5" />
                 </div>
                 <CardTitle className="text-base">{c.title}</CardTitle>
@@ -65,7 +65,7 @@ export default function AboutPage() {
               "Transparent risk disclosure: digital asset and commodity trading involve market risk and returns are never guaranteed.",
             ].map((item) => (
               <div key={item} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-royal dark:text-gold" />
                 <span>{item}</span>
               </div>
             ))}

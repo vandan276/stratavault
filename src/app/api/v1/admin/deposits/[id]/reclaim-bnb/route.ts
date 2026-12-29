@@ -9,7 +9,7 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "v1:admin:bep20-reclaim-bnb",
     maxRequests: 30,
     windowMs: 60_000,

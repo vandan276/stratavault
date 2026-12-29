@@ -17,7 +17,7 @@ const allowlistSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "withdrawals:allowlist",
     maxRequests: 10,
   });

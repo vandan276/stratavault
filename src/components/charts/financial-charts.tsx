@@ -51,14 +51,14 @@ export function DepositWithdrawalChart({
         <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke={isDark ? "rgba(184,242,44,0.09)" : "rgba(13,43,20,0.08)"}
+            stroke={isDark ? "rgba(227,185,85,0.09)" : "rgba(10,16,48,0.08)"}
           />
           <XAxis dataKey="day" stroke={isDark ? "#7f9471" : "#5d7260"} fontSize={11} />
           <YAxis stroke={isDark ? "#7f9471" : "#5d7260"} fontSize={11} />
           <Tooltip
             contentStyle={{
               backgroundColor: isDark ? "#0f180a" : "#FFFFFF",
-              border: isDark ? "1px solid rgba(184,242,44,0.2)" : "1px solid #d9e4cc",
+              border: isDark ? "1px solid rgba(227,185,85,0.2)" : "1px solid #d9e4cc",
               borderRadius: "12px",
               color: isDark ? "#f2f8ea" : "#0a2310",
               fontSize: "12px",
@@ -68,13 +68,13 @@ export function DepositWithdrawalChart({
           <Bar
             dataKey="deposits"
             name="Deposits (USDT)"
-            fill={isDark ? "#b8f22c" : "#15803d"}
+            fill={isDark ? "#e3b955" : "#2f4cf0"}
             radius={[6, 6, 0, 0]}
           />
           <Bar
             dataKey="withdrawals"
             name="Withdrawals (USDT)"
-            fill={isDark ? "#3f7d20" : "#65a30d"}
+            fill={isDark ? "#a87a1f" : "#65a30d"}
             radius={[6, 6, 0, 0]}
           />
         </BarChart>
@@ -96,7 +96,7 @@ export function InvestmentDistributionChart({
     return <div className="h-64 w-full animate-pulse rounded-xl bg-subtle" />;
   }
 
-  const primaryStroke = isDark ? "#b8f22c" : "#166534";
+  const primaryStroke = isDark ? "#e3b955" : "#2f4cf0";
   const secondaryStroke = isDark ? "#34d399" : "#65a30d";
 
   return (
@@ -115,14 +115,14 @@ export function InvestmentDistributionChart({
           </defs>
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke={isDark ? "rgba(184,242,44,0.09)" : "rgba(13,43,20,0.08)"}
+            stroke={isDark ? "rgba(227,185,85,0.09)" : "rgba(10,16,48,0.08)"}
           />
           <XAxis dataKey="day" stroke={isDark ? "#7f9471" : "#5d7260"} fontSize={11} />
           <YAxis stroke={isDark ? "#7f9471" : "#5d7260"} fontSize={11} />
           <Tooltip
             contentStyle={{
               backgroundColor: isDark ? "#0f180a" : "#FFFFFF",
-              border: isDark ? "1px solid rgba(184,242,44,0.2)" : "1px solid #d9e4cc",
+              border: isDark ? "1px solid rgba(227,185,85,0.2)" : "1px solid #d9e4cc",
               borderRadius: "12px",
               color: isDark ? "#f2f8ea" : "#0a2310",
               fontSize: "12px",

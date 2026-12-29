@@ -4,7 +4,7 @@ import { revokeSessionById } from "@/lib/auth/service";
 import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "auth:logout",
     maxRequests: 30,
   });

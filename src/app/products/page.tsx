@@ -27,7 +27,7 @@ export default async function ProductsPage() {
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-xl">
-                  <CalendarDays className="h-5 w-5 text-[#166534] dark:text-[#b8f22c]" />
+                  <CalendarDays className="h-5 w-5 text-royal dark:text-gold" />
                   Upcoming Allocation Window
                 </CardTitle>
                 <Badge variant="default">Early Access Open</Badge>
@@ -46,7 +46,7 @@ export default async function ProductsPage() {
                   "Automated BEP-20 (BNB Smart Chain) USDT deposits and withdrawals",
                 ].map((point) => (
                   <div key={point} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-royal dark:text-gold" />
                     <span>{point}</span>
                   </div>
                 ))}
@@ -67,7 +67,7 @@ export default async function ProductsPage() {
           <div className="grid gap-6 md:grid-cols-2">
             {approvedProducts.map((product) => (
               <Card key={product.id} className="fintech-card-hover overflow-hidden">
-                <div className="h-1.5 w-full bg-gradient-to-r from-[#166534] via-[#84cc16] to-[#b8f22c]" />
+                <div className="h-1.5 w-full bg-gradient-to-r from-royal via-gold-deep to-gold" />
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="verified">Open · Instant Start</Badge>
@@ -99,7 +99,7 @@ export default async function ProductsPage() {
                     </div>
                     <div>
                       <p className="text-xs text-muted">Activation</p>
-                      <p className="mt-0.5 flex items-center gap-1 font-semibold text-[#166534] dark:text-[#b8f22c]">
+                      <p className="mt-0.5 flex items-center gap-1 font-semibold text-royal dark:text-gold">
                         <Zap className="h-3.5 w-3.5" /> Immediate
                       </p>
                     </div>
@@ -117,7 +117,7 @@ export default async function ProductsPage() {
 
         <div className="rounded-2xl border border-hairline bg-subtle/70 p-4 text-xs leading-relaxed text-muted">
           <div className="flex items-start gap-2.5">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#166534] dark:text-[#b8f22c]" />
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-royal dark:text-gold" />
             <p>
               <span className="font-semibold text-heading">Transparency Disclosure:</span>{" "}
               Digital asset plans involve market risk and returns are not guaranteed. Please review

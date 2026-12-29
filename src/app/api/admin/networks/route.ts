@@ -122,7 +122,7 @@ const networkPostSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "admin:networks", maxRequests: 30 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "admin:networks", maxRequests: 30 });
   if (blocked) return blocked;
 
   try {

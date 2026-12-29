@@ -141,7 +141,7 @@ const initiateSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "deposits:initiate", maxRequests: 25 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "deposits:initiate", maxRequests: 25 });
   if (blocked) return blocked;
 
   try {

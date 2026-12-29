@@ -123,7 +123,7 @@ export default function AdminReferralsPage() {
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
-            className="bg-[#0d2b14] text-[#d5fa69] hover:bg-[#143d1d] dark:bg-[#b8f22c] dark:text-[#091a07] dark:hover:bg-[#c8fa4e]"
+            className="bg-ink text-gold-light hover:bg-ink-2 dark:bg-gold dark:text-on-gold dark:hover:bg-gold-bright"
             asChild
           >
             <Link href="/admin/referrals/hierarchy">

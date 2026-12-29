@@ -17,7 +17,7 @@ const contactSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "public:contact",
     maxRequests: 10,
     windowMs: 60_000,

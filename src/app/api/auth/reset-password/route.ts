@@ -21,7 +21,7 @@ const resetSchema = z
   });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "auth:reset-password",
     maxRequests: 10,
     windowMs: 60_000,

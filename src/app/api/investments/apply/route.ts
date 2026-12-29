@@ -11,7 +11,7 @@ const applySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, { rateLimitKey: "investments:apply", maxRequests: 15 });
+  const blocked = await enforceApiSecurity(req, { rateLimitKey: "investments:apply", maxRequests: 15 });
   if (blocked) return blocked;
 
   try {

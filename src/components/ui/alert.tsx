@@ -8,7 +8,7 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "border-hairline bg-surface text-body",
-        info: "border-[#166534]/20 bg-[#edf8d4] text-[#0d3116] dark:border-[#b8f22c]/25 dark:bg-[#b8f22c]/10 dark:text-[#e6f9b8]",
+        info: "border-royal/20 bg-gold-soft text-on-gold dark:border-gold/25 dark:bg-gold/10 dark:text-gold-soft",
         verified:
           "border-emerald-600/20 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100",
         warning:

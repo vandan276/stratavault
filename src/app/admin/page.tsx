@@ -34,7 +34,7 @@ export default async function AdminOverviewPage() {
       label: "Total Deposits",
       val: `${cards.totalDeposits} USDT`,
       icon: ArrowDownToLine,
-      cls: "text-[#166534] dark:text-[#b8f22c]",
+      cls: "text-royal dark:text-gold",
     },
     {
       label: "Total Withdrawals",
@@ -65,7 +65,7 @@ export default async function AdminOverviewPage() {
       label: "Platform Fee Revenue",
       val: `${cards.platformRevenue} USDT`,
       icon: Landmark,
-      cls: "text-[#166534] dark:text-[#b8f22c]",
+      cls: "text-royal dark:text-gold",
     },
   ];
 
@@ -73,7 +73,7 @@ export default async function AdminOverviewPage() {
     <div className="space-y-8">
       <div className="paynx-obsidian-card flex flex-col justify-between gap-4 rounded-3xl p-6 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3.5">
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#b8f22c]/25 bg-[#15240e] p-1.5 sm:flex">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-gold/25 bg-navy-800 p-1.5 sm:flex">
             <Image
               src="/royalty7-mark.png"
               alt="Royalty 7"
@@ -83,13 +83,13 @@ export default async function AdminOverviewPage() {
             />
           </div>
           <div>
-            <span className="inline-flex items-center rounded-full bg-[#b8f22c]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#c8fa4e]">
+            <span className="inline-flex items-center rounded-full bg-gold/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold-bright">
               Super Admin Governance
             </span>
             <h1 className="font-display mt-1 text-2xl font-bold text-white">
               Treasury &amp; Operations Overview
             </h1>
-            <p className="text-sm text-[#9cb48e]">
+            <p className="text-sm text-slate">
               Real-time platform obligations, settlement queues, and immutable administrative audit log.
             </p>
           </div>
@@ -101,7 +101,7 @@ export default async function AdminOverviewPage() {
           <Button
             size="sm"
             variant="outline"
-            className="border-[#b8f22c]/30 bg-transparent text-[#f2f8ea] hover:bg-[#1a2c12]"
+            className="border-gold/30 bg-transparent text-snow hover:bg-navy-700"
             asChild
           >
             <Link href="/admin/reports">Export Reports</Link>
@@ -117,7 +117,7 @@ export default async function AdminOverviewPage() {
                 {k.label}
               </span>
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle">
-                <k.icon className={`h-4 w-4 ${k.cls ?? "text-[#166534] dark:text-[#b8f22c]"}`} />
+                <k.icon className={`h-4 w-4 ${k.cls ?? "text-royal dark:text-gold"}`} />
               </div>
             </CardHeader>
             <CardContent>

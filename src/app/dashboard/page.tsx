@@ -46,7 +46,7 @@ export default async function DashboardOverviewPage() {
       label: "Available Wallet Balance",
       value: `${dashboard.metrics.availableWalletBalance} USDT`,
       icon: Wallet,
-      accent: "text-[#166534] dark:text-[#b8f22c]",
+      accent: "text-royal dark:text-gold",
     },
     {
       label: "Total Deposits",
@@ -58,7 +58,7 @@ export default async function DashboardOverviewPage() {
       label: "Total Withdrawals",
       value: `${dashboard.metrics.totalWithdrawals} USDT`,
       icon: ArrowUpFromLine,
-      accent: "text-[#166534] dark:text-[#b8f22c]",
+      accent: "text-royal dark:text-gold",
     },
     {
       label: "Active Investment Value",
@@ -73,7 +73,7 @@ export default async function DashboardOverviewPage() {
       label: "ROI Wallet Balance",
       value: `${dashboard.metrics.roiWalletBalance} USDT`,
       icon: Award,
-      accent: "text-[#166534] dark:text-[#b8f22c]",
+      accent: "text-royal dark:text-gold",
     },
     {
       label: "Referral Wallet Balance",
@@ -85,7 +85,7 @@ export default async function DashboardOverviewPage() {
       label: "Approved Distributions",
       value: `${dashboard.metrics.approvedDistributions} USDT`,
       icon: Award,
-      accent: "text-[#166534] dark:text-[#b8f22c]",
+      accent: "text-royal dark:text-gold",
     },
     {
       label: "Pending Transactions",
@@ -102,23 +102,23 @@ export default async function DashboardOverviewPage() {
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#0d2b14] px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#d5fa69]">
+              <span className="inline-flex items-center rounded-full bg-ink px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold-light">
                 Client Capital Portal
               </span>
-              <span className="font-mono-tabular text-xs font-semibold text-[#0d3116]/75">
+              <span className="font-mono-tabular text-xs font-semibold text-on-gold/75">
                 {session.fullName}
               </span>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0d3116]/75">
+              <p className="text-xs font-semibold uppercase tracking-wider text-on-gold/75">
                 Total Portfolio Balance
               </p>
-              <h1 className="font-display font-mono-tabular mt-1 text-3xl font-extrabold tracking-tight text-[#091a07] sm:text-4xl">
+              <h1 className="font-display font-mono-tabular mt-1 text-3xl font-extrabold tracking-tight text-on-gold sm:text-4xl">
                 {dashboard.metrics.totalWalletBalance}{" "}
                 <span className="text-lg font-bold opacity-75">USDT</span>
               </h1>
             </div>
-            <p className="text-xs font-medium text-[#0d3116]/80">
+            <p className="text-xs font-medium text-on-gold/80">
               Live consolidated position across your Main, ROI, and Referral BEP-20 USDT wallets.
             </p>
           </div>
@@ -136,10 +136,10 @@ export default async function DashboardOverviewPage() {
                 href={action.href}
                 className="group flex flex-col items-center gap-1.5 rounded-2xl px-2 py-1.5 transition-transform hover:-translate-y-0.5"
               >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0c1a08] text-[#c8fa4e] shadow-sm transition-colors group-hover:bg-[#152c0e]">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-gold-bright shadow-sm transition-colors group-hover:bg-navy-800">
                   <action.icon className="h-5 w-5" />
                 </span>
-                <span className="text-xs font-semibold text-[#091a07]">{action.label}</span>
+                <span className="text-xs font-semibold text-on-gold">{action.label}</span>
               </Link>
             ))}
           </div>
@@ -226,7 +226,7 @@ export default async function DashboardOverviewPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Main Available</span>
-              <span className="font-mono-tabular font-semibold text-[#166534] dark:text-[#b8f22c]">
+              <span className="font-mono-tabular font-semibold text-royal dark:text-gold">
                 {dashboard.metrics.availableWalletBalance} USDT
               </span>
             </div>
@@ -266,7 +266,7 @@ export default async function DashboardOverviewPage() {
           <CardContent className="space-y-3 text-xs">
             <div className="flex justify-between">
               <span className="text-muted">Referral Code</span>
-              <span className="font-mono-tabular font-bold text-[#166534] dark:text-[#b8f22c]">
+              <span className="font-mono-tabular font-bold text-royal dark:text-gold">
                 {referral.referralCode}
               </span>
             </div>
@@ -388,7 +388,7 @@ export default async function DashboardOverviewPage() {
                 <TableBody>
                   {dashboard.distributions.map((dist) => (
                     <TableRow key={dist.id}>
-                      <TableCell className="font-mono-tabular text-xs font-semibold text-[#166534] dark:text-[#b8f22c]">
+                      <TableCell className="font-mono-tabular text-xs font-semibold text-royal dark:text-gold">
                         +{formatUsdt(dist.amount)} USDT
                       </TableCell>
                       <TableCell className="text-xs text-body">

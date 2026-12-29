@@ -6,7 +6,7 @@ import { enforceApiSecurity, handleApiError } from "@/lib/security/http";
 const forgotSchema = z.object({ email: z.string().trim().email() });
 
 export async function POST(req: NextRequest) {
-  const blocked = enforceApiSecurity(req, {
+  const blocked = await enforceApiSecurity(req, {
     rateLimitKey: "auth:forgot-password",
     maxRequests: 10,
     windowMs: 60_000,
